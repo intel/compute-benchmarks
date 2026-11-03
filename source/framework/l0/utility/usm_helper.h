@@ -26,6 +26,8 @@ ze_result_t allocate(UsmRuntimeMemoryPlacement runtimePlacement, ze_context_hand
 
 ze_result_t allocateIpcExportable(UsmMemoryPlacement placement, LevelZero &levelZero, ze_device_handle_t device, size_t size, void **buffer);
 
+ze_result_t isIpcExportSupported(UsmMemoryPlacement placement, LevelZero &levelZero, ze_device_handle_t device, bool &outSupported);
+
 ze_result_t deallocate(UsmMemoryPlacement placement, LevelZero &levelZero, void *buffer);
 
 ze_result_t allocate(DeviceSelection placement, LevelZero &levelzero, size_t size, void **outBuffer);

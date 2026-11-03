@@ -33,6 +33,10 @@ inline constexpr bool requiresImport(UsmMemoryPlacement inputType) {
     return false;
 }
 
+inline constexpr bool supportsIpcMemoryHandle(UsmMemoryPlacement inputType) {
+    return inputType == UsmMemoryPlacement::Host || inputType == UsmMemoryPlacement::Device;
+}
+
 inline constexpr bool isSharedSystemPointer(UsmMemoryPlacement inputType) {
     if (inputType == UsmMemoryPlacement::NonUsm ||
         inputType == UsmMemoryPlacement::NonUsmMisaligned ||

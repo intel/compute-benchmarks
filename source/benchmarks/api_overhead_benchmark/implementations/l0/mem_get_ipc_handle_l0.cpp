@@ -35,13 +35,19 @@ static TestResult run(const MemGetIpcHandleArguments &arguments, Statistics &sta
         return TestResult::DeviceNotCapable;
     }
 
+    bool ipcExportSupported = false;
+    ASSERT_ZE_RESULT_SUCCESS(UsmHelper::isIpcExportSupported(arguments.sourcePlacement, levelzero, levelzero.device, ipcExportSupported));
+    if (!ipcExportSupported) {
+        return TestResult::DeviceNotCapable;
+    }
+
     std::vector<void *> allocations;
     allocations.reserve(arguments.AllocationsCount);
 
     for (int64_t i = 0; i < arguments.AllocationsCount; i++) {
         auto bufferSize = sizeof(int32_t);
         void *ptr = nullptr;
-        ASSERT_ZE_RESULT_SUCCESS(UsmHelper::allocate(arguments.sourcePlacement, levelzero, bufferSize, &ptr));
+        ASSERT_ZE_RESULT_SUCCESS(UsmHelper::allocateIpcExportable(arguments.sourcePlacement, levelzero, levelzero.device, bufferSize, &ptr));
         allocations.push_back(ptr);
     }
 
@@ -51,7 +57,7 @@ static TestResult run(const MemGetIpcHandleArguments &arguments, Statistics &sta
                 ASSERT_ZE_RESULT_SUCCESS(UsmHelper::deallocate(arguments.sourcePlacement, levelzero, allocations[index]));
                 auto bufferSize = sizeof(uint64_t);
                 void *ptr = nullptr;
-                ASSERT_ZE_RESULT_SUCCESS(UsmHelper::allocate(arguments.sourcePlacement, levelzero, bufferSize, &ptr));
+                ASSERT_ZE_RESULT_SUCCESS(UsmHelper::allocateIpcExportable(arguments.sourcePlacement, levelzero, levelzero.device, bufferSize, &ptr));
                 allocations[index] = ptr;
             }
         }

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2023 Intel Corporation
+ * Copyright (C) 2023-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -18,6 +18,10 @@ struct MemPutIpcHandleArguments : TestCaseArgumentContainer {
     MemPutIpcHandleArguments()
         : sourcePlacement(*this, "src", "Placement of the source buffer"),
           AllocationsCount(*this, "AmountOfUsmAllocations", "Amount of USM allocations that are present in system") {}
+
+    bool validateArgumentsExtra() const override {
+        return supportsIpcMemoryHandle(this->sourcePlacement);
+    }
 };
 
 struct MemPutIpcHandle : TestCase<MemPutIpcHandleArguments> {

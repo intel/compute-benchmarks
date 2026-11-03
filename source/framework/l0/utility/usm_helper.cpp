@@ -116,6 +116,36 @@ ze_result_t allocateIpcExportable(UsmMemoryPlacement placement, LevelZero &level
     return allocateWithExtension(nullptr);
 }
 
+static ze_result_t isIpcHandleOpenable(LevelZero &levelZero, ze_device_handle_t device, const ze_ipc_mem_handle_t &ipcHandle, bool &outOpenable) {
+    void *openedBuffer = nullptr;
+    const ze_result_t openResult = zeMemOpenIpcHandle(levelZero.context, device, ipcHandle, 0, &openedBuffer);
+    outOpenable = (openResult == ZE_RESULT_SUCCESS);
+    if (openResult == ZE_RESULT_SUCCESS) {
+        return zeMemCloseIpcHandle(levelZero.context, openedBuffer);
+    }
+    return (openResult == ZE_RESULT_ERROR_INVALID_ARGUMENT) ? ZE_RESULT_SUCCESS : openResult;
+}
+
+ze_result_t isIpcExportSupported(UsmMemoryPlacement placement, LevelZero &levelZero, ze_device_handle_t device, bool &outSupported) {
+    void *buffer = nullptr;
+    ZE_RESULT_SUCCESS_OR_RETURN(allocateIpcExportable(placement, levelZero, device, sizeof(uint32_t), &buffer));
+
+    ze_ipc_mem_handle_t ipcHandle = {};
+    ze_result_t result = zeMemGetIpcHandle(levelZero.context, buffer, &ipcHandle);
+    outSupported = false;
+    if (result == ZE_RESULT_SUCCESS) {
+        // Some drivers return a handle for memory they cannot export, and opening it fails.
+        result = isIpcHandleOpenable(levelZero, device, ipcHandle, outSupported);
+        const ze_result_t putResult = zeMemPutIpcHandle(levelZero.context, ipcHandle);
+        result = (result != ZE_RESULT_SUCCESS) ? result : putResult;
+    } else if (result == ZE_RESULT_ERROR_UNSUPPORTED_FEATURE) {
+        result = ZE_RESULT_SUCCESS;
+    }
+
+    const ze_result_t deallocateResult = deallocate(placement, levelZero, buffer);
+    return (result != ZE_RESULT_SUCCESS) ? result : deallocateResult;
+}
+
 ze_result_t deallocate(UsmMemoryPlacement placement, LevelZero &levelZero, void *buffer) {
     ze_result_t ret = ZE_RESULT_SUCCESS;
     if (requiresImport(placement)) {

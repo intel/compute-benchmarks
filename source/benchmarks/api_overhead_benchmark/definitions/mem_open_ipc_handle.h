@@ -18,6 +18,10 @@ struct MemOpenIpcHandleArguments : TestCaseArgumentContainer {
     MemOpenIpcHandleArguments()
         : sourcePlacement(*this, "src", "Placement of the source buffer"),
           AllocationsCount(*this, "AmountOfUsmAllocations", "Amount of USM allocations that are present in system") {}
+
+    bool validateArgumentsExtra() const override {
+        return supportsIpcMemoryHandle(this->sourcePlacement);
+    }
 };
 
 struct MemOpenIpcHandle : TestCase<MemOpenIpcHandleArguments> {
