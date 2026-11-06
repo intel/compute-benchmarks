@@ -1,11 +1,11 @@
 /*
  *
- * Copyright (C) 2024 Intel Corporation
+ * Copyright (C) 2024-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
  * @file ze_ddi_common.h
- * @version v1.15-r1.15.31
+ * @version v1.20-r1.20.41
  *
  */
 #ifndef _ZE_DDI_COMMON_H

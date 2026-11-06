@@ -1,11 +1,11 @@
 /*
  *
- * Copyright (C) 2019-2025 Intel Corporation
+ * Copyright (C) 2019-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
  * @file ze_ddi.h
- * @version v1.15-r1.15.31
+ * @version v1.20-r1.20.41
  *
  */
 #ifndef _ZE_DDI_H
@@ -648,6 +648,58 @@ typedef ze_result_t (ZE_APICALL *ze_pfnDeviceGetAggregatedCopyOffloadIncrementVa
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeDeviceGetRuntimeRequirements 
+typedef ze_result_t (ZE_APICALL *ze_pfnDeviceGetRuntimeRequirements_t)(
+    ze_device_handle_t,
+    const void*,
+    size_t*,
+    char*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeDeviceGetRuntimeRequirementsKey 
+typedef ze_result_t (ZE_APICALL *ze_pfnDeviceGetRuntimeRequirementsKey_t)(
+    ze_device_handle_t,
+    const char**
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeDeviceValidateRuntimeRequirements 
+typedef ze_result_t (ZE_APICALL *ze_pfnDeviceValidateRuntimeRequirements_t)(
+    ze_device_handle_t,
+    const char*,
+    ze_validate_runtime_requirements_output_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeDeviceGetCounterBasedEventMaxValue 
+typedef ze_result_t (ZE_APICALL *ze_pfnDeviceGetCounterBasedEventMaxValue_t)(
+    ze_device_handle_t,
+    uint64_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeDeviceGetCompilerInfo 
+typedef ze_result_t (ZE_APICALL *ze_pfnDeviceGetCompilerInfo_t)(
+    ze_device_handle_t,
+    ze_device_compiler_info_t,
+    const void*,
+    size_t*,
+    void*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeDeviceGetCompilerInfoSupported 
+typedef ze_result_t (ZE_APICALL *ze_pfnDeviceGetCompilerInfoSupported_t)(
+    ze_device_handle_t,
+    ze_device_compiler_info_t,
+    const void*,
+    const void*,
+    const char*,
+    ze_bool_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Table of Device functions pointers
 typedef struct _ze_device_dditable_t
 {
@@ -675,6 +727,12 @@ typedef struct _ze_device_dditable_t
     ze_pfnDeviceGetVectorWidthPropertiesExt_t                   pfnGetVectorWidthPropertiesExt;
     ze_pfnDeviceSynchronize_t                                   pfnSynchronize;
     ze_pfnDeviceGetAggregatedCopyOffloadIncrementValue_t        pfnGetAggregatedCopyOffloadIncrementValue;
+    ze_pfnDeviceGetRuntimeRequirements_t                        pfnGetRuntimeRequirements;
+    ze_pfnDeviceGetRuntimeRequirementsKey_t                     pfnGetRuntimeRequirementsKey;
+    ze_pfnDeviceValidateRuntimeRequirements_t                   pfnValidateRuntimeRequirements;
+    ze_pfnDeviceGetCounterBasedEventMaxValue_t                  pfnGetCounterBasedEventMaxValue;
+    ze_pfnDeviceGetCompilerInfo_t                               pfnGetCompilerInfo;
+    ze_pfnDeviceGetCompilerInfoSupported_t                      pfnGetCompilerInfoSupported;
 } ze_device_dditable_t;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -889,6 +947,72 @@ typedef ze_result_t (ZE_APICALL *ze_pfnCommandQueueGetIndex_t)(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandQueueGetFlags 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandQueueGetFlags_t)(
+    ze_command_queue_handle_t,
+    ze_command_queue_flags_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandQueueGetMode 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandQueueGetMode_t)(
+    ze_command_queue_handle_t,
+    ze_command_queue_mode_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandQueueGetPriority 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandQueueGetPriority_t)(
+    ze_command_queue_handle_t,
+    ze_command_queue_priority_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandQueueSetPriorityExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandQueueSetPriorityExt_t)(
+    ze_command_queue_handle_t,
+    ze_command_queue_priority_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandQueueSetQosExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandQueueSetQosExt_t)(
+    ze_command_queue_handle_t,
+    const ze_command_queue_qos_ext_desc_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandQueueGetQosExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandQueueGetQosExt_t)(
+    ze_command_queue_handle_t,
+    ze_command_queue_qos_ext_properties_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandQueueSignalExternalSemaphoreExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandQueueSignalExternalSemaphoreExt_t)(
+    ze_command_queue_handle_t,
+    uint32_t,
+    ze_external_semaphore_ext_handle_t*,
+    ze_external_semaphore_signal_params_ext_t*,
+    ze_event_handle_t,
+    uint32_t,
+    ze_event_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandQueueWaitExternalSemaphoreExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandQueueWaitExternalSemaphoreExt_t)(
+    ze_command_queue_handle_t,
+    uint32_t,
+    ze_external_semaphore_ext_handle_t*,
+    ze_external_semaphore_wait_params_ext_t*,
+    ze_event_handle_t,
+    uint32_t,
+    ze_event_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Table of CommandQueue functions pointers
 typedef struct _ze_command_queue_dditable_t
 {
@@ -898,6 +1022,14 @@ typedef struct _ze_command_queue_dditable_t
     ze_pfnCommandQueueSynchronize_t                             pfnSynchronize;
     ze_pfnCommandQueueGetOrdinal_t                              pfnGetOrdinal;
     ze_pfnCommandQueueGetIndex_t                                pfnGetIndex;
+    ze_pfnCommandQueueGetFlags_t                                pfnGetFlags;
+    ze_pfnCommandQueueGetMode_t                                 pfnGetMode;
+    ze_pfnCommandQueueGetPriority_t                             pfnGetPriority;
+    ze_pfnCommandQueueSetPriorityExt_t                          pfnSetPriorityExt;
+    ze_pfnCommandQueueSetQosExt_t                               pfnSetQosExt;
+    ze_pfnCommandQueueGetQosExt_t                               pfnGetQosExt;
+    ze_pfnCommandQueueSignalExternalSemaphoreExt_t              pfnSignalExternalSemaphoreExt;
+    ze_pfnCommandQueueWaitExternalSemaphoreExt_t                pfnWaitExternalSemaphoreExt;
 } ze_command_queue_dditable_t;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1312,6 +1444,214 @@ typedef ze_result_t (ZE_APICALL *ze_pfnCommandListAppendLaunchKernelWithArgument
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListAppendMemoryCopyWithParameters 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListAppendMemoryCopyWithParameters_t)(
+    ze_command_list_handle_t,
+    void*,
+    const void*,
+    size_t,
+    const void*,
+    ze_event_handle_t,
+    uint32_t,
+    ze_event_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListAppendMemoryFillWithParameters 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListAppendMemoryFillWithParameters_t)(
+    ze_command_list_handle_t,
+    void*,
+    const void*,
+    size_t,
+    size_t,
+    const void*,
+    ze_event_handle_t,
+    uint32_t,
+    ze_event_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListImmediateAppendCommandListsWithParameters 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListImmediateAppendCommandListsWithParameters_t)(
+    ze_command_list_handle_t,
+    uint32_t,
+    ze_command_list_handle_t*,
+    const void*,
+    ze_event_handle_t,
+    uint32_t,
+    ze_event_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListGetFlags 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListGetFlags_t)(
+    ze_command_list_handle_t,
+    ze_command_list_flags_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListImmediateGetFlags 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListImmediateGetFlags_t)(
+    ze_command_list_handle_t,
+    ze_command_queue_flags_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListImmediateGetMode 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListImmediateGetMode_t)(
+    ze_command_list_handle_t,
+    ze_command_queue_mode_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListImmediateGetPriority 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListImmediateGetPriority_t)(
+    ze_command_list_handle_t,
+    ze_command_queue_priority_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListBeginGraphCaptureExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListBeginGraphCaptureExt_t)(
+    ze_command_list_handle_t,
+    const void*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListBeginCaptureIntoGraphExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListBeginCaptureIntoGraphExt_t)(
+    ze_command_list_handle_t,
+    ze_graph_handle_t,
+    const void*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListIsGraphCaptureEnabledExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListIsGraphCaptureEnabledExt_t)(
+    ze_command_list_handle_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListEndGraphCaptureExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListEndGraphCaptureExt_t)(
+    ze_command_list_handle_t,
+    const void*,
+    ze_graph_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListGetGraphExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListGetGraphExt_t)(
+    ze_command_list_handle_t,
+    ze_graph_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListAppendGraphExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListAppendGraphExt_t)(
+    ze_command_list_handle_t,
+    ze_executable_graph_handle_t,
+    const void*,
+    ze_event_handle_t,
+    uint32_t,
+    ze_event_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListAppendHostFunction 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListAppendHostFunction_t)(
+    ze_command_list_handle_t,
+    ze_host_function_callback_t,
+    void*,
+    const void*,
+    ze_event_handle_t,
+    uint32_t,
+    ze_event_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListAppendSignalEventWithParameters 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListAppendSignalEventWithParameters_t)(
+    ze_command_list_handle_t,
+    const void *,
+    ze_event_handle_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListAppendWaitOnEventsWithParameters 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListAppendWaitOnEventsWithParameters_t)(
+    ze_command_list_handle_t,
+    const void *,
+    uint32_t,
+    ze_event_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListVisitExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListVisitExt_t)(
+    ze_command_list_handle_t,
+    const ze_command_visit_ext_desc_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListGetNextCommandIdExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListGetNextCommandIdExt_t)(
+    ze_command_list_handle_t,
+    const ze_mutable_command_id_ext_desc_t*,
+    uint64_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListGetNextCommandIdWithKernelsExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListGetNextCommandIdWithKernelsExt_t)(
+    ze_command_list_handle_t,
+    const ze_mutable_command_id_ext_desc_t*,
+    uint32_t,
+    ze_kernel_handle_t*,
+    uint64_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListUpdateMutableCommandsExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListUpdateMutableCommandsExt_t)(
+    ze_command_list_handle_t,
+    const ze_mutable_commands_ext_desc_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListIsMutableExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListIsMutableExt_t)(
+    ze_command_list_handle_t,
+    ze_bool_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListUpdateMutableCommandSignalEventExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListUpdateMutableCommandSignalEventExt_t)(
+    ze_command_list_handle_t,
+    uint64_t,
+    ze_event_handle_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListUpdateMutableCommandWaitEventsExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListUpdateMutableCommandWaitEventsExt_t)(
+    ze_command_list_handle_t,
+    uint64_t,
+    uint32_t,
+    ze_event_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListUpdateMutableCommandKernelsExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListUpdateMutableCommandKernelsExt_t)(
+    ze_command_list_handle_t,
+    uint32_t,
+    uint64_t*,
+    ze_kernel_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Table of CommandList functions pointers
 typedef struct _ze_command_list_dditable_t
 {
@@ -1353,6 +1693,30 @@ typedef struct _ze_command_list_dditable_t
     ze_pfnCommandListAppendWaitExternalSemaphoreExt_t           pfnAppendWaitExternalSemaphoreExt;
     ze_pfnCommandListAppendLaunchKernelWithParameters_t         pfnAppendLaunchKernelWithParameters;
     ze_pfnCommandListAppendLaunchKernelWithArguments_t          pfnAppendLaunchKernelWithArguments;
+    ze_pfnCommandListAppendMemoryCopyWithParameters_t           pfnAppendMemoryCopyWithParameters;
+    ze_pfnCommandListAppendMemoryFillWithParameters_t           pfnAppendMemoryFillWithParameters;
+    ze_pfnCommandListImmediateAppendCommandListsWithParameters_t    pfnImmediateAppendCommandListsWithParameters;
+    ze_pfnCommandListGetFlags_t                                 pfnGetFlags;
+    ze_pfnCommandListImmediateGetFlags_t                        pfnImmediateGetFlags;
+    ze_pfnCommandListImmediateGetMode_t                         pfnImmediateGetMode;
+    ze_pfnCommandListImmediateGetPriority_t                     pfnImmediateGetPriority;
+    ze_pfnCommandListBeginGraphCaptureExt_t                     pfnBeginGraphCaptureExt;
+    ze_pfnCommandListBeginCaptureIntoGraphExt_t                 pfnBeginCaptureIntoGraphExt;
+    ze_pfnCommandListIsGraphCaptureEnabledExt_t                 pfnIsGraphCaptureEnabledExt;
+    ze_pfnCommandListEndGraphCaptureExt_t                       pfnEndGraphCaptureExt;
+    ze_pfnCommandListGetGraphExt_t                              pfnGetGraphExt;
+    ze_pfnCommandListAppendGraphExt_t                           pfnAppendGraphExt;
+    ze_pfnCommandListAppendHostFunction_t                       pfnAppendHostFunction;
+    ze_pfnCommandListAppendSignalEventWithParameters_t          pfnAppendSignalEventWithParameters;
+    ze_pfnCommandListAppendWaitOnEventsWithParameters_t         pfnAppendWaitOnEventsWithParameters;
+    ze_pfnCommandListVisitExt_t                                 pfnVisitExt;
+    ze_pfnCommandListGetNextCommandIdExt_t                      pfnGetNextCommandIdExt;
+    ze_pfnCommandListGetNextCommandIdWithKernelsExt_t           pfnGetNextCommandIdWithKernelsExt;
+    ze_pfnCommandListUpdateMutableCommandsExt_t                 pfnUpdateMutableCommandsExt;
+    ze_pfnCommandListIsMutableExt_t                             pfnIsMutableExt;
+    ze_pfnCommandListUpdateMutableCommandSignalEventExt_t       pfnUpdateMutableCommandSignalEventExt;
+    ze_pfnCommandListUpdateMutableCommandWaitEventsExt_t        pfnUpdateMutableCommandWaitEventsExt;
+    ze_pfnCommandListUpdateMutableCommandKernelsExt_t           pfnUpdateMutableCommandKernelsExt;
 } ze_command_list_dditable_t;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1447,6 +1811,13 @@ typedef ze_result_t (ZE_APICALL *ze_pfnCommandListUpdateMutableCommandKernelsExp
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeCommandListIsMutableExp 
+typedef ze_result_t (ZE_APICALL *ze_pfnCommandListIsMutableExp_t)(
+    ze_command_list_handle_t,
+    ze_bool_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Table of CommandListExp functions pointers
 typedef struct _ze_command_list_exp_dditable_t
 {
@@ -1458,6 +1829,7 @@ typedef struct _ze_command_list_exp_dditable_t
     ze_pfnCommandListUpdateMutableCommandWaitEventsExp_t        pfnUpdateMutableCommandWaitEventsExp;
     ze_pfnCommandListGetNextCommandIdWithKernelsExp_t           pfnGetNextCommandIdWithKernelsExp;
     ze_pfnCommandListUpdateMutableCommandKernelsExp_t           pfnUpdateMutableCommandKernelsExp;
+    ze_pfnCommandListIsMutableExp_t                             pfnIsMutableExp;
 } ze_command_list_exp_dditable_t;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -2113,6 +2485,13 @@ typedef ze_result_t (ZE_APICALL *ze_pfnEventCounterBasedGetDeviceAddress_t)(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeEventGetCounterBasedFlags 
+typedef ze_result_t (ZE_APICALL *ze_pfnEventGetCounterBasedFlags_t)(
+    ze_event_handle_t,
+    ze_event_counter_based_flags_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Table of Event functions pointers
 typedef struct _ze_event_dditable_t
 {
@@ -2132,6 +2511,7 @@ typedef struct _ze_event_dditable_t
     ze_pfnEventCounterBasedOpenIpcHandle_t                      pfnCounterBasedOpenIpcHandle;
     ze_pfnEventCounterBasedCloseIpcHandle_t                     pfnCounterBasedCloseIpcHandle;
     ze_pfnEventCounterBasedGetDeviceAddress_t                   pfnCounterBasedGetDeviceAddress;
+    ze_pfnEventGetCounterBasedFlags_t                           pfnGetCounterBasedFlags;
 } ze_event_dditable_t;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -2268,6 +2648,13 @@ typedef ze_result_t (ZE_APICALL *ze_pfnModuleInspectLinkageExt_t)(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeModuleGetDeviceHandle 
+typedef ze_result_t (ZE_APICALL *ze_pfnModuleGetDeviceHandle_t)(
+    ze_module_handle_t,
+    ze_device_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Table of Module functions pointers
 typedef struct _ze_module_dditable_t
 {
@@ -2280,6 +2667,7 @@ typedef struct _ze_module_dditable_t
     ze_pfnModuleGetProperties_t                                 pfnGetProperties;
     ze_pfnModuleGetFunctionPointer_t                            pfnGetFunctionPointer;
     ze_pfnModuleInspectLinkageExt_t                             pfnInspectLinkageExt;
+    ze_pfnModuleGetDeviceHandle_t                               pfnGetDeviceHandle;
 } ze_module_dditable_t;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -2444,6 +2832,13 @@ typedef ze_result_t (ZE_APICALL *ze_pfnKernelGetName_t)(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeKernelGetModuleHandle 
+typedef ze_result_t (ZE_APICALL *ze_pfnKernelGetModuleHandle_t)(
+    ze_kernel_handle_t,
+    ze_module_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Table of Kernel functions pointers
 typedef struct _ze_kernel_dditable_t
 {
@@ -2459,6 +2854,7 @@ typedef struct _ze_kernel_dditable_t
     ze_pfnKernelGetSourceAttributes_t                           pfnGetSourceAttributes;
     ze_pfnKernelGetProperties_t                                 pfnGetProperties;
     ze_pfnKernelGetName_t                                       pfnGetName;
+    ze_pfnKernelGetModuleHandle_t                               pfnGetModuleHandle;
 } ze_kernel_dditable_t;
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -2864,6 +3260,166 @@ typedef ze_result_t (ZE_APICALL *ze_pfnGetFabricEdgeExpProcAddrTable_t)(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGraphCreateExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnGraphCreateExt_t)(
+    ze_context_handle_t,
+    const void*,
+    ze_graph_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGraphGetPrimaryCommandListExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnGraphGetPrimaryCommandListExt_t)(
+    ze_graph_handle_t,
+    ze_command_list_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGraphSetDestructionCallbackExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnGraphSetDestructionCallbackExt_t)(
+    ze_graph_handle_t,
+    zex_mem_graph_free_callback_fn_t,
+    void*,
+    const void*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGraphInstantiateExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnGraphInstantiateExt_t)(
+    ze_graph_handle_t,
+    const void*,
+    ze_executable_graph_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGraphIsEmptyExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnGraphIsEmptyExt_t)(
+    ze_graph_handle_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGraphDumpContentsExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnGraphDumpContentsExt_t)(
+    ze_graph_handle_t,
+    const char*,
+    const void*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGraphDestroyExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnGraphDestroyExt_t)(
+    ze_graph_handle_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGraphPauseCaptureExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnGraphPauseCaptureExt_t)(
+    ze_graph_handle_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGraphResumeCaptureExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnGraphResumeCaptureExt_t)(
+    ze_graph_handle_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGraphGetIdExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnGraphGetIdExt_t)(
+    ze_graph_handle_t,
+    uint64_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGraphVisitExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnGraphVisitExt_t)(
+    ze_graph_handle_t,
+    const ze_command_visit_ext_desc_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Table of Graph functions pointers
+typedef struct _ze_graph_dditable_t
+{
+    ze_pfnGraphCreateExt_t                                      pfnCreateExt;
+    ze_pfnGraphGetPrimaryCommandListExt_t                       pfnGetPrimaryCommandListExt;
+    ze_pfnGraphSetDestructionCallbackExt_t                      pfnSetDestructionCallbackExt;
+    ze_pfnGraphInstantiateExt_t                                 pfnInstantiateExt;
+    ze_pfnGraphIsEmptyExt_t                                     pfnIsEmptyExt;
+    ze_pfnGraphDumpContentsExt_t                                pfnDumpContentsExt;
+    ze_pfnGraphDestroyExt_t                                     pfnDestroyExt;
+    ze_pfnGraphPauseCaptureExt_t                                pfnPauseCaptureExt;
+    ze_pfnGraphResumeCaptureExt_t                               pfnResumeCaptureExt;
+    ze_pfnGraphGetIdExt_t                                       pfnGetIdExt;
+    ze_pfnGraphVisitExt_t                                       pfnVisitExt;
+} ze_graph_dditable_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Exported function for filling application's Graph table
+///        with current process' addresses
+///
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_VERSION
+ZE_DLLEXPORT ze_result_t ZE_APICALL
+zeGetGraphProcAddrTable(
+    ze_api_version_t version,                                               ///< [in] API version requested
+    ze_graph_dditable_t* pDdiTable                                          ///< [in,out] pointer to table of DDI function pointers
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGetGraphProcAddrTable
+typedef ze_result_t (ZE_APICALL *ze_pfnGetGraphProcAddrTable_t)(
+    ze_api_version_t,
+    ze_graph_dditable_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeExecutableGraphGetSourceGraphExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnExecutableGraphGetSourceGraphExt_t)(
+    ze_executable_graph_handle_t,
+    ze_graph_handle_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeExecutableGraphDestroyExt 
+typedef ze_result_t (ZE_APICALL *ze_pfnExecutableGraphDestroyExt_t)(
+    ze_executable_graph_handle_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Table of ExecutableGraph functions pointers
+typedef struct _ze_executable_graph_dditable_t
+{
+    ze_pfnExecutableGraphGetSourceGraphExt_t                    pfnGetSourceGraphExt;
+    ze_pfnExecutableGraphDestroyExt_t                           pfnDestroyExt;
+} ze_executable_graph_dditable_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Exported function for filling application's ExecutableGraph table
+///        with current process' addresses
+///
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_VERSION
+ZE_DLLEXPORT ze_result_t ZE_APICALL
+zeGetExecutableGraphProcAddrTable(
+    ze_api_version_t version,                                               ///< [in] API version requested
+    ze_executable_graph_dditable_t* pDdiTable                               ///< [in,out] pointer to table of DDI function pointers
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Function-pointer for zeGetExecutableGraphProcAddrTable
+typedef ze_result_t (ZE_APICALL *ze_pfnGetExecutableGraphProcAddrTable_t)(
+    ze_api_version_t,
+    ze_executable_graph_dditable_t*
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Container for all DDI tables
 typedef struct _ze_dditable_t
 {
@@ -2897,6 +3453,8 @@ typedef struct _ze_dditable_t
     ze_virtual_mem_dditable_t           VirtualMem;
     ze_fabric_vertex_exp_dditable_t     FabricVertexExp;
     ze_fabric_edge_exp_dditable_t       FabricEdgeExp;
+    ze_graph_dditable_t                 Graph;
+    ze_executable_graph_dditable_t      ExecutableGraph;
 } ze_dditable_t;
 /// @brief Container for all DDI tables with version and tables set by the Driver
 typedef struct _ze_dditable_driver_t
@@ -2933,6 +3491,8 @@ typedef struct _ze_dditable_driver_t
     ze_virtual_mem_dditable_t *         VirtualMem;
     ze_fabric_vertex_exp_dditable_t *   FabricVertexExp;
     ze_fabric_edge_exp_dditable_t *     FabricEdgeExp;
+    ze_graph_dditable_t *               Graph;
+    ze_executable_graph_dditable_t *    ExecutableGraph;
 } ze_dditable_driver_t;
 
 #if defined(__cplusplus)

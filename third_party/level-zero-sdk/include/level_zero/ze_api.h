@@ -1,11 +1,11 @@
 /*
  *
- * Copyright (C) 2019-2025 Intel Corporation
+ * Copyright (C) 2019-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
  * @file ze_api.h
- * @version v1.15-r1.15.31
+ * @version v1.20-r1.20.41
  *
  */
 #ifndef _ZE_API_H
@@ -53,6 +53,16 @@ extern "C" {
 #define ZE_APICALL  
 #endif // defined(_WIN32)
 #endif // ZE_APICALL
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_CALLBACK_CONV
+#if defined(_WIN32)
+/// @brief Callback function calling convention
+#define ZE_CALLBACK_CONV  __stdcall
+#else
+#define ZE_CALLBACK_CONV  
+#endif // defined(_WIN32)
+#endif // ZE_CALLBACK_CONV
 
 ///////////////////////////////////////////////////////////////////////////////
 #ifndef ZE_APIEXPORT
@@ -133,6 +143,10 @@ typedef struct _ze_image_handle_t *ze_image_handle_t;
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Handle of driver's module object
 typedef struct _ze_module_handle_t *ze_module_handle_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Handle of driver's graph object
+typedef struct _ze_graph_handle_t *ze_graph_handle_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Handle of module's build log object
@@ -257,6 +271,18 @@ typedef enum _ze_result_t
     ZE_RESULT_EXT_ERROR_OPERANDS_INCOMPATIBLE = 0x7800001f,                 ///< [Core, Extension] operands of comparison are not compatible
     ZE_RESULT_ERROR_SURVIVABILITY_MODE_DETECTED = 0x78000020,               ///< [Sysman] device is in survivability mode, firmware update needed
     ZE_RESULT_ERROR_ADDRESS_NOT_FOUND = 0x78000021,                         ///< [Core] address not found within specified or current context
+    ZE_RESULT_QUERY_TRUE = 0x78000022,                                      ///< [Core, Extension] query API returned true
+    ZE_RESULT_QUERY_FALSE = 0x78000023,                                     ///< [Core, Extension] query API returned false
+    ZE_RESULT_ERROR_INVALID_GRAPH = 0x78000024,                             ///< [Core, Extension] graph object is invalid
+    ZE_RESULT_ERROR_GRAPH_CAPTURE_UNSUPPORTED = 0x78000025,                 ///< [Core, Extension] operation is not supported during graph capture
+    ZE_RESULT_ERROR_GRAPH_CAPTURE_INVALIDATED = 0x78000026,                 ///< [Core, Extension] operations failed and invalidated graph capture
+                                                                            ///< session
+    ZE_RESULT_ERROR_GRAPH_CAPTURE_MERGE_ATTEMPT = 0x78000027,               ///< [Core, Extension] operation failed because it would merge two graph
+                                                                            ///< capture sessions
+    ZE_RESULT_ERROR_COMMAND_LIST_NOT_CAPTURING = 0x78000028,                ///< [Core, Extension] command list is not in graph capture mode
+    ZE_RESULT_ERROR_GRAPH_UNJOINED_FORKS = 0x78000029,                      ///< [Core, Extension] graph contains unjoined forks
+    ZE_RESULT_ERROR_GRAPH_INTERNAL_EVENT = 0x7800002a,                      ///< [Core, Extension] operation failed because it uses a graph-internal
+                                                                            ///< counter-based event outside of the graph
     ZE_RESULT_ERROR_UNKNOWN = 0x7ffffffe,                                   ///< [Core] unknown or internal error
     ZE_RESULT_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RESULT_* ENUMs
 
@@ -268,7 +294,8 @@ typedef enum _ze_structure_type_t
 {
     ZE_STRUCTURE_TYPE_DRIVER_PROPERTIES = 0x1,                              ///< ::ze_driver_properties_t
     ZE_STRUCTURE_TYPE_DRIVER_IPC_PROPERTIES = 0x2,                          ///< ::ze_driver_ipc_properties_t
-    ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES = 0x3,                              ///< ::ze_device_properties_t
+    ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES = 0x3,                              ///< [DEPRECATED since 1.17] ::ze_device_properties_t. Use
+                                                                            ///< ::ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES_1_2 instead.
     ZE_STRUCTURE_TYPE_DEVICE_COMPUTE_PROPERTIES = 0x4,                      ///< ::ze_device_compute_properties_t
     ZE_STRUCTURE_TYPE_DEVICE_MODULE_PROPERTIES = 0x5,                       ///< ::ze_device_module_properties_t
     ZE_STRUCTURE_TYPE_COMMAND_QUEUE_GROUP_PROPERTIES = 0x6,                 ///< ::ze_command_queue_group_properties_t
@@ -321,6 +348,9 @@ typedef enum _ze_structure_type_t
     ZE_STRUCTURE_TYPE_EVENT_QUERY_KERNEL_TIMESTAMPS_RESULTS_EXT_PROPERTIES = 0x10012,   ///< ::ze_event_query_kernel_timestamps_results_ext_properties_t
     ZE_STRUCTURE_TYPE_KERNEL_MAX_GROUP_SIZE_EXT_PROPERTIES = 0x10013,       ///< ::ze_kernel_max_group_size_ext_properties_t
     ZE_STRUCTURE_TYPE_IMAGE_FORMAT_SUPPORT_EXT_PROPERTIES = 0x10014,        ///< ::ze_image_format_support_ext_properties_t
+    ZE_STRUCTURE_TYPE_DEVICE_READONLY_MEMORY_EXT_PROPERTIES = 0x10015,      ///< ::ze_device_readonly_memory_ext_properties_t
+    ZE_STRUCTURE_TYPE_RELAXED_ALLOCATION_LIMITS_EXT_DESC = 0x10016,         ///< ::ze_relaxed_allocation_limits_ext_desc_t
+    ZE_STRUCTURE_TYPE_POWER_SAVING_HINT_EXT_DESC = 0x10017,                 ///< ::ze_context_power_saving_hint_ext_desc_t
     ZE_STRUCTURE_TYPE_RELAXED_ALLOCATION_LIMITS_EXP_DESC = 0x00020001,      ///< ::ze_relaxed_allocation_limits_exp_desc_t
     ZE_STRUCTURE_TYPE_MODULE_PROGRAM_EXP_DESC = 0x00020002,                 ///< ::ze_module_program_exp_desc_t
     ZE_STRUCTURE_TYPE_SCHEDULING_HINT_EXP_PROPERTIES = 0x00020003,          ///< ::ze_scheduling_hint_exp_properties_t
@@ -329,7 +359,8 @@ typedef enum _ze_structure_type_t
     ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES_1_2 = 0x00020006,                   ///< ::ze_device_properties_t
     ZE_STRUCTURE_TYPE_IMAGE_MEMORY_EXP_PROPERTIES = 0x00020007,             ///< ::ze_image_memory_properties_exp_t
     ZE_STRUCTURE_TYPE_POWER_SAVING_HINT_EXP_DESC = 0x00020008,              ///< ::ze_context_power_saving_hint_exp_desc_t
-    ZE_STRUCTURE_TYPE_COPY_BANDWIDTH_EXP_PROPERTIES = 0x00020009,           ///< ::ze_copy_bandwidth_exp_properties_t
+    ZE_STRUCTURE_TYPE_COPY_BANDWIDTH_EXP_PROPERTIES = 0x00020009,           ///< [DEPRECATED since 1.14] ::ze_copy_bandwidth_exp_properties_t. No
+                                                                            ///< replacement.
     ZE_STRUCTURE_TYPE_DEVICE_P2P_BANDWIDTH_EXP_PROPERTIES = 0x0002000A,     ///< ::ze_device_p2p_bandwidth_exp_properties_t
     ZE_STRUCTURE_TYPE_FABRIC_VERTEX_EXP_PROPERTIES = 0x0002000B,            ///< ::ze_fabric_vertex_exp_properties_t
     ZE_STRUCTURE_TYPE_FABRIC_EDGE_EXP_PROPERTIES = 0x0002000C,              ///< ::ze_fabric_edge_exp_properties_t
@@ -381,6 +412,30 @@ typedef enum _ze_structure_type_t
     ZE_STRUCTURE_TYPE_PHYSICAL_MEM_PROPERTIES = 0x00020040,                 ///< ::ze_physical_mem_properties_t
     ZE_STRUCTURE_TYPE_DEVICE_USABLEMEM_SIZE_EXT_PROPERTIES = 0x00020041,    ///< ::ze_device_usablemem_size_ext_properties_t
     ZE_STRUCTURE_TYPE_CUSTOM_PITCH_EXP_DESC = 0x00020042,                   ///< ::ze_custom_pitch_exp_desc_t
+    ZE_STRUCTURE_TYPE_DEVICE_COMPUTE_DOTPRODUCT_EXT_PROPERTIES = 0x00020043,///< ::ze_device_compute_dotproduct_ext_properties_t
+    ZE_STRUCTURE_TYPE_RUNTIME_REQUIREMENTS_MODULE_DESC = 0x00020044,        ///< ::ze_runtime_requirements_module_desc_t
+    ZE_STRUCTURE_TYPE_RUNTIME_REQUIREMENTS_GRAPH_DESC = 0x00020045,         ///< ::ze_runtime_requirements_graph_desc_t
+    ZE_STRUCTURE_TYPE_RUNTIME_REQUIREMENTS_OUTPUT = 0x00020046,             ///< ::ze_validate_runtime_requirements_output_t
+    ZE_STRUCTURE_TYPE_RECORD_REPLAY_GRAPH_EXT_PROPERTIES = 0x00020047,      ///< ::ze_record_replay_graph_ext_properties_t
+    ZE_STRUCTURE_TYPE_RECORD_REPLAY_GRAPH_EXT_DUMP_DESC = 0x00020048,       ///< ::ze_record_replay_graph_ext_dump_desc_t
+    ZE_STRUCTURE_TYPE_DEVICE_NPU_PROPERTIES_EXT = 0x00020049,               ///< ::ze_device_npu_properties_ext_t
+    ZE_STRUCTURE_TYPE_INIT_DRIVER_APP_VERSION_EXT_DESC = 0x0002004A,        ///< ::ze_init_driver_app_version_ext_desc_t
+    ZE_STRUCTURE_TYPE_IPC_PHYS_MEM_HANDLE_RANGE_EXT_DESC = 0x0002004B,      ///< ::ze_ipc_phys_mem_handle_range_ext_desc_t
+    ZE_STRUCTURE_TYPE_COMMAND_QUEUE_QOS_EXT_DESC = 0x0002004C,              ///< ::ze_command_queue_qos_ext_desc_t
+    ZE_STRUCTURE_TYPE_COMMAND_QUEUE_QOS_EXT_PROPERTIES = 0x0002004D,        ///< ::ze_command_queue_qos_ext_properties_t
+    ZE_STRUCTURE_TYPE_MUTABLE_COMMAND_LIST_EXT_PROPERTIES = 0x0002004E,     ///< ::ze_mutable_command_list_ext_properties_t
+    ZE_STRUCTURE_TYPE_MUTABLE_COMMAND_LIST_EXT_DESC = 0x0002004F,           ///< ::ze_mutable_command_list_ext_desc_t
+    ZE_STRUCTURE_TYPE_MUTABLE_COMMAND_ID_EXT_DESC = 0x00020050,             ///< ::ze_mutable_command_id_ext_desc_t
+    ZE_STRUCTURE_TYPE_MUTABLE_COMMANDS_EXT_DESC = 0x00020051,               ///< ::ze_mutable_commands_ext_desc_t
+    ZE_STRUCTURE_TYPE_MUTABLE_KERNEL_ARGUMENT_EXT_DESC = 0x00020052,        ///< ::ze_mutable_kernel_argument_ext_desc_t
+    ZE_STRUCTURE_TYPE_MUTABLE_GROUP_COUNT_EXT_DESC = 0x00020053,            ///< ::ze_mutable_group_count_ext_desc_t
+    ZE_STRUCTURE_TYPE_MUTABLE_GROUP_SIZE_EXT_DESC = 0x00020054,             ///< ::ze_mutable_group_size_ext_desc_t
+    ZE_STRUCTURE_TYPE_MUTABLE_GLOBAL_OFFSET_EXT_DESC = 0x00020055,          ///< ::ze_mutable_global_offset_ext_desc_t
+    ZE_STRUCTURE_TYPE_MUTABLE_GRAPH_ARGUMENT_EXT_DESC = 0x00020056,         ///< ::ze_mutable_graph_argument_ext_desc_t
+    ZE_STRUCTURE_TYPE_EVENT_EXT_FLAGS_DESC = 0x00020057,                    ///< ::ze_event_ext_flags_desc_t
+    ZE_STRUCTURE_TYPE_INIT_DRIVER_PROPERTIES_EXT_DESC = 0x00020058,         ///< ::ze_init_driver_properties_ext_desc_t
+    ZE_STRUCTURE_TYPE_COMMAND_VISIT_EXT_DESC = 0x00020059,                  ///< ::ze_command_visit_ext_desc_t
+    ZE_STRUCTURE_TYPE_CONCRETE_VISITOR_EXT_DESC = 0x0002005A,               ///< ::ze_concrete_visitor_ext_desc_t
     ZE_STRUCTURE_TYPE_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_STRUCTURE_TYPE_* ENUMs
 
 } ze_structure_type_t;
@@ -561,6 +616,10 @@ typedef struct _ze_device_thread_t ze_device_thread_t;
 typedef struct _ze_device_compute_properties_t ze_device_compute_properties_t;
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_device_compute_dotproduct_ext_properties_t
+typedef struct _ze_device_compute_dotproduct_ext_properties_t ze_device_compute_dotproduct_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare ze_native_kernel_uuid_t
 typedef struct _ze_native_kernel_uuid_t ze_native_kernel_uuid_t;
 
@@ -599,6 +658,18 @@ typedef struct _ze_device_p2p_properties_t ze_device_p2p_properties_t;
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare ze_device_event_properties_t
 typedef struct _ze_device_event_properties_t ze_device_event_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_runtime_requirements_module_desc_t
+typedef struct _ze_runtime_requirements_module_desc_t ze_runtime_requirements_module_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_runtime_requirements_graph_desc_t
+typedef struct _ze_runtime_requirements_graph_desc_t ze_runtime_requirements_graph_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_validate_runtime_requirements_output_t
+typedef struct _ze_validate_runtime_requirements_output_t ze_validate_runtime_requirements_output_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare ze_context_desc_t
@@ -643,6 +714,10 @@ typedef struct _ze_event_counter_based_external_sync_allocation_desc_t ze_event_
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare ze_event_counter_based_external_aggregate_storage_desc_t
 typedef struct _ze_event_counter_based_external_aggregate_storage_desc_t ze_event_counter_based_external_aggregate_storage_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_event_ext_flags_desc_t
+typedef struct _ze_event_ext_flags_desc_t ze_event_ext_flags_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare ze_kernel_timestamp_data_t
@@ -769,132 +844,12 @@ typedef struct _ze_physical_mem_properties_t ze_physical_mem_properties_t;
 typedef struct _ze_float_atomic_ext_properties_t ze_float_atomic_ext_properties_t;
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_relaxed_allocation_limits_ext_desc_t
+typedef struct _ze_relaxed_allocation_limits_ext_desc_t ze_relaxed_allocation_limits_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare ze_relaxed_allocation_limits_exp_desc_t
 typedef struct _ze_relaxed_allocation_limits_exp_desc_t ze_relaxed_allocation_limits_exp_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_driver_ddi_handles_ext_properties_t
-typedef struct _ze_driver_ddi_handles_ext_properties_t ze_driver_ddi_handles_ext_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_external_semaphore_ext_desc_t
-typedef struct _ze_external_semaphore_ext_desc_t ze_external_semaphore_ext_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_external_semaphore_win32_ext_desc_t
-typedef struct _ze_external_semaphore_win32_ext_desc_t ze_external_semaphore_win32_ext_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_external_semaphore_fd_ext_desc_t
-typedef struct _ze_external_semaphore_fd_ext_desc_t ze_external_semaphore_fd_ext_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_external_semaphore_signal_params_ext_t
-typedef struct _ze_external_semaphore_signal_params_ext_t ze_external_semaphore_signal_params_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_external_semaphore_wait_params_ext_t
-typedef struct _ze_external_semaphore_wait_params_ext_t ze_external_semaphore_wait_params_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_device_cache_line_size_ext_t
-typedef struct _ze_device_cache_line_size_ext_t ze_device_cache_line_size_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_builder_ext_desc_t
-typedef struct _ze_rtas_builder_ext_desc_t ze_rtas_builder_ext_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_builder_ext_properties_t
-typedef struct _ze_rtas_builder_ext_properties_t ze_rtas_builder_ext_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_parallel_operation_ext_properties_t
-typedef struct _ze_rtas_parallel_operation_ext_properties_t ze_rtas_parallel_operation_ext_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_device_ext_properties_t
-typedef struct _ze_rtas_device_ext_properties_t ze_rtas_device_ext_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_float3_ext_t
-typedef struct _ze_rtas_float3_ext_t ze_rtas_float3_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_transform_float3x4_column_major_ext_t
-typedef struct _ze_rtas_transform_float3x4_column_major_ext_t ze_rtas_transform_float3x4_column_major_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_transform_float3x4_aligned_column_major_ext_t
-typedef struct _ze_rtas_transform_float3x4_aligned_column_major_ext_t ze_rtas_transform_float3x4_aligned_column_major_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_transform_float3x4_row_major_ext_t
-typedef struct _ze_rtas_transform_float3x4_row_major_ext_t ze_rtas_transform_float3x4_row_major_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_aabb_ext_t
-typedef struct _ze_rtas_aabb_ext_t ze_rtas_aabb_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_triangle_indices_uint32_ext_t
-typedef struct _ze_rtas_triangle_indices_uint32_ext_t ze_rtas_triangle_indices_uint32_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_quad_indices_uint32_ext_t
-typedef struct _ze_rtas_quad_indices_uint32_ext_t ze_rtas_quad_indices_uint32_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_builder_geometry_info_ext_t
-typedef struct _ze_rtas_builder_geometry_info_ext_t ze_rtas_builder_geometry_info_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_builder_triangles_geometry_info_ext_t
-typedef struct _ze_rtas_builder_triangles_geometry_info_ext_t ze_rtas_builder_triangles_geometry_info_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_builder_quads_geometry_info_ext_t
-typedef struct _ze_rtas_builder_quads_geometry_info_ext_t ze_rtas_builder_quads_geometry_info_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_geometry_aabbs_ext_cb_params_t
-typedef struct _ze_rtas_geometry_aabbs_ext_cb_params_t ze_rtas_geometry_aabbs_ext_cb_params_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_builder_procedural_geometry_info_ext_t
-typedef struct _ze_rtas_builder_procedural_geometry_info_ext_t ze_rtas_builder_procedural_geometry_info_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_builder_instance_geometry_info_ext_t
-typedef struct _ze_rtas_builder_instance_geometry_info_ext_t ze_rtas_builder_instance_geometry_info_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_rtas_builder_build_op_ext_desc_t
-typedef struct _ze_rtas_builder_build_op_ext_desc_t ze_rtas_builder_build_op_ext_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_device_vector_width_properties_ext_t
-typedef struct _ze_device_vector_width_properties_ext_t ze_device_vector_width_properties_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_external_memmap_sysmem_ext_desc_t
-typedef struct _ze_external_memmap_sysmem_ext_desc_t ze_external_memmap_sysmem_ext_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_kernel_allocation_exp_properties_t
-typedef struct _ze_kernel_allocation_exp_properties_t ze_kernel_allocation_exp_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_device_usablemem_size_ext_properties_t
-typedef struct _ze_device_usablemem_size_ext_properties_t ze_device_usablemem_size_ext_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_image_format_support_ext_properties_t
-typedef struct _ze_image_format_support_ext_properties_t ze_image_format_support_ext_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_ipc_mem_handle_type_ext_desc_t
-typedef struct _ze_ipc_mem_handle_type_ext_desc_t ze_ipc_mem_handle_type_ext_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare ze_cache_reservation_ext_desc_t
@@ -919,10 +874,6 @@ typedef struct _ze_scheduling_hint_exp_properties_t ze_scheduling_hint_exp_prope
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare ze_scheduling_hint_exp_desc_t
 typedef struct _ze_scheduling_hint_exp_desc_t ze_scheduling_hint_exp_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Forward-declare ze_context_power_saving_hint_exp_desc_t
-typedef struct _ze_context_power_saving_hint_exp_desc_t ze_context_power_saving_hint_exp_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Forward-declare ze_eu_count_ext_t
@@ -1160,6 +1111,222 @@ typedef struct _ze_mutable_global_offset_exp_desc_t ze_mutable_global_offset_exp
 /// @brief Forward-declare ze_mutable_graph_argument_exp_desc_t
 typedef struct _ze_mutable_graph_argument_exp_desc_t ze_mutable_graph_argument_exp_desc_t;
 
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_driver_ddi_handles_ext_properties_t
+typedef struct _ze_driver_ddi_handles_ext_properties_t ze_driver_ddi_handles_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_external_semaphore_ext_desc_t
+typedef struct _ze_external_semaphore_ext_desc_t ze_external_semaphore_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_external_semaphore_win32_ext_desc_t
+typedef struct _ze_external_semaphore_win32_ext_desc_t ze_external_semaphore_win32_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_external_semaphore_fd_ext_desc_t
+typedef struct _ze_external_semaphore_fd_ext_desc_t ze_external_semaphore_fd_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_external_semaphore_signal_params_ext_t
+typedef struct _ze_external_semaphore_signal_params_ext_t ze_external_semaphore_signal_params_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_external_semaphore_wait_params_ext_t
+typedef struct _ze_external_semaphore_wait_params_ext_t ze_external_semaphore_wait_params_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_device_cache_line_size_ext_t
+typedef struct _ze_device_cache_line_size_ext_t ze_device_cache_line_size_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_builder_ext_desc_t
+typedef struct _ze_rtas_builder_ext_desc_t ze_rtas_builder_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_builder_ext_properties_t
+typedef struct _ze_rtas_builder_ext_properties_t ze_rtas_builder_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_parallel_operation_ext_properties_t
+typedef struct _ze_rtas_parallel_operation_ext_properties_t ze_rtas_parallel_operation_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_device_ext_properties_t
+typedef struct _ze_rtas_device_ext_properties_t ze_rtas_device_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_float3_ext_t
+typedef struct _ze_rtas_float3_ext_t ze_rtas_float3_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_transform_float3x4_column_major_ext_t
+typedef struct _ze_rtas_transform_float3x4_column_major_ext_t ze_rtas_transform_float3x4_column_major_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_transform_float3x4_aligned_column_major_ext_t
+typedef struct _ze_rtas_transform_float3x4_aligned_column_major_ext_t ze_rtas_transform_float3x4_aligned_column_major_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_transform_float3x4_row_major_ext_t
+typedef struct _ze_rtas_transform_float3x4_row_major_ext_t ze_rtas_transform_float3x4_row_major_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_aabb_ext_t
+typedef struct _ze_rtas_aabb_ext_t ze_rtas_aabb_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_triangle_indices_uint32_ext_t
+typedef struct _ze_rtas_triangle_indices_uint32_ext_t ze_rtas_triangle_indices_uint32_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_quad_indices_uint32_ext_t
+typedef struct _ze_rtas_quad_indices_uint32_ext_t ze_rtas_quad_indices_uint32_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_builder_geometry_info_ext_t
+typedef struct _ze_rtas_builder_geometry_info_ext_t ze_rtas_builder_geometry_info_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_builder_triangles_geometry_info_ext_t
+typedef struct _ze_rtas_builder_triangles_geometry_info_ext_t ze_rtas_builder_triangles_geometry_info_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_builder_quads_geometry_info_ext_t
+typedef struct _ze_rtas_builder_quads_geometry_info_ext_t ze_rtas_builder_quads_geometry_info_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_geometry_aabbs_ext_cb_params_t
+typedef struct _ze_rtas_geometry_aabbs_ext_cb_params_t ze_rtas_geometry_aabbs_ext_cb_params_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_builder_procedural_geometry_info_ext_t
+typedef struct _ze_rtas_builder_procedural_geometry_info_ext_t ze_rtas_builder_procedural_geometry_info_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_builder_instance_geometry_info_ext_t
+typedef struct _ze_rtas_builder_instance_geometry_info_ext_t ze_rtas_builder_instance_geometry_info_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_rtas_builder_build_op_ext_desc_t
+typedef struct _ze_rtas_builder_build_op_ext_desc_t ze_rtas_builder_build_op_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_device_vector_width_properties_ext_t
+typedef struct _ze_device_vector_width_properties_ext_t ze_device_vector_width_properties_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_external_memmap_sysmem_ext_desc_t
+typedef struct _ze_external_memmap_sysmem_ext_desc_t ze_external_memmap_sysmem_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_kernel_allocation_exp_properties_t
+typedef struct _ze_kernel_allocation_exp_properties_t ze_kernel_allocation_exp_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_device_usablemem_size_ext_properties_t
+typedef struct _ze_device_usablemem_size_ext_properties_t ze_device_usablemem_size_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_image_format_support_ext_properties_t
+typedef struct _ze_image_format_support_ext_properties_t ze_image_format_support_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_ipc_mem_handle_type_ext_desc_t
+typedef struct _ze_ipc_mem_handle_type_ext_desc_t ze_ipc_mem_handle_type_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_record_replay_graph_ext_properties_t
+typedef struct _ze_record_replay_graph_ext_properties_t ze_record_replay_graph_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_record_replay_graph_ext_dump_desc_t
+typedef struct _ze_record_replay_graph_ext_dump_desc_t ze_record_replay_graph_ext_dump_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_device_readonly_memory_ext_properties_t
+typedef struct _ze_device_readonly_memory_ext_properties_t ze_device_readonly_memory_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_compiler_name_version_t
+typedef struct _ze_compiler_name_version_t ze_compiler_name_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_init_driver_app_version_ext_desc_t
+typedef struct _ze_init_driver_app_version_ext_desc_t ze_init_driver_app_version_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_ipc_phys_mem_handle_range_ext_desc_t
+typedef struct _ze_ipc_phys_mem_handle_range_ext_desc_t ze_ipc_phys_mem_handle_range_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_device_npu_properties_ext_t
+typedef struct _ze_device_npu_properties_ext_t ze_device_npu_properties_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_context_power_saving_hint_ext_desc_t
+typedef struct _ze_context_power_saving_hint_ext_desc_t ze_context_power_saving_hint_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_context_power_saving_hint_exp_desc_t
+typedef struct _ze_context_power_saving_hint_exp_desc_t ze_context_power_saving_hint_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_command_queue_qos_ext_desc_t
+typedef struct _ze_command_queue_qos_ext_desc_t ze_command_queue_qos_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_command_queue_qos_ext_properties_t
+typedef struct _ze_command_queue_qos_ext_properties_t ze_command_queue_qos_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_concrete_visitor_ext_desc_t
+typedef struct _ze_concrete_visitor_ext_desc_t ze_concrete_visitor_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_command_visit_ext_desc_t
+typedef struct _ze_command_visit_ext_desc_t ze_command_visit_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_init_driver_properties_ext_desc_t
+typedef struct _ze_init_driver_properties_ext_desc_t ze_init_driver_properties_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_mutable_command_id_ext_desc_t
+typedef struct _ze_mutable_command_id_ext_desc_t ze_mutable_command_id_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_mutable_command_list_ext_properties_t
+typedef struct _ze_mutable_command_list_ext_properties_t ze_mutable_command_list_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_mutable_command_list_ext_desc_t
+typedef struct _ze_mutable_command_list_ext_desc_t ze_mutable_command_list_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_mutable_commands_ext_desc_t
+typedef struct _ze_mutable_commands_ext_desc_t ze_mutable_commands_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_mutable_kernel_argument_ext_desc_t
+typedef struct _ze_mutable_kernel_argument_ext_desc_t ze_mutable_kernel_argument_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_mutable_group_count_ext_desc_t
+typedef struct _ze_mutable_group_count_ext_desc_t ze_mutable_group_count_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_mutable_group_size_ext_desc_t
+typedef struct _ze_mutable_group_size_ext_desc_t ze_mutable_group_size_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_mutable_global_offset_ext_desc_t
+typedef struct _ze_mutable_global_offset_ext_desc_t ze_mutable_global_offset_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Forward-declare ze_mutable_graph_argument_ext_desc_t
+typedef struct _ze_mutable_graph_argument_ext_desc_t ze_mutable_graph_argument_ext_desc_t;
+
 
 #if !defined(__GNUC__)
 #pragma endregion
@@ -1180,10 +1347,9 @@ typedef enum _ze_init_flag_t
 } ze_init_flag_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Initialize the 'oneAPI' driver(s)
+/// @brief [DEPRECATED since 1.10] Initialize the 'oneAPI' driver(s)
 /// 
 /// @details
-///     - @deprecated since 1.10. Please use zeInitDrivers()
 ///     - The application must call this function or zeInitDrivers before
 ///       calling any other function.
 ///     - If this function is not called then all other functions will return
@@ -1196,6 +1362,8 @@ typedef enum _ze_init_flag_t
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function must be thread-safe for scenarios
 ///       where multiple libraries may initialize the driver(s) simultaneously.
+/// 
+/// @deprecated Since 1.10. Use ::zeInitDrivers instead.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -1221,10 +1389,9 @@ zeInit(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Retrieves driver instances
+/// @brief [DEPRECATED since 1.10] Retrieves driver instances
 /// 
 /// @details
-///     - @deprecated since 1.10. Please use zeInitDrivers()
 ///     - Usage of zeInitDrivers and zeDriverGet is mutually exclusive and
 ///       should not be used together. Usage of them together will result in
 ///       undefined behavior.
@@ -1235,6 +1402,8 @@ zeInit(
 ///       number of drivers.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.10. Use ::zeInitDrivers instead.
 /// 
 /// @remarks
 ///   _Analogues_
@@ -1312,20 +1481,19 @@ typedef struct _ze_init_driver_type_desc_t
 /// 
 /// @details
 ///     - The application must call this function or zeInit before calling any
-///       other function. (zeInit is [Deprecated] and is replaced by
-///       zeInitDrivers)
-///     - Calls to zeInit[Deprecated] or InitDrivers will not alter the drivers
-///       retrieved through either api.
-///     - Drivers init through zeInit[Deprecated] or InitDrivers will not be
-///       reInitialized once init in an application. The Loader will determine
-///       if the already init driver needs to be delivered to the user through
-///       the init type flags.
+///       other function.
+///     - Calls to zeInit or InitDrivers will not alter the drivers retrieved
+///       through either api.
+///     - Drivers init through zeInit or InitDrivers will not be reInitialized
+///       once init in an application. The Loader will determine if the already
+///       init driver needs to be delivered to the user through the init type
+///       flags.
 ///     - Already init Drivers will not be uninitialized if the call to
 ///       InitDrivers does not include that driver's type. Those init drivers
 ///       which don't match the init flags will not have their driver handles
 ///       returned to the user in that InitDrivers call.
-///     - If this function or zeInit[Deprecated] is not called, then all other
-///       functions will return ::ZE_RESULT_ERROR_UNINITIALIZED.
+///     - If this function or zeInit is not called, then all other functions
+///       will return ::ZE_RESULT_ERROR_UNINITIALIZED.
 ///     - Only one instance of each driver will be initialized per process.
 ///     - A driver represents a collection of physical devices.
 ///     - Multiple calls to this function will return identical driver handles,
@@ -1348,7 +1516,6 @@ typedef struct _ze_init_driver_type_desc_t
 ///     - ::ZE_RESULT_ERROR_DEVICE_LOST
 ///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
 ///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
 ///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
 ///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
@@ -1362,6 +1529,8 @@ typedef struct _ze_init_driver_type_desc_t
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
 ///         + `0x0 == desc->flags`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + the `pNext` chain of `desc` contains a ::ze_init_driver_properties_ext_desc_t with both ::ZE_INIT_DRIVER_PROPERTIES_EXT_FLAG_OPTIMIZE_MEMORY and ::ZE_INIT_DRIVER_PROPERTIES_EXT_FLAG_OPTIMIZE_PERFORMANCE set
 ZE_APIEXPORT ze_result_t ZE_APICALL
 zeInitDrivers(
     uint32_t* pCount,                                                       ///< [in,out] pointer to the number of driver instances.
@@ -1400,7 +1569,12 @@ typedef enum _ze_api_version_t
     ZE_API_VERSION_1_13 = ZE_MAKE_VERSION( 1, 13 ),                         ///< version 1.13
     ZE_API_VERSION_1_14 = ZE_MAKE_VERSION( 1, 14 ),                         ///< version 1.14
     ZE_API_VERSION_1_15 = ZE_MAKE_VERSION( 1, 15 ),                         ///< version 1.15
-    ZE_API_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 15 ),                      ///< latest known version
+    ZE_API_VERSION_1_16 = ZE_MAKE_VERSION( 1, 16 ),                         ///< version 1.16
+    ZE_API_VERSION_1_17 = ZE_MAKE_VERSION( 1, 17 ),                         ///< version 1.17
+    ZE_API_VERSION_1_18 = ZE_MAKE_VERSION( 1, 18 ),                         ///< version 1.18
+    ZE_API_VERSION_1_19 = ZE_MAKE_VERSION( 1, 19 ),                         ///< version 1.19
+    ZE_API_VERSION_1_20 = ZE_MAKE_VERSION( 1, 20 ),                         ///< version 1.20
+    ZE_API_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 20 ),                      ///< latest known version
     ZE_API_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_API_VERSION_* ENUMs
 
 } ze_api_version_t;
@@ -1408,7 +1582,7 @@ typedef enum _ze_api_version_t
 ///////////////////////////////////////////////////////////////////////////////
 #ifndef ZE_API_VERSION_CURRENT_M
 /// @brief Current API version as a macro
-#define ZE_API_VERSION_CURRENT_M  ZE_MAKE_VERSION( 1, 15 )
+#define ZE_API_VERSION_CURRENT_M  ZE_MAKE_VERSION( 1, 20 )
 #endif // ZE_API_VERSION_CURRENT_M
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -1417,6 +1591,9 @@ typedef enum _ze_api_version_t
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+///     - Starting from API version 1.17, any driver reporting version 1.17 or
+///       later is assumed to support the ::ZE_DRIVER_DDI_HANDLES_EXT_NAME
+///       extension; see ::ze_driver_ddi_handles_ext_properties_t for details.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -1514,6 +1691,9 @@ typedef enum _ze_ipc_property_flag_t
                                                                             ///< ::zeMemGetIpcHandle.
     ZE_IPC_PROPERTY_FLAG_EVENT_POOL = ZE_BIT(1),                            ///< Supports passing event pools between processes. See
                                                                             ///< ::zeEventPoolGetIpcHandle.
+    ZE_IPC_PROPERTY_FLAG_FABRIC_ACCESSIBLE = ZE_BIT(2),                     ///< Supports creating a handle type for memory allocations and event pools
+                                                                            ///< between processes on different physical devices connected through a
+                                                                            ///< fabric interconnect. See ::ze_ipc_mem_handle_type_ext_desc_t.
     ZE_IPC_PROPERTY_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IPC_PROPERTY_FLAG_* ENUMs
 
 } ze_ipc_property_flag_t;
@@ -1698,6 +1878,12 @@ zeDriverGetLastErrorDescription(
 ///     - The implementation of this function should be lock-free.
 ///     - This returned context contains all the devices available in the
 ///       driver.
+///     - The default context is created by the driver, so no
+///       ::ze_context_flags_t can be supplied for it. It follows the
+///       memory/performance default established for the driver by
+///       ::ze_init_driver_properties_ext_desc_t at ::zeInitDrivers time, if one
+///       was established; otherwise its memory/performance trade-off is driver
+///       implementation specific.
 ///     - This function does not return error code, to get info about failure
 ///       user may use ::zeDriverGetLastErrorDescription function.
 ///     - In case of failure, this function returns null.
@@ -1919,13 +2105,19 @@ typedef struct _ze_device_properties_t
     uint32_t numEUsPerSubslice;                                             ///< [out] Maximum number of EUs per sub-slice.
     uint32_t numSubslicesPerSlice;                                          ///< [out] Maximum number of sub-slices per slice.
     uint32_t numSlices;                                                     ///< [out] Maximum number of slices.
-    uint64_t timerResolution;                                               ///< [out] Returns the resolution of device timer used for profiling,
-                                                                            ///< timestamps, etc. When stype==::ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES the
-                                                                            ///< units are in nanoseconds. When
-                                                                            ///< stype==::ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES_1_2 units are in
-                                                                            ///< cycles/sec
-    uint32_t timestampValidBits;                                            ///< [out] Returns the number of valid bits in the timestamp value.
-    uint32_t kernelTimestampValidBits;                                      ///< [out] Returns the number of valid bits in the kernel timestamp values
+    uint64_t timerResolution;                                               ///< [out] Returns the resolution of device timer in cycles per second used
+                                                                            ///< for profiling, timestamps, etc. Requires
+                                                                            ///< stype==::ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES_1_2; with the deprecated
+                                                                            ///< ::ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES the units are nanoseconds.
+    uint32_t timestampValidBits;                                            ///< [out] Returns the number of valid bits in the timestamp value. (i.e
+                                                                            ///< can be used to calculate the max value of the device timestamp in
+                                                                            ///< hardware or get the mask of valid bits in the timestamp value).
+                                                                            ///< timestampValidBits may or may not be same as the
+                                                                            ///< kernelTimestampValidBits as they may be tracked using different
+                                                                            ///< register sizes which are platform specific.
+    uint32_t kernelTimestampValidBits;                                      ///< [out] Returns the number of valid bits in the kernel timestamp values.
+                                                                            ///< (i.e can beused to calculate the max value of the  kernel timestamp in
+                                                                            ///< hardware or get the mask of valid bits in the kernel timestamp value).
     ze_device_uuid_t uuid;                                                  ///< [out] universal unique identifier. Note: Subdevices will have their
                                                                             ///< own uuid.
     char name[ZE_MAX_DEVICE_NAME];                                          ///< [out] Device name
@@ -2012,6 +2204,107 @@ typedef struct _ze_device_compute_properties_t
     uint32_t subGroupSizes[ZE_SUBGROUPSIZE_COUNT];                          ///< [out] Size group sizes supported.
 
 } ze_device_compute_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Supported device compute dot product(dp) capability flags
+typedef uint32_t ze_device_dp_capability_flags_t;
+typedef enum _ze_device_dp_capability_flag_t
+{
+    ZE_DEVICE_DP_CAPABILITY_FLAG_DEVICE_NON_SYSTOLIC_DPA4_SIMD_ALL = ZE_BIT(0), ///< Supports vector dot product instruction.
+    ZE_DEVICE_DP_CAPABILITY_FLAG_DEVICE_SYSTOLIC_DPAS_SIMD8 = ZE_BIT(1),    ///< Supports sytolic dot product with 8 SIMD lanes.
+    ZE_DEVICE_DP_CAPABILITY_FLAG_DEVICE_SYSTOLIC_DPAS_SIMD16 = ZE_BIT(2),   ///< Supports sytolic dot product with 16 SIMD lanes.
+    ZE_DEVICE_DP_CAPABILITY_FLAG_DEVICE_SYSTOLIC_BDPAS_SIMD16 = ZE_BIT(3),  ///< Supports sytolic dot product with block scaling support with 16 SIMD
+                                                                            ///< lanes.
+    ZE_DEVICE_DP_CAPABILITY_FLAG_DEVICE_SYSTOLIC_DPAS_DEPTH4 = ZE_BIT(4),   ///< Supports 4 deep systolic for DPAS dot product
+    ZE_DEVICE_DP_CAPABILITY_FLAG_DEVICE_SYSTOLIC_DPAS_DEPTH8 = ZE_BIT(5),   ///< Supports 8 deep systolic for DPAS dot product
+    ZE_DEVICE_DP_CAPABILITY_FLAG_DEVICE_SYSTOLIC_BDPAS_DEPTH8 = ZE_BIT(6),  ///< Supports 8 deep systolic for BDPAS dot product
+    ZE_DEVICE_DP_CAPABILITY_FLAG_DEVICE_SYSTOLIC_OUTPUT_MATRIX_ROWCOUNT_UPTO8 = ZE_BIT(7),  ///< Supports output matrix row count upto 8
+    ZE_DEVICE_DP_CAPABILITY_FLAG_DEVICE_SYSTOLIC_OUTPUT_MATRIX_ROWCOUNT_FIXED8 = ZE_BIT(8), ///< Restricts output matrix row count to 8
+    ZE_DEVICE_DP_CAPABILITY_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_DP_CAPABILITY_FLAG_* ENUMs
+
+} ze_device_dp_capability_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Supported device  dot product(dp) input data types flags
+typedef uint32_t ze_device_input_data_type_flags_t;
+typedef enum _ze_device_input_data_type_flag_t
+{
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_TYPE_NONE = ZE_BIT(0), ///< No data types available for the supported dot product operation
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_ZE_DEVICE_INPUT_DATA_INT8_PACK4_PER_SIMD_LANE = ZE_BIT(1),   ///< Supports int8 data type with 4 packed data elements per SIMD lane.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_INT4_PACK8_PER_SIMD_LANE = ZE_BIT(2),  ///< Supports int4 data type with 8 packed data elements per SIMD lane.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_INT2_PACK8_PER_SIMD_LANE = ZE_BIT(3),  ///< Supports int2 data type with 8 packed data elements per SIMD lane.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_TF32_PACK1_PER_SIMD_LANE = ZE_BIT(4),  ///< Supports tf32 data type with 1 packed data elements per SIMD lane.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_FP16_PACK2_PER_SIMD_LANE = ZE_BIT(5),  ///< Supports fp16 data type with 2 packed data elements per SIMD lane.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_BF16_PACK2_PER_SIMD_LANE = ZE_BIT(6),  ///< Supports bf16 data type with 2 packed data elements per SIMD lane.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_FP8_PACK4_PER_SIMD_LANE = ZE_BIT(7),   ///< Supports fp8 data type with 4 packed data elements per SIMD lane.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_BF8_PACK4_PER_SIMD_LANE = ZE_BIT(8),   ///< Supports bf8 data type with 4 packed data elements per SIMD lane.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_E2M1_PACK8_PER_SIMD_LANE = ZE_BIT(9),  ///< Supports e2m1 data type with 8 packed data elements per SIMD lane.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_E3M0_PACK8_PER_SIMD_LANE = ZE_BIT(10), ///< Supports e3m0 data type with 8 packed data elements per SIMD lane.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_INT8_PACK4_PER_SIMD_LANE = ZE_BIT(11), ///< Supports 8bit integer data type with 4 packed data elements per SIMD
+                                                                                            ///< lane.This is exclusively for DP4V dot product support
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_SCALING_UINT8 = ZE_BIT(12),///< Supports uint8 data type support for scaling, exclusive to BDPAS dot
+                                                                                ///< product support.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_SCALING_UE5M3 = ZE_BIT(13),///< Supports ue5m3 data type support for scaling, exclusive to BDPAS dot
+                                                                                ///< product support.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_DEVICE_INPUT_DATA_SCALING_UE4M3 = ZE_BIT(14),///< Supports ue4m3 data type support for scaling, exclusive to BDPAS dot
+                                                                                ///< product support.
+    ZE_DEVICE_INPUT_DATA_TYPE_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_INPUT_DATA_TYPE_FLAG_* ENUMs
+
+} ze_device_input_data_type_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Supported device  dot product(dp) output data types or accumulator
+///        data types flags
+typedef uint32_t ze_device_output_data_type_flags_t;
+typedef enum _ze_device_output_data_type_flag_t
+{
+    ZE_DEVICE_OUTPUT_DATA_TYPE_FLAG_DEVICE_OUTPUT_DATA_INT32 = ZE_BIT(0),   ///< Supports signed and unsigned 32bit integer data type for output
+    ZE_DEVICE_OUTPUT_DATA_TYPE_FLAG_DEVICE_OUTPUT_DATA_FP32 = ZE_BIT(1),    ///< Supports fp32 data type for output.
+    ZE_DEVICE_OUTPUT_DATA_TYPE_FLAG_DEVICE_OUTPUT_DATA_FP16 = ZE_BIT(2),    ///< Supports fp16 data type for output.
+    ZE_DEVICE_OUTPUT_DATA_TYPE_FLAG_DEVICE_OUTPUT_DATA_BF16 = ZE_BIT(3),    ///< Supports bf16 data type for output.
+    ZE_DEVICE_OUTPUT_DATA_TYPE_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_OUTPUT_DATA_TYPE_FLAG_* ENUMs
+
+} ze_device_output_data_type_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_DEVICE_COMPUTE_DOTPRODUCT_PROPERTIES_EXT_NAME
+/// @brief Device Compute DotProduct Property Extension Name
+#define ZE_DEVICE_COMPUTE_DOTPRODUCT_PROPERTIES_EXT_NAME  "ZE_extension_device_compute_dotproduct_ext_properties"
+#endif // ZE_DEVICE_COMPUTE_DOTPRODUCT_PROPERTIES_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device Compute Dot product Property Extension Version(s)
+typedef enum _ze_device_compute_dotproduct_properties_ext_version_t
+{
+    ZE_DEVICE_COMPUTE_DOTPRODUCT_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),  ///< version 1.0
+    ZE_DEVICE_COMPUTE_DOTPRODUCT_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZE_DEVICE_COMPUTE_DOTPRODUCT_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_COMPUTE_DOTPRODUCT_PROPERTIES_EXT_VERSION_* ENUMs
+
+} ze_device_compute_dotproduct_properties_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device compute dot product capability queried using
+///        ::zeDeviceGetComputeProperties
+typedef struct _ze_device_compute_dotproduct_ext_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_device_dp_capability_flags_t dp_caps;                                ///< [out] indicates dot product capability of the device
+    ze_device_input_data_type_flags_t dpv4_input_types;                     ///< [out] Supported input data types when dp4v dot product capability is
+                                                                            ///< supported.
+    ze_device_output_data_type_flags_t dpv4_output_types;                   ///< [out] Supported output data types when dp4v dot product capability is
+                                                                            ///< supported.
+    ze_device_input_data_type_flags_t dpas_input_types;                     ///< [out] Supported input data types when dpas dot product capability is
+                                                                            ///< supported.
+    ze_device_output_data_type_flags_t dpas_output_types;                   ///< [out] Supported output data types when dpas dot product capability is
+                                                                            ///< supported.
+    ze_device_input_data_type_flags_t bdpas_input_types;                    ///< [out] Supported input data types when bdpas dot product capability is
+                                                                            ///< supported.
+    ze_device_output_data_type_flags_t bdpas_output_types;                  ///< [out] Supported output data types when bdpas dot product capability is
+                                                                            ///< supported.
+
+} ze_device_compute_dotproduct_ext_properties_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Retrieves compute properties of the device.
@@ -2160,8 +2453,8 @@ zeDeviceGetModuleProperties(
 typedef uint32_t ze_command_queue_group_property_flags_t;
 typedef enum _ze_command_queue_group_property_flag_t
 {
-    ZE_COMMAND_QUEUE_GROUP_PROPERTY_FLAG_COMPUTE = ZE_BIT(0),               ///< Command queue group supports enqueing compute commands.
-    ZE_COMMAND_QUEUE_GROUP_PROPERTY_FLAG_COPY = ZE_BIT(1),                  ///< Command queue group supports enqueing copy commands.
+    ZE_COMMAND_QUEUE_GROUP_PROPERTY_FLAG_COMPUTE = ZE_BIT(0),               ///< Command queue group supports enqueuing compute commands.
+    ZE_COMMAND_QUEUE_GROUP_PROPERTY_FLAG_COPY = ZE_BIT(1),                  ///< Command queue group supports enqueuing copy commands.
     ZE_COMMAND_QUEUE_GROUP_PROPERTY_FLAG_COOPERATIVE_KERNELS = ZE_BIT(2),   ///< Command queue group supports cooperative kernels.
                                                                             ///< See ::zeCommandListAppendLaunchCooperativeKernel for more details.
     ZE_COMMAND_QUEUE_GROUP_PROPERTY_FLAG_METRICS = ZE_BIT(3),               ///< Command queue groups supports metric queries.
@@ -2706,6 +2999,11 @@ zeDeviceGetStatus(
 ///     - The application may call this function from simultaneous threads with
 ///       the same device handle.
 ///     - The implementation of this function must be thread-safe.
+///     - The hostTimestamp value needs to return a sample from a
+///       RAW_MONOTONIC_CLOCK source that is not affected by system time changes
+///       or by software adjustments to the clock.
+///     - The hostTimestamp and deviceTimestamp values should be coordinated to
+///       be sampled at the same time/close together
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -2730,10 +3028,15 @@ zeDeviceGetStatus(
 ZE_APIEXPORT ze_result_t ZE_APICALL
 zeDeviceGetGlobalTimestamps(
     ze_device_handle_t hDevice,                                             ///< [in] handle of the device
-    uint64_t* hostTimestamp,                                                ///< [out] value of the Host's global timestamp that correlates with the
-                                                                            ///< Device's global timestamp value.
-    uint64_t* deviceTimestamp                                               ///< [out] value of the Device's global timestamp that correlates with the
-                                                                            ///< Host's global timestamp value.
+    uint64_t* hostTimestamp,                                                ///< [out] value of the Host's global timestamp in nanoseconds at the time
+                                                                            ///< of invoking the function.
+    uint64_t* deviceTimestamp                                               ///< [out] value of the Device's global timestamp in tick counts at the
+                                                                            ///< time of invoking the function.
+                                                                            ///< To get the devicetime stamp in nanoseconds, resolve the tick counts
+                                                                            ///< using the timestampValidBits as mask together with timerResolution
+                                                                            ///< members of the ::ze_device_properties_t structure.
+                                                                            ///< For example: deviceTimestampinNS = (deviceTimestamp &
+                                                                            ///< timestampValidBits) * 1/timerResolution.(when timer resolution is in cycle/sec)
     );
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -2779,6 +3082,8 @@ typedef enum _ze_device_event_properties_flag_t
     ZE_DEVICE_EVENT_PROPERTIES_FLAG_COUNTER_BASED_IPC = ZE_BIT(1),          ///< Counter-based Event IPC sharing supported
     ZE_DEVICE_EVENT_PROPERTIES_FLAG_COUNTER_BASED_EXTERNAL_SYNC_ALLOCATION = ZE_BIT(2), ///< Counter-based Event with external sync allocation supported
     ZE_DEVICE_EVENT_PROPERTIES_FLAG_COUNTER_BASED_EXTERNAL_INTERRUPT_WAIT = ZE_BIT(3),  ///< Counter-based Event waiting for external interrupt id supported
+    ZE_DEVICE_EVENT_PROPERTIES_FLAG_COUNTER_BASED_IPC_BIDIRECTIONAL = ZE_BIT(4),///< Counter-based Event IPC sharing is bi-directional. See
+                                                                                ///< ::zeEventCounterBasedOpenIpcHandle
     ZE_DEVICE_EVENT_PROPERTIES_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_EVENT_PROPERTIES_FLAG_* ENUMs
 
 } ze_device_event_properties_flag_t;
@@ -2831,6 +3136,229 @@ zeDeviceGetAggregatedCopyOffloadIncrementValue(
     uint32_t* incrementValue                                                ///< [out] increment value that can be used for Event creation
     );
 
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Returns maximum value supported by the driver for Counter Based Events
+///        created with externally managed counter storage (see
+///        ::ze_event_counter_based_external_sync_allocation_desc_t and
+///        ::ze_event_counter_based_external_aggregate_storage_desc_t).
+/// 
+/// @details
+///     - Value is applicable only to this specific device.
+///     - User must query this value before creating a Counter Based Event with
+///       externally managed counter storage and ensure that `completionValue`
+///       provided in the descriptor does not exceed it.
+///     - User must also ensure that any value written by the application to
+///       `deviceAddress` or `hostAddress` of an externally managed counter
+///       storage (including values aggregated under `deviceAddress` of
+///       ::ze_event_counter_based_external_aggregate_storage_desc_t) does not
+///       exceed this maximum at any point in time.
+///     - Driver does not validate values written by the user to externally
+///       managed memory; exceeding this maximum results in undefined behavior.
+///     - ::zeEventCounterBasedCreate returns ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///       if the descriptor specifies a value greater than the value returned by
+///       this query.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == maxValue`
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + Provided invalid hDevice or maxValue pointer
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeDeviceGetCounterBasedEventMaxValue(
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
+    uint64_t* maxValue                                                      ///< [out] maximum value that may appear under externally managed counter
+                                                                            ///< storage and that may be passed as `completionValue` when creating a
+                                                                            ///< Counter Based Event
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Describes the module for which runtime requirements are being
+///        gathered. This structure is accepted as pObjDesc to
+///        ::zeDeviceGetRuntimeRequirements. This structure requires
+///        ZE_extension_driver_ddi_handles to be supported by the driver.
+typedef struct _ze_runtime_requirements_module_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_module_handle_t requirementsSrc;                                     ///< [in] Module for which the requirements are being gathered
+
+} ze_runtime_requirements_module_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Describes the graph for which runtime requirements are being gathered.
+///        This structure is accepted as pObjDesc to
+///        ::zeDeviceGetRuntimeRequirements. This structure requires
+///        ZE_extension_driver_ddi_handles to be supported by the driver.
+typedef struct _ze_runtime_requirements_graph_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_graph_handle_t requirementsSrc;                                      ///< [in] Graph for which the requirements are being gathered
+
+} ze_runtime_requirements_graph_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Gathers null-terminated plain text representation of runtime
+///        requirements for provided object.
+/// 
+/// @details
+///     - To gather requirements for a given object (e.g. an L0 module or
+///       graph), pObjDesc must point to a structure (e.g.
+///       ::ze_runtime_requirements_module_desc_t or
+///       ::ze_runtime_requirements_graph_desc_t) describing object for which
+///       the requirements are being retrieved.
+///     - Requirements are copied to user-provided memory pointed to by
+///       pRequirements and pSize is set to represent the actual written length
+///       of the requirements string in bytes.
+///     - The caller can pass nullptr for pRequirements when querying only for
+///       size.
+///     - The application may call this function from simultaneous threads.
+/// 
+/// @returns
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pObjDesc`
+///         + `nullptr == pSize`
+///         + (nullptr != pRequirements) && (nullptr == pSize).
+///         + (nullptr != pRequirements) && (*pSize < requiredSize).
+///     - ::ZE_RESULT_SUCCESS
+///         + Successfully gathered requirements for provided source (e.g. module).
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + Provided hDevice handle is invalid
+///         + pObjDesc doesn't point to a structure that describes a supported object for which the requirements can be gathered.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeDeviceGetRuntimeRequirements(
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
+    const void* pObjDesc,                                                   ///< [in] describes the object for which the requirements are to be
+                                                                            ///< gathered
+    size_t* pSize,                                                          ///< [in,out] size of requirements string in bytes.
+    char* pRequirements                                                     ///< [in,out][optional] holds results of the query.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieves requirements producer key.
+/// 
+/// @details
+///     - Retrieves null-terminated plain text that represents the producer of
+///       requirements (Example string: 'INTEL.L0.GPU').
+///     - Useful for bookkeeping of the requirements on user side.
+/// 
+/// @returns
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pKey`
+///         + (nullptr == pKey).
+///     - ::ZE_RESULT_SUCCESS
+///         + Successfully retrieved the key.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeDeviceGetRuntimeRequirementsKey(
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
+    const char** pKey                                                       ///< [out] returned key
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Result of runtime requirements validation
+typedef enum _ze_validate_runtime_requirements_result_t
+{
+    ZE_VALIDATE_RUNTIME_REQUIREMENTS_RESULT_NOT_APPLICABLE = 0,             ///< Provided requirements are not applicable to underlying device
+    ZE_VALIDATE_RUNTIME_REQUIREMENTS_RESULT_REQUIREMENTS_MET = 1,           ///< Provided requirements are met and optimal
+    ZE_VALIDATE_RUNTIME_REQUIREMENTS_RESULT_REQUIREMENTS_MET_RECOMPILATION_ADVISABLE = 2,   ///< Provided requirements are met, but recompilation is advisable
+    ZE_VALIDATE_RUNTIME_REQUIREMENTS_RESULT_REQUIREMENTS_NOT_MET = 3,       ///< Requirements are not met
+    ZE_VALIDATE_RUNTIME_REQUIREMENTS_RESULT_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_VALIDATE_RUNTIME_REQUIREMENTS_RESULT_* ENUMs
+
+} ze_validate_runtime_requirements_result_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Output of ::zeDeviceValidateRuntimeRequirements
+typedef struct _ze_validate_runtime_requirements_output_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_validate_runtime_requirements_result_t result;                       ///< [out] Result of the validation call.
+
+} ze_validate_runtime_requirements_output_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Validates runtime requirements.
+/// 
+/// @details
+///     - To validate existing requirements (e.g. cached from previous runs),
+///       requirements string should be passed as pRequirements.
+/// 
+/// @returns
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pRequirements`
+///         + `nullptr == pOut`
+///         + (nullptr == pRequirements).
+///         + (nullptr == pOut).
+///     - ::ZE_RESULT_SUCCESS
+///         + Validation call succeeded and result of the validation is available in pOut.
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + Provided hDevice handle is invalid
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeDeviceValidateRuntimeRequirements(
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
+    const char* pRequirements,                                              ///< [in] requirements to be validated. Requirements should be
+                                                                            ///< null-terminated plain text representation of runtime requirements
+                                                                            ///< previously retrieved from the device.
+    ze_validate_runtime_requirements_output_t* pOut                         ///< [in][out] Output of the validation call.
+    );
+
 #if !defined(__GNUC__)
 #pragma endregion
 #endif
@@ -2843,7 +3371,15 @@ zeDeviceGetAggregatedCopyOffloadIncrementValue(
 typedef uint32_t ze_context_flags_t;
 typedef enum _ze_context_flag_t
 {
-    ZE_CONTEXT_FLAG_TBD = ZE_BIT(0),                                        ///< reserved for future use
+    ZE_CONTEXT_FLAG_OPTIMIZE_MEMORY = ZE_BIT(0),                            ///< Reduce memory footprint; may trade performance for lower memory usage;
+                                                                            ///< mutually exclusive with ::ZE_CONTEXT_FLAG_OPTIMIZE_PERFORMANCE. If
+                                                                            ///< neither this nor OPTIMIZE_PERFORMANCE is set, the memory/performance
+                                                                            ///< trade-off is driver implementation specific
+    ZE_CONTEXT_FLAG_OPTIMIZE_PERFORMANCE = ZE_BIT(1),                       ///< Explicitly optimize for performance; may trade memory footprint for
+                                                                            ///< higher performance; mutually exclusive with
+                                                                            ///< ::ZE_CONTEXT_FLAG_OPTIMIZE_MEMORY. If neither this nor OPTIMIZE_MEMORY
+                                                                            ///< is set, the memory/performance trade-off is driver implementation
+                                                                            ///< specific
     ZE_CONTEXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_CONTEXT_FLAG_* ENUMs
 
 } ze_context_flag_t;
@@ -2876,7 +3412,6 @@ typedef struct _ze_context_desc_t
 ///     - ::ZE_RESULT_ERROR_DEVICE_LOST
 ///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
 ///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
 ///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
 ///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
@@ -2890,8 +3425,10 @@ typedef struct _ze_context_desc_t
 ///         + `nullptr == desc`
 ///         + `nullptr == phContext`
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0x1 < desc->flags`
+///         + `0x3 < desc->flags`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + `(desc->flags & ::ZE_CONTEXT_FLAG_OPTIMIZE_MEMORY) && (desc->flags & ::ZE_CONTEXT_FLAG_OPTIMIZE_PERFORMANCE)`
 ZE_APIEXPORT ze_result_t ZE_APICALL
 zeContextCreate(
     ze_driver_handle_t hDriver,                                             ///< [in] handle of the driver object
@@ -2914,7 +3451,6 @@ zeContextCreate(
 ///     - ::ZE_RESULT_ERROR_DEVICE_LOST
 ///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
 ///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
 ///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
 ///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
@@ -2928,10 +3464,12 @@ zeContextCreate(
 ///         + `nullptr == desc`
 ///         + `nullptr == phContext`
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0x1 < desc->flags`
+///         + `0x3 < desc->flags`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ///     - ::ZE_RESULT_ERROR_INVALID_SIZE
 ///         + `(nullptr == phDevices) && (0 < numDevices)`
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + `(desc->flags & ::ZE_CONTEXT_FLAG_OPTIMIZE_MEMORY) && (desc->flags & ::ZE_CONTEXT_FLAG_OPTIMIZE_PERFORMANCE)`
 ZE_APIEXPORT ze_result_t ZE_APICALL
 zeContextCreateEx(
     ze_driver_handle_t hDriver,                                             ///< [in] handle of the driver object
@@ -3026,13 +3564,14 @@ zeContextGetStatus(
 typedef uint32_t ze_command_queue_flags_t;
 typedef enum _ze_command_queue_flag_t
 {
-    ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY = ZE_BIT(0),                        ///< command queue should be optimized for submission to a single device engine.
+    ZE_COMMAND_QUEUE_FLAG_EXPLICIT_ONLY = ZE_BIT(0),                        ///< [DEPRECATED since 1.13] command queue should be optimized for
+                                                                            ///< submission to a single device engine.
                                                                             ///< driver **must** disable any implicit optimizations for distributing
                                                                             ///< work across multiple engines.
                                                                             ///< this flag should be used when applications want full control over
-                                                                            ///< multi-engine submission and scheduling.
-                                                                            ///< This flag is **DEPRECATED** as flag
-                                                                            ///< ${X}_COMMAND_LIST_FLAG_EXPLICIT_ONLY is **DEPRECATED**.
+                                                                            ///< multi-engine submission and scheduling. To place work on specific
+                                                                            ///< sub-devices, submit to sub-device handles or set
+                                                                            ///< ZE_FLAT_DEVICE_HIERARCHY=FLAT. Related: ::zeDeviceGetSubDevices.
     ZE_COMMAND_QUEUE_FLAG_IN_ORDER = ZE_BIT(1),                             ///< To be used only when creating immediate command lists. Commands
                                                                             ///< appended to the immediate command
                                                                             ///< list are executed in-order, with driver implementation enforcing
@@ -3338,6 +3877,99 @@ zeCommandQueueGetIndex(
     uint32_t* pIndex                                                        ///< [out] command queue index within the group
     );
 
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Gets command queue creation flags.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCmdQueue`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pFlags`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandQueueGetFlags(
+    ze_command_queue_handle_t hCmdQueue,                                    ///< [in] handle of the command queue
+    ze_command_queue_flags_t* pFlags                                        ///< [out] pointer to flags used during command queue creation
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Gets command queue operation mode.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCmdQueue`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pMode`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandQueueGetMode(
+    ze_command_queue_handle_t hCmdQueue,                                    ///< [in] handle of the command queue
+    ze_command_queue_mode_t* pMode                                          ///< [out] pointer to mode used during command queue creation
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Gets command queue priority.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCmdQueue`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pPriority`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandQueueGetPriority(
+    ze_command_queue_handle_t hCmdQueue,                                    ///< [in] handle of the command queue
+    ze_command_queue_priority_t* pPriority                                  ///< [out] pointer to priority used during command queue creation
+    );
+
 #if !defined(__GNUC__)
 #pragma endregion
 #endif
@@ -3358,14 +3990,14 @@ typedef enum _ze_command_list_flag_t
                                                                             ///< throughput. 
                                                                             ///< using this flag may increase Host overhead of ::zeCommandListClose and ::zeCommandQueueExecuteCommandLists.
                                                                             ///< therefore, this flag should **not** be set for low-latency usage-models.
-    ZE_COMMAND_LIST_FLAG_EXPLICIT_ONLY = ZE_BIT(2),                         ///< command list should be optimized for submission to a single command
-                                                                            ///< queue and device engine.
+    ZE_COMMAND_LIST_FLAG_EXPLICIT_ONLY = ZE_BIT(2),                         ///< [DEPRECATED since 1.13] command list should be optimized for
+                                                                            ///< submission to a single command queue and device engine.
                                                                             ///< driver **must** disable any implicit optimizations for distributing
                                                                             ///< work across multiple engines.
                                                                             ///< this flag should be used when applications want full control over
-                                                                            ///< multi-engine submission and scheduling.
-                                                                            ///< This flag is **DEPRECATED** and implementations are not expected to
-                                                                            ///< support this feature.
+                                                                            ///< multi-engine submission and scheduling. To place work on specific
+                                                                            ///< sub-devices, submit to sub-device handles or set
+                                                                            ///< ZE_FLAT_DEVICE_HIERARCHY=FLAT. Related: ::zeDeviceGetSubDevices.
     ZE_COMMAND_LIST_FLAG_IN_ORDER = ZE_BIT(3),                              ///< commands appended to this command list are executed in-order, with
                                                                             ///< driver implementation
                                                                             ///< enforcing dependencies between them. Application is not required to
@@ -3375,12 +4007,17 @@ typedef enum _ze_command_list_flag_t
                                                                             ///< application is allowed to pass signal and wait events to each appended
                                                                             ///< command to implement
                                                                             ///< more complex dependency graphs. Cannot be combined with ::ZE_COMMAND_LIST_FLAG_RELAXED_ORDERING.
-    ZE_COMMAND_LIST_FLAG_EXP_CLONEABLE = ZE_BIT(4),                         ///< this command list may be cloned using ::zeCommandListCreateCloneExp
-                                                                            ///< after ::zeCommandListClose.
+    ZE_COMMAND_LIST_FLAG_EXP_CLONEABLE = ZE_BIT(4),                         ///< [DEPRECATED since 1.17] this command list may be cloned using
+                                                                            ///< ::zeCommandListCreateCloneExp after ::zeCommandListClose. Mutable
+                                                                            ///< command lists replace command list cloning. Use
+                                                                            ///< ::ZE_MUTABLE_COMMAND_LIST_EXT_NAME instead.
     ZE_COMMAND_LIST_FLAG_COPY_OFFLOAD_HINT = ZE_BIT(5),                     ///< Try to offload copy operations to different engines. Applicable only
                                                                             ///< for compute queues.
                                                                             ///< This is only a hint. Driver may ignore it per append call, based on
                                                                             ///< platform capabilities or internal heuristics.
+    ZE_COMMAND_LIST_FLAG_ENABLE_COMMAND_VISIT = ZE_BIT(6),                  ///< command list is configured to support command visit via ::zeCommandListVisitExt.
+                                                                            ///< this flag should be set when command visit is required.
+                                                                            ///< this flag is intended only for non-immediate (i.e. recorded) command lists.
     ZE_COMMAND_LIST_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_COMMAND_LIST_FLAG_* ENUMs
 
 } ze_command_list_flag_t;
@@ -3434,7 +4071,7 @@ typedef struct _ze_command_list_desc_t
 ///         + `nullptr == desc`
 ///         + `nullptr == phCommandList`
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0x3f < desc->flags`
+///         + `0x7f < desc->flags`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ZE_APIEXPORT ze_result_t ZE_APICALL
 zeCommandListCreate(
@@ -3849,6 +4486,139 @@ zeCommandListIsImmediate(
                                                                             ///< command list (true) or not (false)
     );
 
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Gets command list creation flags.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pFlags`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListGetFlags(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    ze_command_list_flags_t* pFlags                                         ///< [out] pointer to flags used during command list creation
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Gets immediate command list command queue flags.
+/// 
+/// @details
+///     - The application must call this function only with command lists
+///       created with ::zeCommandListCreateImmediate.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pFlags`
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + handle does not correspond to an immediate command list
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListImmediateGetFlags(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    ze_command_queue_flags_t* pFlags                                        ///< [out] pointer to flags used during command list creation
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Gets immediate command list command queue mode.
+/// 
+/// @details
+///     - The application must call this function only with command lists
+///       created with ::zeCommandListCreateImmediate.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pMode`
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + handle does not correspond to an immediate command list
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListImmediateGetMode(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    ze_command_queue_mode_t* pMode                                          ///< [out] pointer to mode used during command list creation
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Gets immediate command list command queue priority.
+/// 
+/// @details
+///     - The application must call this function only with command lists
+///       created with ::zeCommandListCreateImmediate.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pPriority`
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + handle does not correspond to an immediate command list
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListImmediateGetPriority(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    ze_command_queue_priority_t* pPriority                                  ///< [out] pointer to priority used during command list creation
+    );
+
 #if !defined(__GNUC__)
 #pragma endregion
 #endif
@@ -4061,6 +4831,67 @@ zeCommandListAppendMemoryCopy(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Copies host, device, or shared memory with additional parameters.
+/// 
+/// @details
+///     - The application must ensure the memory pointed to by dstptr and srcptr
+///       is accessible by the device on which the command list was created.
+///     - The implementation must not access the memory pointed to by dstptr and
+///       srcptr as they are free to be modified by either the Host or device up
+///       until execution.
+///     - The application must ensure the events are accessible by the device on
+///       which the command list was created.
+///     - The application must ensure the command list and events were created,
+///       and the memory was allocated, on the same context.
+///     - The application must **not** call this function from simultaneous
+///       threads with the same command list handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @remarks
+///   _Analogues_
+///     - **clEnqueueCopyBuffer**
+///     - **clEnqueueReadBuffer**
+///     - **clEnqueueWriteBuffer**
+///     - **clEnqueueSVMMemcpy**
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == dstptr`
+///         + `nullptr == srcptr`
+///     - ::ZE_RESULT_ERROR_INVALID_SYNCHRONIZATION_OBJECT
+///     - ::ZE_RESULT_ERROR_INVALID_SIZE
+///         + `(nullptr == phWaitEvents) && (0 < numWaitEvents)`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///         + an extension passed via pNext is not supported
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListAppendMemoryCopyWithParameters(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of command list
+    void* dstptr,                                                           ///< [in] pointer to destination memory to copy to
+    const void* srcptr,                                                     ///< [in] pointer to source memory to copy from
+    size_t size,                                                            ///< [in] size in bytes to copy
+    const void* pNext,                                                      ///< [in][optional] additional extensions passed to the function
+    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
+    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before launching; must be 0
+                                                                            ///< if `nullptr == phWaitEvents`
+    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
+                                                                            ///< on before launching
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Initializes host, device, or shared memory.
 /// 
 /// @details
@@ -4075,6 +4906,7 @@ zeCommandListAppendMemoryCopy(
 ///     - The pattern size must be a power-of-two and less than or equal to the
 ///       `maxMemoryFillPatternSize` member of
 ///       ::ze_command_queue_group_properties_t.
+///     - The size must be a multiple of pattern size.
 ///     - The application must ensure the events are accessible by the device on
 ///       which the command list was created.
 ///     - The application must ensure the command list and events were created,
@@ -4111,6 +4943,8 @@ zeCommandListAppendMemoryCopy(
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ALIGNMENT
 ///     - ::ZE_RESULT_ERROR_INVALID_SIZE
 ///         + `(nullptr == phWaitEvents) && (0 < numWaitEvents)`
+///         + `(0 == pattern_size) || (0 != (pattern_size & (pattern_size - 1)))`
+///         + `size % pattern_size != 0`
 ZE_APIEXPORT ze_result_t ZE_APICALL
 zeCommandListAppendMemoryFill(
     ze_command_list_handle_t hCommandList,                                  ///< [in] handle of command list
@@ -4118,6 +4952,76 @@ zeCommandListAppendMemoryFill(
     const void* pattern,                                                    ///< [in] pointer to value to initialize memory to
     size_t pattern_size,                                                    ///< [in] size in bytes of the value to initialize memory to
     size_t size,                                                            ///< [in] size in bytes to initialize
+    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
+    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before launching; must be 0
+                                                                            ///< if `nullptr == phWaitEvents`
+    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
+                                                                            ///< on before launching
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Initializes host, device, or shared memory with additional parameters.
+/// 
+/// @details
+///     - The application must ensure the memory pointed to by ptr is accessible
+///       by the device on which the command list was created.
+///     - The implementation must not access the memory pointed to by ptr as it
+///       is free to be modified by either the Host or device up until
+///       execution.
+///     - The ptr must be aligned to pattern_size.
+///     - The value to initialize memory to is described by the pattern and the
+///       pattern size.
+///     - The pattern size must be a power-of-two and less than or equal to the
+///       `maxMemoryFillPatternSize` member of
+///       ::ze_command_queue_group_properties_t.
+///     - The size must be a multiple of pattern size.
+///     - The application must ensure the events are accessible by the device on
+///       which the command list was created.
+///     - The application must ensure the command list and events were created,
+///       and the memory was allocated, on the same context.
+///     - The application must **not** call this function from simultaneous
+///       threads with the same command list handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @remarks
+///   _Analogues_
+///     - **clEnqueueFillBuffer**
+///     - **clEnqueueSVMMemFill**
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == ptr`
+///         + `nullptr == pattern`
+///     - ::ZE_RESULT_ERROR_INVALID_SYNCHRONIZATION_OBJECT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ALIGNMENT
+///     - ::ZE_RESULT_ERROR_INVALID_SIZE
+///         + `(nullptr == phWaitEvents) && (0 < numWaitEvents)`
+///         + `(0 == pattern_size) || (0 != (pattern_size & (pattern_size - 1)))`
+///         + `size % pattern_size != 0`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///         + an extension passed via pNext is not supported
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListAppendMemoryFillWithParameters(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of command list
+    void* ptr,                                                              ///< [in] pointer to memory to initialize
+    const void* pattern,                                                    ///< [in] pointer to value to initialize memory to
+    size_t pattern_size,                                                    ///< [in] size in bytes of the value to initialize memory to
+    size_t size,                                                            ///< [in] size in bytes to initialize
+    const void* pNext,                                                      ///< [in][optional] additional extensions passed to the function
     ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
     uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before launching; must be 0
                                                                             ///< if `nullptr == phWaitEvents`
@@ -4767,7 +5671,8 @@ typedef enum _ze_event_counter_based_flag_t
     ZE_EVENT_COUNTER_BASED_FLAG_IMMEDIATE = ZE_BIT(0),                      ///< Counter-based event is used for immediate command lists (default)
     ZE_EVENT_COUNTER_BASED_FLAG_NON_IMMEDIATE = ZE_BIT(1),                  ///< Counter-based event is used for non-immediate command lists
     ZE_EVENT_COUNTER_BASED_FLAG_HOST_VISIBLE = ZE_BIT(2),                   ///< Signals and waits are also visible to host
-    ZE_EVENT_COUNTER_BASED_FLAG_IPC = ZE_BIT(3),                            ///< Event can be shared across processes for waiting
+    ZE_EVENT_COUNTER_BASED_FLAG_IPC = ZE_BIT(3),                            ///< Event can be shared across processes. The sharing mode is reported by
+                                                                            ///< ::ZE_DEVICE_EVENT_PROPERTIES_FLAG_COUNTER_BASED_IPC_BIDIRECTIONAL
     ZE_EVENT_COUNTER_BASED_FLAG_DEVICE_TIMESTAMP = ZE_BIT(4),               ///< Event contains timestamps populated in the device time domain.
                                                                             ///< Implementation of this can be vendor specific, but typically pulled
                                                                             ///< from timers on the offload device and not the host.
@@ -4778,6 +5683,15 @@ typedef enum _ze_event_counter_based_flag_t
                                                                             ///< It is recommended to use this flag for most users that want to
                                                                             ///< correlate timestamps from the host and device into a single timeline.
                                                                             ///< For host timestamps see ::zeDeviceGetGlobalTimestamps.
+    ZE_EVENT_COUNTER_BASED_FLAG_GRAPH_EXTERNAL = ZE_BIT(6),                 ///< Counter-based event is used for synchronization between recorded graph
+                                                                            ///< commands and commands submitted outside the graph (see
+                                                                            ///< ::zeGraphInstantiateExt in ::ZE_RECORD_REPLAY_GRAPH_EXT_NAME for details).
+    ZE_EVENT_COUNTER_BASED_FLAG_IPC_BIDIRECTIONAL = ZE_BIT(7),              ///< [DEPRECATED since 1.20] Extends ::ZE_EVENT_COUNTER_BASED_FLAG_IPC with
+                                                                            ///< bi-directional sharing. Event opened in another process observes the
+                                                                            ///< latest state and can also be used for signaling.
+                                                                            ///< Must be combined with ::ZE_EVENT_COUNTER_BASED_FLAG_IPC. Ignored. The
+                                                                            ///< IPC sharing mode depends on the device. Related:
+                                                                            ///< ::ZE_DEVICE_EVENT_PROPERTIES_FLAG_COUNTER_BASED_IPC_BIDIRECTIONAL.
     ZE_EVENT_COUNTER_BASED_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_COUNTER_BASED_FLAG_* ENUMs
 
 } ze_event_counter_based_flag_t;
@@ -4795,6 +5709,22 @@ typedef enum _ze_event_sync_mode_flag_t
     ZE_EVENT_SYNC_MODE_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_SYNC_MODE_FLAG_* ENUMs
 
 } ze_event_sync_mode_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Event extension flags
+typedef uint32_t ze_event_ext_flags_t;
+typedef enum _ze_event_ext_flag_t
+{
+    ZE_EVENT_EXT_FLAG_APPEND_GRAPH_EXTERNAL = ZE_BIT(0),                    ///< Causes the specified event to be treated as if it had been created
+                                                                            ///< with ::ZE_EVENT_COUNTER_BASED_FLAG_GRAPH_EXTERNAL for this append
+                                                                            ///< operation only.
+                                                                            ///< If the event was created with
+                                                                            ///< ::ZE_EVENT_COUNTER_BASED_FLAG_GRAPH_EXTERNAL, this flag has no effect.
+                                                                            ///< If this flag is used on a non-recording command list, then
+                                                                            ///< ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE is returned.
+    ZE_EVENT_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_EXT_FLAG_* ENUMs
+
+} ze_event_ext_flag_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Event sync mode descriptor
@@ -4863,7 +5793,10 @@ typedef struct _ze_event_counter_based_external_sync_allocation_desc_t
                                                                             ///< structure (i.e. contains stype and pNext).
     uint64_t* deviceAddress;                                                ///< [in] device address for external synchronization allocation
     uint64_t* hostAddress;                                                  ///< [in] host address for external synchronization allocation
-    uint64_t completionValue;                                               ///< [in] completion value for external synchronization allocation
+    uint64_t completionValue;                                               ///< [in] completion value for external synchronization allocation.
+                                                                            ///< Must not exceed the value returned by ::zeDeviceGetCounterBasedEventMaxValue.
+                                                                            ///< User is also responsible for ensuring that any value written by the
+                                                                            ///< application to `deviceAddress` or `hostAddress` does not exceed that maximum.
 
 } ze_event_counter_based_external_sync_allocation_desc_t;
 
@@ -4876,12 +5809,37 @@ typedef struct _ze_event_counter_based_external_aggregate_storage_desc_t
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
     uint64_t* deviceAddress;                                                ///< [in] device address that would be updated with atomic_add upon
-                                                                            ///< signaling of this event, must be device USM memory
+                                                                            ///< signaling of this event, must be device USM memory.
+                                                                            ///< When this event is signaled from append operations that execute on
+                                                                            ///< more than one device, the driver performs cross-device (peer) atomic
+                                                                            ///< updates to this address. Not all devices support cross-device atomic
+                                                                            ///< operations; the user must ensure atomics are supported between the
+                                                                            ///< involved devices (see ::ZE_DEVICE_P2P_PROPERTY_FLAG_ATOMICS returned
+                                                                            ///< by ::zeDeviceGetP2PProperties, and cross-device capabilities returned
+                                                                            ///< by ::zeDeviceGetMemoryAccessProperties). Using cross-device signaling
+                                                                            ///< on devices that do not support cross-device atomics results in
+                                                                            ///< undefined behavior.
     uint64_t incrementValue;                                                ///< [in] value which would by atomically added upon each completion
     uint64_t completionValue;                                               ///< [in] final completion value, when value under deviceAddress is equal
-                                                                            ///< or greater then this value then event is considered as completed
+                                                                            ///< or greater then this value then event is considered as completed.
+                                                                            ///< Must not exceed the value returned by ::zeDeviceGetCounterBasedEventMaxValue.
+                                                                            ///< User is responsible for ensuring that the value aggregated under
+                                                                            ///< `deviceAddress` (initial value plus any number of `incrementValue`
+                                                                            ///< additions) does not exceed that maximum at any point in time.
 
 } ze_event_counter_based_external_aggregate_storage_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Event extension flags descriptor
+typedef struct _ze_event_ext_flags_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_event_ext_flags_t flags;                                             ///< [in] event extension flags.
+                                                                            ///< must be 0 (default) or a valid combination of ::ze_event_ext_flags_t
+
+} ze_event_ext_flags_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Creates an event from the pool.
@@ -4953,11 +5911,12 @@ zeEventCreate(
 ///         + `nullptr == desc`
 ///         + `nullptr == phEvent`
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0x3f < desc->flags`
+///         + `0xff < desc->flags`
 ///         + `0x7 < desc->signal`
 ///         + `0x7 < desc->wait`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + `completionValue` provided in `pNext` ::ze_event_counter_based_external_sync_allocation_desc_t or ::ze_event_counter_based_external_aggregate_storage_desc_t exceeds the value returned by ::zeDeviceGetCounterBasedEventMaxValue
 ZE_APIEXPORT ze_result_t ZE_APICALL
 zeEventCounterBasedCreate(
     ze_context_handle_t hContext,                                           ///< [in] handle of the context object
@@ -5160,6 +6119,19 @@ zeEventPoolCloseIpcHandle(
 /// @brief Gets an IPC counter based event handle that can be shared with another
 ///        process.
 /// 
+/// @details
+///     - When the device used to create the event reports
+///       ::ZE_DEVICE_EVENT_PROPERTIES_FLAG_COUNTER_BASED_IPC_BIDIRECTIONAL, IPC
+///       sharing is bi-directional. The event may be shared before it is
+///       enqueued for signaling for the first time, and the returned handle
+///       remains valid after the event state is replaced by a signal operation.
+///       It does not have to be obtained again.
+///     - Otherwise IPC sharing is one-directional. A handle represents the
+///       state captured at the time of this call. A new handle must be obtained
+///       every time the state is replaced, and this function returns
+///       ::ZE_RESULT_ERROR_INVALID_ARGUMENT for an event that has not been
+///       enqueued for signaling yet.
+/// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
 ///     - ::ZE_RESULT_ERROR_UNINITIALIZED
@@ -5188,13 +6160,47 @@ zeEventCounterBasedGetIpcHandle(
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Opens an IPC event handle to retrieve from another process.
 /// 
+/// @details
+///     - IPC sharing is bi-directional when the device used to create the
+///       exported event reports
+///       ::ZE_DEVICE_EVENT_PROPERTIES_FLAG_COUNTER_BASED_IPC_BIDIRECTIONAL. The
+///       opened event then refers to the same synchronization point as the
+///       event in the exporting process and may be used for waiting, querying
+///       and signaling. Otherwise the opened event holds the state captured
+///       when its handle was obtained, may be used only for waiting and
+///       querying, and must be opened again every time the state is replaced in
+///       the exporting process.
+///     - With bi-directional sharing, the opened event remains valid after its
+///       state is replaced by a signal operation performed in either process.
+///       It does not have to be opened again, and both processes observe the
+///       latest state.
+///     - With bi-directional sharing, the application must keep both processes
+///       alive for as long as the opened event is used. Waiting on, querying or
+///       signaling the event after the process that produced the latest state
+///       has exited results in undefined behavior.
+///     - The `hContext` parameter has no requirement to match the context that
+///       was used to create the event in the exporting process. Any context of
+///       the importing process may be used, including the driver's default
+///       context.
+///     - Device association of the opened event depends on its current state at
+///       the time of the call: if the event has not yet been enqueued for
+///       signaling, no device is yet associated with it; if the event has been
+///       enqueued for signaling, it is associated with the device performing
+///       that signal operation.
+///     - With bi-directional sharing, any device of the importing process may
+///       signal the opened event. Enqueuing a signal operation overwrites the
+///       previous tracking point.
+///     - A device may wait on the opened event only if it has P2P access to the
+///       device associated with the current tracking point. The set of devices
+///       that may wait therefore depends on the P2P capabilities relative to
+///       the signaling device.
+/// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
 ///     - ::ZE_RESULT_ERROR_UNINITIALIZED
 ///     - ::ZE_RESULT_ERROR_DEVICE_LOST
 ///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
 ///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
 ///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
 ///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
 ///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
@@ -5206,6 +6212,8 @@ zeEventCounterBasedGetIpcHandle(
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
 ///         + `nullptr == phEvent`
 ///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///         + the handle was exported with bi-directional sharing and the implementation in the importing process does not provide bi-directional IPC sharing
 ZE_APIEXPORT ze_result_t ZE_APICALL
 zeEventCounterBasedOpenIpcHandle(
     ze_context_handle_t hContext,                                           ///< [in] handle of the context object to associate with the IPC event
@@ -5274,7 +6282,15 @@ zeEventCounterBasedGetDeviceAddress(
 /// 
 /// @details
 ///     - The application must ensure the events are accessible by the device on
-///       which the command list was created.
+///       which the command list was created. This requirement does not apply to
+///       counter-based events.
+///     - For counter-based events, the event may be signaled on any device,
+///       regardless of the device used to create the event. When a
+///       counter-based event is passed for signaling, it drops its previous
+///       tracking point and re-associates with the device on which the command
+///       list was created, tracking the new signaling point. No peer-to-peer
+///       access between the previously associated device and the new signaling
+///       device is required.
 ///     - The duration of an event created from an event pool that was created
 ///       using ::ZE_EVENT_POOL_FLAG_KERNEL_TIMESTAMP or
 ///       ::ZE_EVENT_POOL_FLAG_KERNEL_MAPPED_TIMESTAMP flags is undefined.
@@ -5285,6 +6301,8 @@ zeEventCounterBasedGetDeviceAddress(
 ///     - The application must **not** call this function from simultaneous
 ///       threads with the same command list handle.
 ///     - The implementation of this function should be lock-free.
+///     - Passing additional parameters is possible with
+///       ::zeCommandListAppendSignalEventWithParameters function.
 /// 
 /// @remarks
 ///   _Analogues_
@@ -5316,16 +6334,78 @@ zeCommandListAppendSignalEvent(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Appends wait on event(s) on the device into a command list.
+/// @brief Appends a signal of the event from the device into a command list and
+///        allows to pass additional parameters.
 /// 
 /// @details
 ///     - The application must ensure the events are accessible by the device on
-///       which the command list was created.
+///       which the command list was created. This requirement does not apply to
+///       counter-based events.
+///     - For counter-based events, the event may be signaled on any device,
+///       regardless of the device used to create the event. When a
+///       counter-based event is passed for signaling, it drops its previous
+///       tracking point and re-associates with the device on which the command
+///       list was created, tracking the new signaling point. No peer-to-peer
+///       access between the previously associated device and the new signaling
+///       device is required.
+///     - The duration of an event created from an event pool that was created
+///       using ::ZE_EVENT_POOL_FLAG_KERNEL_TIMESTAMP or
+///       ::ZE_EVENT_POOL_FLAG_KERNEL_MAPPED_TIMESTAMP flags is undefined.
+///       However, for consistency and orthogonality the event will report
+///       correctly as signaled when used by other event API functionality.
 ///     - The application must ensure the command list and events were created
 ///       on the same context.
 ///     - The application must **not** call this function from simultaneous
 ///       threads with the same command list handle.
 ///     - The implementation of this function should be lock-free.
+///     - This function allows to pass additional parameters in the form of
+///       ::ze_base_desc_t .
+///     - This function acts like ::zeCommandListAppendSignalEvent when passing
+///       `NULL` value to `pNext`.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///         + `nullptr == hEvent`
+///     - ::ZE_RESULT_ERROR_INVALID_SYNCHRONIZATION_OBJECT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///         + when passed additional parameters are invalid or incompatible with the device or command list
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListAppendSignalEventWithParameters(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    const void * pNext,                                                     ///< [in][optional] additional parameters passed to the function
+    ze_event_handle_t hEvent                                                ///< [in] handle of the event
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Appends wait on event(s) on the device into a command list.
+/// 
+/// @details
+///     - The application must ensure the events are accessible by the device on
+///       which the command list was created.
+///     - For counter-based events, the device on which the command list was
+///       created must have peer-to-peer access to the device that last signaled
+///       the event. Unlike signaling, waiting on a counter-based event does not
+///       re-associate it with another device.
+///     - The application must ensure the command list and events were created
+///       on the same context.
+///     - The application must **not** call this function from simultaneous
+///       threads with the same command list handle.
+///     - The implementation of this function should be lock-free.
+///     - Passing additional parameters is possible with
+///       ::zeCommandListAppendWaitOnEventsWithParameters function.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -5349,6 +6429,56 @@ zeCommandListAppendSignalEvent(
 ZE_APIEXPORT ze_result_t ZE_APICALL
 zeCommandListAppendWaitOnEvents(
     ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    uint32_t numEvents,                                                     ///< [in] number of events to wait on before continuing
+    ze_event_handle_t* phEvents                                             ///< [in][range(0, numEvents)] handles of the events to wait on before
+                                                                            ///< continuing
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Appends wait on event(s) on the device into a command list and allows
+///        to pass additional parameters.
+/// 
+/// @details
+///     - The application must ensure the events are accessible by the device on
+///       which the command list was created.
+///     - For counter-based events, the device on which the command list was
+///       created must have peer-to-peer access to the device that last signaled
+///       the event. Unlike signaling, waiting on a counter-based event does not
+///       re-associate it with another device.
+///     - The application must ensure the command list and events were created
+///       on the same context.
+///     - The application must **not** call this function from simultaneous
+///       threads with the same command list handle.
+///     - The implementation of this function should be lock-free.
+///     - This function allows to pass additional parameters in the form of
+///       ::ze_base_desc_t .
+///     - This function acts like ::zeCommandListAppendWaitOnEvents when passing
+///       `NULL` value to `pNext`.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phEvents`
+///     - ::ZE_RESULT_ERROR_INVALID_SYNCHRONIZATION_OBJECT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///         + when passed additional parameters are invalid or incompatible with the device or command list
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListAppendWaitOnEventsWithParameters(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    const void * pNext,                                                     ///< [in][optional] additional parameters passed to the function
     uint32_t numEvents,                                                     ///< [in] number of events to wait on before continuing
     ze_event_handle_t* phEvents                                             ///< [in][range(0, numEvents)] handles of the events to wait on before
                                                                             ///< continuing
@@ -5550,12 +6680,12 @@ zeEventHostReset(
 /// @details
 ///     - The timestamp frequency can be queried from the `timerResolution`
 ///       member of ::ze_device_properties_t.
-///     - The number of valid bits in the timestamp value can be queried from
+///     - The number of valid bits in the timestamp values can be inferred from
 ///       the `kernelTimestampValidBits` member of ::ze_device_properties_t.
 typedef struct _ze_kernel_timestamp_data_t
 {
-    uint64_t kernelStart;                                                   ///< [out] device clock at start of kernel execution
-    uint64_t kernelEnd;                                                     ///< [out] device clock at end of kernel execution
+    uint64_t kernelStart;                                                   ///< [out] time sample in tick counts at start of kernel execution
+    uint64_t kernelEnd;                                                     ///< [out] time sample in tick counts at end of kernel execution
 
 } ze_kernel_timestamp_data_t;
 
@@ -5563,9 +6693,10 @@ typedef struct _ze_kernel_timestamp_data_t
 /// @brief Kernel timestamp result
 typedef struct _ze_kernel_timestamp_result_t
 {
-    ze_kernel_timestamp_data_t global;                                      ///< [out] wall-clock data
-    ze_kernel_timestamp_data_t context;                                     ///< [out] context-active data; only includes clocks while device context
-                                                                            ///< was actively executing.
+    ze_kernel_timestamp_data_t global;                                      ///< [out] wall-clock data; free running device clock indicating active
+                                                                            ///< device state.
+    ze_kernel_timestamp_data_t context;                                     ///< [out] context specific active data; only includes clocks while context
+                                                                            ///< was actively executing on the device.
 
 } ze_kernel_timestamp_result_t;
 
@@ -5615,7 +6746,8 @@ zeEventQueryKernelTimestamp(
 ///     - The application must ensure the events are accessible by the device on
 ///       which the command list was created.
 ///     - The application must ensure the events were created from an event pool
-///       that was created using ::ZE_EVENT_POOL_FLAG_KERNEL_TIMESTAMP flag.
+///       that was created using ::ZE_EVENT_POOL_FLAG_KERNEL_TIMESTAMP or
+///       ::ZE_EVENT_POOL_FLAG_KERNEL_MAPPED_TIMESTAMP flag.
 ///     - The application must ensure the memory pointed to by both dstptr and
 ///       pOffsets is accessible by the device on which the command list was
 ///       created.
@@ -5826,6 +6958,41 @@ zeEventPoolGetFlags(
     ze_event_pool_handle_t hEventPool,                                      ///< [in] handle of the event pool
     ze_event_pool_flags_t* pFlags                                           ///< [out] creation flags used to create the event pool; may be 0 or a
                                                                             ///< valid combination of ::ze_event_pool_flag_t
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Gets counter based flags of an event.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+///     - Returns 0 for regular events created with ::zeEventCreate, and a valid
+///       combination of ::ze_event_counter_based_flag_t for counter based
+///       events created with ::zeEventCounterBasedCreate.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hEvent`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pFlags`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeEventGetCounterBasedFlags(
+    ze_event_handle_t hEvent,                                               ///< [in] handle of the event
+    ze_event_counter_based_flags_t* pFlags                                  ///< [out] flags used during creation of a counter based event; may be 0 or
+                                                                            ///< a valid combination of ::ze_event_counter_based_flag_t
     );
 
 #if !defined(__GNUC__)
@@ -6400,6 +7567,8 @@ typedef enum _ze_host_mem_alloc_flag_t
     ZE_HOST_MEM_ALLOC_FLAG_BIAS_UNCACHED = ZE_BIT(1),                       ///< host should not cache allocation (UC)
     ZE_HOST_MEM_ALLOC_FLAG_BIAS_WRITE_COMBINED = ZE_BIT(2),                 ///< host memory should be allocated write-combined (WC)
     ZE_HOST_MEM_ALLOC_FLAG_BIAS_INITIAL_PLACEMENT = ZE_BIT(3),              ///< optimize shared allocation for first access on the host
+    ZE_HOST_MEM_ALLOC_FLAG_MEM_READ_ONLY = ZE_BIT(4),                       ///< device access will be read-only, mutually exclusive with
+                                                                            ///< ::ZE_HOST_MEM_ALLOC_FLAG_BIAS_WRITE_COMBINED
     ZE_HOST_MEM_ALLOC_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_HOST_MEM_ALLOC_FLAG_* ENUMs
 
 } ze_host_mem_alloc_flag_t;
@@ -6461,7 +7630,7 @@ typedef struct _ze_host_mem_alloc_desc_t
 ///         + `nullptr == pptr`
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
 ///         + `0x7 < device_desc->flags`
-///         + `0xf < host_desc->flags`
+///         + `0x1f < host_desc->flags`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_SIZE
 ///         + `0 == size`
@@ -6567,7 +7736,7 @@ zeMemAllocDevice(
 ///         + `nullptr == host_desc`
 ///         + `nullptr == pptr`
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0xf < host_desc->flags`
+///         + `0x1f < host_desc->flags`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_SIZE
 ///         + `0 == size`
@@ -6729,9 +7898,16 @@ zeMemGetAddressRange(
 /// @details
 ///     - Takes a pointer to a device memory allocation and creates an IPC
 ///       memory handle for exporting it for use in another process.
-///     - The pointer must be base pointer of a device or host memory
-///       allocation; i.e. the value returned from ::zeMemAllocDevice or from
-///       ::zeMemAllocHost, respectively.
+///     - The pointer may also be a physical memory handle cast to ``void*``
+///       (i.e. ``(void*)hPhysicalMem``); in that case, the IPC handle
+///       represents the physical memory object directly and no virtual address
+///       mapping is required in the sending process.
+///     - Only one physical memory object may be associated with a single IPC
+///       handle at a time; the virtual address range passed must map to exactly
+///       one physical memory object, unless a
+///       ::ze_ipc_phys_mem_handle_range_ext_desc_t is chained via `pNext` to
+///       capture a range spanning multiple physical memory objects into a
+///       single IPC handle.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function must be thread-safe.
 /// 
@@ -6843,6 +8019,11 @@ zeMemGetFileDescriptorFromIpcHandleExp(
 ///       the IPC handle.
 ///       For instance, it may close the file descriptor contained in the IPC
 ///       handle, if such type of handle is being used by the driver.
+///     - When the IPC handle encodes multiple physical memory objects (for
+///       example, a handle representing a range of objects), the driver
+///       releases **all** of the underlying resources it holds for that handle,
+///       not just one; for instance, it closes every file descriptor the driver
+///       opened to represent the encoded objects.
 ///     - This call does not free the original allocation for which the IPC
 ///       handle was created.
 ///     - This function may **not** be called from simultaneous threads with the
@@ -6889,10 +8070,29 @@ typedef enum _ze_ipc_memory_flag_t
 /// @details
 ///     - Takes an IPC memory handle from a remote process and associates it
 ///       with a device pointer usable in this process.
+///     - The 'hDevice' parameter identifies the device into which the
+///       allocation is imported. If this device differs from the one where the
+///       memory was originally allocated, it must have P2P access to the
+///       exporting device. P2P accessibility can be verified using
+///       ::zeDeviceGetP2PProperties or ::zeDeviceCanAccessPeer.
+///     - The `hContext` parameter has no requirement to match the context used
+///       during the original allocation in the exporting process. Any context
+///       of the importing process may be used.
+///     - After the handle is successfully opened, the returned pointer may be
+///       accessed by `hDevice` and by any other device of the importing process
+///       that has P2P connectivity to the exporting device.
+///     - When the IPC handle was originally created from a physical memory
+///       object (directly via a mapped virtual address), opening the handle
+///       assigns a new virtual address in the importing process that maps to
+///       the underlying physical memory; no prior ::zeVirtualMemReserve or
+///       ::zeVirtualMemMap call is required in the importing process.
 ///     - The device pointer in this process should not be freed with
 ///       ::zeMemFree, but rather with ::zeMemCloseIpcHandle.
 ///     - Multiple calls to this function with the same IPC handle will return
 ///       unique pointers.
+///     - The driver must not release the underlying physical memory until all
+///       IPC handles referencing it have been closed via ::zeMemCloseIpcHandle
+///       or returned via ::zeMemPutIpcHandle.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function must be thread-safe.
 /// 
@@ -6934,6 +8134,16 @@ zeMemOpenIpcHandle(
 /// @details
 ///     - Closes an IPC memory handle by unmapping memory that was opened in
 ///       this process using ::zeMemOpenIpcHandle.
+///     - `ptr` must be the base pointer returned by ::zeMemOpenIpcHandle;
+///       passing an interior address is not valid.
+///     - This call unmaps every physical memory object that
+///       ::zeMemOpenIpcHandle mapped for this pointer and frees any virtual
+///       address reservation the driver created on the caller's behalf to back
+///       it. When the handle encoded a range of multiple physical objects, all
+///       of those objects are unmapped by this single call. The application
+///       never reserved this address range and must not attempt to release it
+///       with ::zeVirtualMemFree; this call leaves no mappings or virtual
+///       address reservation behind.
 ///     - The application must **not** call this function from simultaneous
 ///       threads with the same pointer.
 ///     - The implementation of this function must be thread-safe.
@@ -7021,6 +8231,8 @@ typedef struct _ze_external_memory_import_fd_t
 ///       memory as a file descriptor.
 ///     - The requested memory export type must have been specified when the
 ///       allocation was made.
+///     - The returned `fd` is owned by the driver. The application must not
+///       close it directly.
 typedef struct _ze_external_memory_export_fd_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
@@ -7029,6 +8241,7 @@ typedef struct _ze_external_memory_export_fd_t
     ze_external_memory_type_flags_t flags;                                  ///< [in] flags specifying the memory export type for the file descriptor.
                                                                             ///< must be 0 (default) or a valid combination of ::ze_external_memory_type_flags_t
     int fd;                                                                 ///< [out] the exported file descriptor handle representing the allocation.
+                                                                            ///< Owned by the driver; must not be closed directly by the application.
 
 } ze_external_memory_export_fd_t;
 
@@ -7215,6 +8428,9 @@ typedef enum _ze_module_format_t
 {
     ZE_MODULE_FORMAT_IL_SPIRV = 0,                                          ///< Format is SPIRV IL format
     ZE_MODULE_FORMAT_NATIVE = 1,                                            ///< Format is device native format
+    ZE_MODULE_FORMAT_PISA = 2,                                              ///< Format is PISA assembly text, as defined by the Portable ISA (PISA)
+                                                                            ///< Specification
+    ZE_MODULE_FORMAT_OCLC = 3,                                              ///< Format is OpenCL C source
     ZE_MODULE_FORMAT_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MODULE_FORMAT_* ENUMs
 
 } ze_module_format_t;
@@ -7239,10 +8455,12 @@ typedef struct _ze_module_desc_t
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
     ze_module_format_t format;                                              ///< [in] Module format passed in with pInputModule
-    size_t inputSize;                                                       ///< [in] size of input IL or ISA from pInputModule.
-    const uint8_t* pInputModule;                                            ///< [in] pointer to IL or ISA
-    const char* pBuildFlags;                                                ///< [in][optional] string containing one or more (comma-separated)
-                                                                            ///< compiler flags. If unsupported, flag is ignored with a warning.
+    size_t inputSize;                                                       ///< [in] size in bytes of input pointed to by pInputModule
+    const uint8_t* pInputModule;                                            ///< [in] pointer to input in format as defined by format
+    const char* pBuildFlags;                                                ///< [in][optional] string containing one or more space-separated compiler
+                                                                            ///< flags. If unsupported, flag is ignored with a warning. For
+                                                                            ///< ::ZE_MODULE_FORMAT_OCLC, OpenCL C build options (e.g. "-D", "-cl-std")
+                                                                            ///< are also accepted.
                                                                             ///<  - "-ze-opt-disable"
                                                                             ///<       - Disable optimizations
                                                                             ///<  - "-ze-opt-level"
@@ -7316,7 +8534,7 @@ typedef struct _ze_command_list_append_launch_kernel_param_cooperative_desc_t
 ///         + `nullptr == desc->pInputModule`
 ///         + `nullptr == phModule`
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `::ZE_MODULE_FORMAT_NATIVE < desc->format`
+///         + `::ZE_MODULE_FORMAT_OCLC < desc->format`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ///     - ::ZE_RESULT_ERROR_INVALID_NATIVE_BINARY
 ///     - ::ZE_RESULT_ERROR_INVALID_SIZE
@@ -7537,10 +8755,10 @@ zeModuleGetNativeBinary(
 /// @brief Retrieve global variable pointer from Module.
 /// 
 /// @details
-///     - The application may query global pointer from any module that either
-///       exports or imports it.
-///     - The application must dynamically link a module that imports a global
-///       before the global pointer can be queried from it.
+///     - For modules created from SPIR-V the interpretation of `pGlobalName` is
+///       described in the SPIR-V programming guide.
+///     - For native modules not created from SPIR-V the interpretation of
+///       `pGlobalName` is implementation defined.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
 /// 
@@ -7660,6 +8878,36 @@ ZE_APIEXPORT ze_result_t ZE_APICALL
 zeModuleGetProperties(
     ze_module_handle_t hModule,                                             ///< [in] handle of the module
     ze_module_properties_t* pModuleProperties                               ///< [in,out] query result for module properties.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieve the handle of the device on which the module was created.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hModule`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phDevice`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeModuleGetDeviceHandle(
+    ze_module_handle_t hModule,                                             ///< [in] handle of the module
+    ze_device_handle_t* phDevice                                            ///< [out] handle of the device the module was created for
     );
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -8258,6 +9506,36 @@ zeKernelGetName(
     );
 
 ///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieve the handle of the module from which the kernel was created.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hKernel`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phModule`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeKernelGetModuleHandle(
+    ze_kernel_handle_t hKernel,                                             ///< [in] handle of the kernel
+    ze_module_handle_t* phModule                                            ///< [out] handle of the module the kernel was created from
+    );
+
+///////////////////////////////////////////////////////////////////////////////
 /// @brief Kernel dispatch group count.
 typedef struct _ze_group_count_t
 {
@@ -8330,10 +9608,10 @@ zeCommandListAppendLaunchKernel(
 ///       same command list handle.
 ///     - The implementation of this function should be lock-free.
 ///     - This function allows to pass additional parameters in the form of
-///       `${x}_base_desc_t`
+///       ::ze_base_desc_t .
 ///     - This function can replace ::zeCommandListAppendLaunchCooperativeKernel
 ///       with additional parameter
-///       `${x}_command_list_append_launch_kernel_param_cooperative_desc_t`
+///       ::ze_command_list_append_launch_kernel_param_cooperative_desc_t .
 ///     - This function supports both immediate and regular command lists.
 /// 
 /// @returns
@@ -8398,10 +9676,10 @@ typedef struct _ze_group_size_t
 ///     - The implementation of this function should be lock-free.
 ///     - This function supports both immediate and regular command lists.
 ///     - This function changes kernel state as if separate
-///       ${x}KernelSetGroupSize and ${x}KernelSetArgumentValue functions were
+///       ::zeKernelSetGroupSize and ::zeKernelSetArgumentValue functions were
 ///       called.
 ///     - This function allows to pass additional extensions in the form of
-///       `${x}_base_desc_t`
+///       ::ze_base_desc_t .
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -8424,8 +9702,8 @@ typedef struct _ze_group_size_t
 ///         + `(nullptr == phWaitEvents) && (0 < numWaitEvents)`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
 ///         + when passed additional extensions are invalid or incompatible with the device or command list
-///     - ::ZE_RESULT_ERROR_INVALID_GROUP_SIZE_DIMENSION - "as per ${x}KernelSetGroupSize"
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_IMAGE_FORMAT - "as per ${x}KernelSetArgumentValue"
+///     - ::ZE_RESULT_ERROR_INVALID_GROUP_SIZE_DIMENSION - as per ::zeKernelSetGroupSize
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_IMAGE_FORMAT - as per ::zeKernelSetArgumentValue
 ZE_APIEXPORT ze_result_t ZE_APICALL
 zeCommandListAppendLaunchKernelWithArguments(
     ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
@@ -8562,7 +9840,7 @@ zeCommandListAppendLaunchKernelIndirect(
 ///       the Host or device up until execution.
 ///     - This may **only** be called for a command list created with command
 ///       queue group ordinal that supports compute.
-///     - The application must enusre the command list, kernel and events were
+///     - The application must ensure the command list, kernel and events were
 ///       created, and the memory was allocated, on the same context.
 ///     - This function may **not** be called from simultaneous threads with the
 ///       same command list handle.
@@ -9609,31 +10887,31 @@ zeKernelSetGlobalOffsetExp(
 #pragma region relaxedAllocLimits
 #endif
 ///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_RELAXED_ALLOCATION_LIMITS_EXP_NAME
+#ifndef ZE_RELAXED_ALLOCATION_LIMITS_EXT_NAME
 /// @brief Relaxed Allocation Limits Extension Name
-#define ZE_RELAXED_ALLOCATION_LIMITS_EXP_NAME  "ZE_experimental_relaxed_allocation_limits"
-#endif // ZE_RELAXED_ALLOCATION_LIMITS_EXP_NAME
+#define ZE_RELAXED_ALLOCATION_LIMITS_EXT_NAME  "ZE_extension_relaxed_allocation_limits"
+#endif // ZE_RELAXED_ALLOCATION_LIMITS_EXT_NAME
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Relaxed Allocation Limits Extension Version(s)
-typedef enum _ze_relaxed_allocation_limits_exp_version_t
+typedef enum _ze_relaxed_allocation_limits_ext_version_t
 {
-    ZE_RELAXED_ALLOCATION_LIMITS_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ), ///< version 1.0
-    ZE_RELAXED_ALLOCATION_LIMITS_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ), ///< latest known version
-    ZE_RELAXED_ALLOCATION_LIMITS_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RELAXED_ALLOCATION_LIMITS_EXP_VERSION_* ENUMs
+    ZE_RELAXED_ALLOCATION_LIMITS_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ), ///< version 1.0
+    ZE_RELAXED_ALLOCATION_LIMITS_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ), ///< latest known version
+    ZE_RELAXED_ALLOCATION_LIMITS_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RELAXED_ALLOCATION_LIMITS_EXT_VERSION_* ENUMs
 
-} ze_relaxed_allocation_limits_exp_version_t;
+} ze_relaxed_allocation_limits_ext_version_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Supported relaxed memory allocation flags
-typedef uint32_t ze_relaxed_allocation_limits_exp_flags_t;
-typedef enum _ze_relaxed_allocation_limits_exp_flag_t
+typedef uint32_t ze_relaxed_allocation_limits_ext_flags_t;
+typedef enum _ze_relaxed_allocation_limits_ext_flag_t
 {
-    ZE_RELAXED_ALLOCATION_LIMITS_EXP_FLAG_MAX_SIZE = ZE_BIT(0),             ///< Allocation size may exceed the `maxMemAllocSize` member of
+    ZE_RELAXED_ALLOCATION_LIMITS_EXT_FLAG_MAX_SIZE = ZE_BIT(0),             ///< Allocation size may exceed the `maxMemAllocSize` member of
                                                                             ///< ::ze_device_properties_t.
-    ZE_RELAXED_ALLOCATION_LIMITS_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RELAXED_ALLOCATION_LIMITS_EXP_FLAG_* ENUMs
+    ZE_RELAXED_ALLOCATION_LIMITS_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RELAXED_ALLOCATION_LIMITS_EXT_FLAG_* ENUMs
 
-} ze_relaxed_allocation_limits_exp_flag_t;
+} ze_relaxed_allocation_limits_ext_flag_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Relaxed limits memory allocation descriptor
@@ -9644,6 +10922,60 @@ typedef enum _ze_relaxed_allocation_limits_exp_flag_t
 ///       ::ze_device_mem_alloc_desc_t.
 ///     - This structure may also be passed to ::zeMemAllocHost, via the `pNext`
 ///       member of ::ze_host_mem_alloc_desc_t.
+typedef struct _ze_relaxed_allocation_limits_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_relaxed_allocation_limits_ext_flags_t flags;                         ///< [in] flags specifying allocation limits to relax.
+                                                                            ///< must be 0 (default) or a valid combination of ::ze_relaxed_allocation_limits_ext_flag_t;
+
+} ze_relaxed_allocation_limits_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_RELAXED_ALLOCATION_LIMITS_EXP_NAME
+/// @brief [DEPRECATED since 1.17] Relaxed Allocation Limits Extension Name
+/// 
+/// @deprecated Since 1.17. Use ::ZE_RELAXED_ALLOCATION_LIMITS_EXT_NAME instead.
+#define ZE_RELAXED_ALLOCATION_LIMITS_EXP_NAME  "ZE_experimental_relaxed_allocation_limits"
+#endif // ZE_RELAXED_ALLOCATION_LIMITS_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.17] Relaxed Allocation Limits Extension Version(s)
+/// 
+/// @deprecated Since 1.17. Use ::ZE_RELAXED_ALLOCATION_LIMITS_EXT_NAME instead.
+typedef enum _ze_relaxed_allocation_limits_exp_version_t
+{
+    ZE_RELAXED_ALLOCATION_LIMITS_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ), ///< version 1.0
+    ZE_RELAXED_ALLOCATION_LIMITS_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ), ///< latest known version
+    ZE_RELAXED_ALLOCATION_LIMITS_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RELAXED_ALLOCATION_LIMITS_EXP_VERSION_* ENUMs
+
+} ze_relaxed_allocation_limits_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.17] Supported relaxed memory allocation flags
+/// 
+/// @deprecated Since 1.17. Use ::ze_relaxed_allocation_limits_ext_flags_t instead.
+typedef uint32_t ze_relaxed_allocation_limits_exp_flags_t;
+typedef enum _ze_relaxed_allocation_limits_exp_flag_t
+{
+    ZE_RELAXED_ALLOCATION_LIMITS_EXP_FLAG_MAX_SIZE = ZE_BIT(0),             ///< Allocation size may exceed the `maxMemAllocSize` member of
+                                                                            ///< ::ze_device_properties_t.
+    ZE_RELAXED_ALLOCATION_LIMITS_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RELAXED_ALLOCATION_LIMITS_EXP_FLAG_* ENUMs
+
+} ze_relaxed_allocation_limits_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.17] Relaxed limits memory allocation descriptor
+/// 
+/// @details
+///     - This structure may be passed to ::zeMemAllocShared or
+///       ::zeMemAllocDevice, via the `pNext` member of
+///       ::ze_device_mem_alloc_desc_t.
+///     - This structure may also be passed to ::zeMemAllocHost, via the `pNext`
+///       member of ::ze_host_mem_alloc_desc_t.
+/// 
+/// @deprecated Since 1.17. Use ::ze_relaxed_allocation_limits_ext_desc_t instead.
 typedef struct _ze_relaxed_allocation_limits_exp_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
@@ -9653,6 +10985,4321 @@ typedef struct _ze_relaxed_allocation_limits_exp_desc_t
                                                                             ///< must be 0 (default) or a valid combination of ::ze_relaxed_allocation_limits_exp_flag_t;
 
 } ze_relaxed_allocation_limits_exp_desc_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Cache Reservation
+#if !defined(__GNUC__)
+#pragma region cacheReservation
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_CACHE_RESERVATION_EXT_NAME
+/// @brief Cache_Reservation Extension Name
+#define ZE_CACHE_RESERVATION_EXT_NAME  "ZE_extension_cache_reservation"
+#endif // ZE_CACHE_RESERVATION_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Cache_Reservation Extension Version(s)
+typedef enum _ze_cache_reservation_ext_version_t
+{
+    ZE_CACHE_RESERVATION_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),         ///< version 1.0
+    ZE_CACHE_RESERVATION_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),     ///< latest known version
+    ZE_CACHE_RESERVATION_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_CACHE_RESERVATION_EXT_VERSION_* ENUMs
+
+} ze_cache_reservation_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Cache Reservation Region
+typedef enum _ze_cache_ext_region_t
+{
+    ZE_CACHE_EXT_REGION_ZE_CACHE_REGION_DEFAULT = 0,                        ///< [DEPRECATED since 1.7] utilize driver default scheme. Use
+                                                                            ///< ::ZE_CACHE_EXT_REGION_DEFAULT instead.
+    ZE_CACHE_EXT_REGION_ZE_CACHE_RESERVE_REGION = 1,                        ///< [DEPRECATED since 1.7] utilize reserved region. Use
+                                                                            ///< ::ZE_CACHE_EXT_REGION_RESERVED instead.
+    ZE_CACHE_EXT_REGION_ZE_CACHE_NON_RESERVED_REGION = 2,                   ///< [DEPRECATED since 1.7] utilize non-reserverd region. Use
+                                                                            ///< ::ZE_CACHE_EXT_REGION_NON_RESERVED instead.
+    ZE_CACHE_EXT_REGION_DEFAULT = 0,                                        ///< utilize driver default scheme
+    ZE_CACHE_EXT_REGION_RESERVED = 1,                                       ///< utilize reserved region
+    ZE_CACHE_EXT_REGION_NON_RESERVED = 2,                                   ///< utilize non-reserverd region
+    ZE_CACHE_EXT_REGION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_CACHE_EXT_REGION_* ENUMs
+
+} ze_cache_ext_region_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief CacheReservation structure
+/// 
+/// @details
+///     - This structure must be passed to ::zeDeviceGetCacheProperties via the
+///       `pNext` member of ::ze_device_cache_properties_t
+///     - Used for determining the max cache reservation allowed on device. Size
+///       of zero means no reservation available.
+typedef struct _ze_cache_reservation_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    size_t maxCacheReservationSize;                                         ///< [out] max cache reservation size
+
+} ze_cache_reservation_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Reserve Cache on Device
+/// 
+/// @details
+///     - The application may call this function but may not be successful as
+///       some other application may have reserve prior
+/// 
+/// @remarks
+///   _Analogues_
+///     - None
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeDeviceReserveCacheExt(
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device object
+    size_t cacheLevel,                                                      ///< [in] cache level where application want to reserve. If zero, then the
+                                                                            ///< driver shall default to last level of cache and attempt to reserve in
+                                                                            ///< that cache.
+    size_t cacheReservationSize                                             ///< [in] value for reserving size, in bytes. If zero, then the driver
+                                                                            ///< shall remove prior reservation
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Assign VA section to use reserved section
+/// 
+/// @details
+///     - The application may call this function to assign VA to particular
+///       reservartion region
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == ptr`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `::ZE_CACHE_EXT_REGION_NON_RESERVED < cacheRegion`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeDeviceSetCacheAdviceExt(
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device object
+    void* ptr,                                                              ///< [in] memory pointer to query
+    size_t regionSize,                                                      ///< [in] region size, in pages
+    ze_cache_ext_region_t cacheRegion                                       ///< [in] reservation region
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for supporting event query timestamps.
+#if !defined(__GNUC__)
+#pragma region eventquerytimestamps
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_EVENT_QUERY_TIMESTAMPS_EXP_NAME
+/// @brief Event Query Timestamps Extension Name
+#define ZE_EVENT_QUERY_TIMESTAMPS_EXP_NAME  "ZE_experimental_event_query_timestamps"
+#endif // ZE_EVENT_QUERY_TIMESTAMPS_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Event Query Timestamps Extension Version(s)
+typedef enum _ze_event_query_timestamps_exp_version_t
+{
+    ZE_EVENT_QUERY_TIMESTAMPS_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),    ///< version 1.0
+    ZE_EVENT_QUERY_TIMESTAMPS_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),///< latest known version
+    ZE_EVENT_QUERY_TIMESTAMPS_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_QUERY_TIMESTAMPS_EXP_VERSION_* ENUMs
+
+} ze_event_query_timestamps_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Query event timestamps for a device or sub-device.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+///     - The implementation must support ::ZE_EVENT_QUERY_TIMESTAMPS_EXP_NAME
+///       extension.
+///     - The implementation must return all timestamps for the specified event
+///       and device pair.
+///     - The implementation must return all timestamps for all sub-devices when
+///       device handle is parent device.
+///     - The implementation may return all timestamps for sub-devices when
+///       device handle is sub-device or may return 0 for count.
+/// 
+/// @remarks
+///   _Analogues_
+///     - None
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hEvent`
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pCount`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeEventQueryTimestampsExp(
+    ze_event_handle_t hEvent,                                               ///< [in] handle of the event
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device to query
+    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of timestamp results.
+                                                                            ///< if count is zero, then the driver shall update the value with the
+                                                                            ///< total number of timestamps available.
+                                                                            ///< if count is greater than the number of timestamps available, then the
+                                                                            ///< driver shall update the value with the correct number of timestamps available.
+    ze_kernel_timestamp_result_t* pTimestamps                               ///< [in,out][optional][range(0, *pCount)] array of timestamp results.
+                                                                            ///< if count is less than the number of timestamps available, then driver
+                                                                            ///< shall only retrieve that number of timestamps.
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for supporting image memory properties.
+#if !defined(__GNUC__)
+#pragma region imagememoryproperties
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_IMAGE_MEMORY_PROPERTIES_EXP_NAME
+/// @brief Image Memory Properties Extension Name
+#define ZE_IMAGE_MEMORY_PROPERTIES_EXP_NAME  "ZE_experimental_image_memory_properties"
+#endif // ZE_IMAGE_MEMORY_PROPERTIES_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Image Memory Properties Extension Version(s)
+typedef enum _ze_image_memory_properties_exp_version_t
+{
+    ZE_IMAGE_MEMORY_PROPERTIES_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),   ///< version 1.0
+    ZE_IMAGE_MEMORY_PROPERTIES_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),   ///< latest known version
+    ZE_IMAGE_MEMORY_PROPERTIES_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_MEMORY_PROPERTIES_EXP_VERSION_* ENUMs
+
+} ze_image_memory_properties_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Image memory properties
+typedef struct _ze_image_memory_properties_exp_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint64_t size;                                                          ///< [out] size of image allocation in bytes.
+    uint64_t rowPitch;                                                      ///< [out] size of image row in bytes.
+    uint64_t slicePitch;                                                    ///< [out] size of image slice in bytes.
+
+} ze_image_memory_properties_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Query image memory properties.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+///     - The implementation must support ::ZE_IMAGE_MEMORY_PROPERTIES_EXP_NAME
+///       extension.
+/// 
+/// @remarks
+///   _Analogues_
+///     - None
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hImage`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pMemoryProperties`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeImageGetMemoryPropertiesExp(
+    ze_image_handle_t hImage,                                               ///< [in] handle of image object
+    ze_image_memory_properties_exp_t* pMemoryProperties                     ///< [in,out] query result for image memory properties.
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for supporting image views.
+#if !defined(__GNUC__)
+#pragma region imageview
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_IMAGE_VIEW_EXT_NAME
+/// @brief Image View Extension Name
+#define ZE_IMAGE_VIEW_EXT_NAME  "ZE_extension_image_view"
+#endif // ZE_IMAGE_VIEW_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Image View Extension Version(s)
+typedef enum _ze_image_view_ext_version_t
+{
+    ZE_IMAGE_VIEW_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                ///< version 1.0
+    ZE_IMAGE_VIEW_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),            ///< latest known version
+    ZE_IMAGE_VIEW_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_VIEW_EXT_VERSION_* ENUMs
+
+} ze_image_view_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Create image view on the context.
+/// 
+/// @details
+///     - The application must only use the image view for the device, or its
+///       sub-devices, which was provided during creation.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+///     - The implementation must support ::ZE_IMAGE_VIEW_EXT_NAME extension.
+///     - Image views are treated as images from the API.
+///     - Image views provide a mechanism to redescribe how an image is
+///       interpreted (e.g. different format).
+///     - Image views become disabled when their corresponding image resource is
+///       destroyed.
+///     - Use ::zeImageDestroy to destroy image view objects.
+/// 
+/// @remarks
+///   _Analogues_
+///     - None
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hContext`
+///         + `nullptr == hDevice`
+///         + `nullptr == hImage`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == desc`
+///         + `nullptr == phImageView`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `0x3 < desc->flags`
+///         + `::ZE_IMAGE_TYPE_BUFFER < desc->type`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_IMAGE_FORMAT
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeImageViewCreateExt(
+    ze_context_handle_t hContext,                                           ///< [in] handle of the context object
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
+    const ze_image_desc_t* desc,                                            ///< [in] pointer to image descriptor
+    ze_image_handle_t hImage,                                               ///< [in] handle of image object to create view from
+    ze_image_handle_t* phImageView                                          ///< [out] pointer to handle of image object created for view
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_IMAGE_VIEW_EXP_NAME
+/// @brief [DEPRECATED since 1.5] Image View Extension Name
+/// 
+/// @deprecated Since 1.5. Use ::ZE_IMAGE_VIEW_EXT_NAME instead.
+#define ZE_IMAGE_VIEW_EXP_NAME  "ZE_experimental_image_view"
+#endif // ZE_IMAGE_VIEW_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.5] Image View Extension Version(s)
+/// 
+/// @deprecated Since 1.5. Use ::ZE_IMAGE_VIEW_EXT_NAME instead.
+typedef enum _ze_image_view_exp_version_t
+{
+    ZE_IMAGE_VIEW_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                ///< version 1.0
+    ZE_IMAGE_VIEW_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),            ///< latest known version
+    ZE_IMAGE_VIEW_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_VIEW_EXP_VERSION_* ENUMs
+
+} ze_image_view_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.5] Create image view on the context.
+/// 
+/// @details
+///     - The application must only use the image view for the device, or its
+///       sub-devices, which was provided during creation.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+///     - The implementation must support ::ZE_IMAGE_VIEW_EXP_NAME extension.
+///     - Image views are treated as images from the API.
+///     - Image views provide a mechanism to redescribe how an image is
+///       interpreted (e.g. different format).
+///     - Image views become disabled when their corresponding image resource is
+///       destroyed.
+///     - Use ::zeImageDestroy to destroy image view objects.
+/// 
+/// @deprecated Since 1.5. Use ::zeImageViewCreateExt instead.
+/// 
+/// @remarks
+///   _Analogues_
+///     - None
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hContext`
+///         + `nullptr == hDevice`
+///         + `nullptr == hImage`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == desc`
+///         + `nullptr == phImageView`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `0x3 < desc->flags`
+///         + `::ZE_IMAGE_TYPE_BUFFER < desc->type`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_IMAGE_FORMAT
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeImageViewCreateExp(
+    ze_context_handle_t hContext,                                           ///< [in] handle of the context object
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
+    const ze_image_desc_t* desc,                                            ///< [in] pointer to image descriptor
+    ze_image_handle_t hImage,                                               ///< [in] handle of image object to create view from
+    ze_image_handle_t* phImageView                                          ///< [out] pointer to handle of image object created for view
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for supporting image views for planar images.
+#if !defined(__GNUC__)
+#pragma region imageviewplanar
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_IMAGE_VIEW_PLANAR_EXT_NAME
+/// @brief Image View Planar Extension Name
+#define ZE_IMAGE_VIEW_PLANAR_EXT_NAME  "ZE_extension_image_view_planar"
+#endif // ZE_IMAGE_VIEW_PLANAR_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Image View Planar Extension Version(s)
+typedef enum _ze_image_view_planar_ext_version_t
+{
+    ZE_IMAGE_VIEW_PLANAR_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),         ///< version 1.0
+    ZE_IMAGE_VIEW_PLANAR_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),     ///< latest known version
+    ZE_IMAGE_VIEW_PLANAR_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_VIEW_PLANAR_EXT_VERSION_* ENUMs
+
+} ze_image_view_planar_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Image view planar descriptor
+typedef struct _ze_image_view_planar_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t planeIndex;                                                    ///< [in] the 0-based plane index (e.g. NV12 is 0 = Y plane, 1 UV plane)
+
+} ze_image_view_planar_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_IMAGE_VIEW_PLANAR_EXP_NAME
+/// @brief [DEPRECATED since 1.5] Image View Planar Extension Name
+/// 
+/// @deprecated Since 1.5. Use ::ZE_IMAGE_VIEW_PLANAR_EXT_NAME instead.
+#define ZE_IMAGE_VIEW_PLANAR_EXP_NAME  "ZE_experimental_image_view_planar"
+#endif // ZE_IMAGE_VIEW_PLANAR_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.5] Image View Planar Extension Version(s)
+/// 
+/// @deprecated Since 1.5. Use ::ZE_IMAGE_VIEW_PLANAR_EXT_NAME instead.
+typedef enum _ze_image_view_planar_exp_version_t
+{
+    ZE_IMAGE_VIEW_PLANAR_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),         ///< version 1.0
+    ZE_IMAGE_VIEW_PLANAR_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),     ///< latest known version
+    ZE_IMAGE_VIEW_PLANAR_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_VIEW_PLANAR_EXP_VERSION_* ENUMs
+
+} ze_image_view_planar_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.5] Image view planar descriptor
+/// 
+/// @deprecated Since 1.5. Use ::ze_image_view_planar_ext_desc_t instead.
+typedef struct _ze_image_view_planar_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t planeIndex;                                                    ///< [in] the 0-based plane index (e.g. NV12 is 0 = Y plane, 1 UV plane)
+
+} ze_image_view_planar_exp_desc_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for specifying kernel scheduling hints.
+#if !defined(__GNUC__)
+#pragma region kernelSchedulingHints
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_KERNEL_SCHEDULING_HINTS_EXP_NAME
+/// @brief Kernel Scheduling Hints Extension Name
+#define ZE_KERNEL_SCHEDULING_HINTS_EXP_NAME  "ZE_experimental_scheduling_hints"
+#endif // ZE_KERNEL_SCHEDULING_HINTS_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Kernel Scheduling Hints Extension Version(s)
+typedef enum _ze_scheduling_hints_exp_version_t
+{
+    ZE_SCHEDULING_HINTS_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),          ///< version 1.0
+    ZE_SCHEDULING_HINTS_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),      ///< latest known version
+    ZE_SCHEDULING_HINTS_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_SCHEDULING_HINTS_EXP_VERSION_* ENUMs
+
+} ze_scheduling_hints_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Supported kernel scheduling hint flags
+typedef uint32_t ze_scheduling_hint_exp_flags_t;
+typedef enum _ze_scheduling_hint_exp_flag_t
+{
+    ZE_SCHEDULING_HINT_EXP_FLAG_OLDEST_FIRST = ZE_BIT(0),                   ///< Hint that the kernel prefers oldest-first scheduling
+    ZE_SCHEDULING_HINT_EXP_FLAG_ROUND_ROBIN = ZE_BIT(1),                    ///< Hint that the kernel prefers round-robin scheduling
+    ZE_SCHEDULING_HINT_EXP_FLAG_STALL_BASED_ROUND_ROBIN = ZE_BIT(2),        ///< Hint that the kernel prefers stall-based round-robin scheduling
+    ZE_SCHEDULING_HINT_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_SCHEDULING_HINT_EXP_FLAG_* ENUMs
+
+} ze_scheduling_hint_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device kernel scheduling hint properties queried using
+///        ::zeDeviceGetModuleProperties
+/// 
+/// @details
+///     - This structure may be returned from ::zeDeviceGetModuleProperties, via
+///       the `pNext` member of ::ze_device_module_properties_t.
+typedef struct _ze_scheduling_hint_exp_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_scheduling_hint_exp_flags_t schedulingHintFlags;                     ///< [out] Supported kernel scheduling hints.
+                                                                            ///< May be 0 (none) or a valid combination of ::ze_scheduling_hint_exp_flag_t.
+
+} ze_scheduling_hint_exp_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Kernel scheduling hint descriptor
+/// 
+/// @details
+///     - This structure may be passed to ::zeKernelSchedulingHintExp.
+typedef struct _ze_scheduling_hint_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_scheduling_hint_exp_flags_t flags;                                   ///< [in] flags specifying kernel scheduling hints.
+                                                                            ///< must be 0 (default) or a valid combination of ::ze_scheduling_hint_exp_flag_t.
+
+} ze_scheduling_hint_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Provide kernel scheduling hints that may improve performance
+/// 
+/// @details
+///     - The scheduling hints may improve performance only and are not required
+///       for correctness.
+///     - If a specified scheduling hint is unsupported it will be silently
+///       ignored.
+///     - If two conflicting scheduling hints are specified there is no defined behavior;
+///       the hints may be ignored or one hint may be chosen arbitrarily.
+///     - The application must not call this function from simultaneous threads
+///       with the same kernel handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hKernel`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pHint`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `0x7 < pHint->flags`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeKernelSchedulingHintExp(
+    ze_kernel_handle_t hKernel,                                             ///< [in] handle of the kernel object
+    ze_scheduling_hint_exp_desc_t* pHint                                    ///< [in] pointer to kernel scheduling hint descriptor
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for One-Definition-Rule Linkage Types
+#if !defined(__GNUC__)
+#pragma region linkonceodr
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_LINKONCE_ODR_EXT_NAME
+/// @brief Linkonce ODR Extension Name
+#define ZE_LINKONCE_ODR_EXT_NAME  "ZE_extension_linkonce_odr"
+#endif // ZE_LINKONCE_ODR_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Linkonce ODR Extension Version(s)
+typedef enum _ze_linkonce_odr_ext_version_t
+{
+    ZE_LINKONCE_ODR_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),              ///< version 1.0
+    ZE_LINKONCE_ODR_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),          ///< latest known version
+    ZE_LINKONCE_ODR_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_LINKONCE_ODR_EXT_VERSION_* ENUMs
+
+} ze_linkonce_odr_ext_version_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Subgroups
+#if !defined(__GNUC__)
+#pragma region subgroups
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_SUBGROUPS_EXT_NAME
+/// @brief Subgroups Extension Name
+#define ZE_SUBGROUPS_EXT_NAME  "ZE_extension_subgroups"
+#endif // ZE_SUBGROUPS_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Subgroups Extension Version(s)
+typedef enum _ze_subgroup_ext_version_t
+{
+    ZE_SUBGROUP_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                  ///< version 1.0
+    ZE_SUBGROUP_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),              ///< latest known version
+    ZE_SUBGROUP_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_SUBGROUP_EXT_VERSION_* ENUMs
+
+} ze_subgroup_ext_version_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for EU Count
+#if !defined(__GNUC__)
+#pragma region EUCount
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_EU_COUNT_EXT_NAME
+/// @brief EU Count Extension Name
+#define ZE_EU_COUNT_EXT_NAME  "ZE_extension_eu_count"
+#endif // ZE_EU_COUNT_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief EU Count Extension Version(s)
+typedef enum _ze_eu_count_ext_version_t
+{
+    ZE_EU_COUNT_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                  ///< version 1.0
+    ZE_EU_COUNT_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),              ///< latest known version
+    ZE_EU_COUNT_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EU_COUNT_EXT_VERSION_* ENUMs
+
+} ze_eu_count_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief EU count queried using ::zeDeviceGetProperties
+/// 
+/// @details
+///     - This structure may be returned from ::zeDeviceGetProperties via the
+///       `pNext` member of ::ze_device_properties_t.
+///     - Used for determining the total number of EUs available on device.
+typedef struct _ze_eu_count_ext_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t numTotalEUs;                                                   ///< [out] Total number of EUs available
+
+} ze_eu_count_ext_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for PCI Properties
+#if !defined(__GNUC__)
+#pragma region PCIProperties
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_PCI_PROPERTIES_EXT_NAME
+/// @brief PCI Properties Extension Name
+#define ZE_PCI_PROPERTIES_EXT_NAME  "ZE_extension_pci_properties"
+#endif // ZE_PCI_PROPERTIES_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief PCI Properties Extension Version(s)
+typedef enum _ze_pci_properties_ext_version_t
+{
+    ZE_PCI_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),            ///< version 1.0
+    ZE_PCI_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),        ///< latest known version
+    ZE_PCI_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_PCI_PROPERTIES_EXT_VERSION_* ENUMs
+
+} ze_pci_properties_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device PCI address
+/// 
+/// @details
+///     - This structure may be passed to ::zeDevicePciGetPropertiesExt as an
+///       attribute of ::ze_pci_ext_properties_t.
+///     - A PCI BDF address is the bus:device:function address of the device and
+///       is useful for locating the device in the PCI switch fabric.
+typedef struct _ze_pci_address_ext_t
+{
+    uint32_t domain;                                                        ///< [out] PCI domain number
+    uint32_t bus;                                                           ///< [out] PCI BDF bus number
+    uint32_t device;                                                        ///< [out] PCI BDF device number
+    uint32_t function;                                                      ///< [out] PCI BDF function number
+
+} ze_pci_address_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device PCI speed
+typedef struct _ze_pci_speed_ext_t
+{
+    int32_t genVersion;                                                     ///< [out] The link generation. A value of -1 means that this property is
+                                                                            ///< unknown.
+    int32_t width;                                                          ///< [out] The number of lanes. A value of -1 means that this property is
+                                                                            ///< unknown.
+    int64_t maxBandwidth;                                                   ///< [out] The theoretical maximum bandwidth in bytes/sec (sum of all
+                                                                            ///< lanes). A value of -1 means that this property is unknown.
+
+} ze_pci_speed_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Static PCI properties
+typedef struct _ze_pci_ext_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_pci_address_ext_t address;                                           ///< [out] The BDF address
+    ze_pci_speed_ext_t maxSpeed;                                            ///< [out] Fastest port configuration supported by the device (sum of all
+                                                                            ///< lanes)
+
+} ze_pci_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Get PCI properties - address, max speed
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @remarks
+///   _Analogues_
+///     - None
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pPciProperties`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeDevicePciGetPropertiesExt(
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device object.
+    ze_pci_ext_properties_t* pPciProperties                                 ///< [in,out] returns the PCI properties of the device.
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for sRGB
+#if !defined(__GNUC__)
+#pragma region SRGB
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_SRGB_EXT_NAME
+/// @brief sRGB Extension Name
+#define ZE_SRGB_EXT_NAME  "ZE_extension_srgb"
+#endif // ZE_SRGB_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief sRGB Extension Version(s)
+typedef enum _ze_srgb_ext_version_t
+{
+    ZE_SRGB_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                      ///< version 1.0
+    ZE_SRGB_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),                  ///< latest known version
+    ZE_SRGB_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_SRGB_EXT_VERSION_* ENUMs
+
+} ze_srgb_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief sRGB image descriptor
+/// 
+/// @details
+///     - This structure may be passed to ::zeImageCreate via the `pNext` member
+///       of ::ze_image_desc_t
+///     - Used for specifying that the image is in sRGB format.
+typedef struct _ze_srgb_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_bool_t sRGB;                                                         ///< [in] Is sRGB.
+
+} ze_srgb_ext_desc_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Image Copy To/From Memory
+#if !defined(__GNUC__)
+#pragma region imageCopy
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_IMAGE_COPY_EXT_NAME
+/// @brief Image Copy Extension Name
+#define ZE_IMAGE_COPY_EXT_NAME  "ZE_extension_image_copy"
+#endif // ZE_IMAGE_COPY_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Image Copy Extension Version(s)
+typedef enum _ze_image_copy_ext_version_t
+{
+    ZE_IMAGE_COPY_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                ///< version 1.0
+    ZE_IMAGE_COPY_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),            ///< latest known version
+    ZE_IMAGE_COPY_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_COPY_EXT_VERSION_* ENUMs
+
+} ze_image_copy_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Copies from an image to device or shared memory.
+/// 
+/// @details
+///     - The application must ensure the memory pointed to by dstptr is
+///       accessible by the device on which the command list was created.
+///     - The implementation must not access the memory pointed to by dstptr as
+///       it is free to be modified by either the Host or device up until
+///       execution.
+///     - The application must ensure the image and events are accessible by the
+///       device on which the command list was created.
+///     - The application must ensure the image format descriptor for the source
+///       image is a single-planar format.
+///     - The application must ensure that the rowPitch is set to 0 if image is
+///       a 1D image. Otherwise the rowPitch must be greater than or equal to
+///       the element size in bytes x width.
+///     - If rowPitch is set to 0, the appropriate row pitch is calculated based
+///       on the size of each element in bytes multiplied by width
+///     - The application must ensure that the slicePitch is set to 0 if image
+///       is a 1D or 2D image. Otherwise this value must be greater than or
+///       equal to rowPitch x height.
+///     - If slicePitch is set to 0, the appropriate slice pitch is calculated
+///       based on the rowPitch x height.
+///     - The application must ensure the command list, image and events were
+///       created, and the memory was allocated, on the same context.
+///     - The application must **not** call this function from simultaneous
+///       threads with the same command list handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @remarks
+///   _Analogues_
+///     - clEnqueueReadImage
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///         + `nullptr == hSrcImage`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == dstptr`
+///     - ::ZE_RESULT_ERROR_INVALID_SYNCHRONIZATION_OBJECT
+///     - ::ZE_RESULT_ERROR_INVALID_SIZE
+///         + `(nullptr == phWaitEvents) && (0 < numWaitEvents)`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListAppendImageCopyToMemoryExt(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of command list
+    void* dstptr,                                                           ///< [in] pointer to destination memory to copy to
+    ze_image_handle_t hSrcImage,                                            ///< [in] handle of source image to copy from
+    const ze_image_region_t* pSrcRegion,                                    ///< [in][optional] source region descriptor
+    uint32_t destRowPitch,                                                  ///< [in] size in bytes of the 1D slice of the 2D region of a 2D or 3D
+                                                                            ///< image or each image of a 1D or 2D image array being written
+    uint32_t destSlicePitch,                                                ///< [in] size in bytes of the 2D slice of the 3D region of a 3D image or
+                                                                            ///< each image of a 1D or 2D image array being written
+    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
+    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before launching; must be 0
+                                                                            ///< if `nullptr == phWaitEvents`
+    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
+                                                                            ///< on before launching
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Copies to an image from device or shared memory.
+/// 
+/// @details
+///     - The application must ensure the memory pointed to by srcptr is
+///       accessible by the device on which the command list was created.
+///     - The implementation must not access the memory pointed to by srcptr as
+///       it is free to be modified by either the Host or device up until
+///       execution.
+///     - The application must ensure the image and events are accessible by the
+///       device on which the command list was created.
+///     - The application must ensure the image format descriptor for the
+///       destination image is a single-planar format.
+///     - The application must ensure that the rowPitch is set to 0 if image is
+///       a 1D image. Otherwise the rowPitch must be greater than or equal to
+///       the element size in bytes x width.
+///     - If rowPitch is set to 0, the appropriate row pitch is calculated based
+///       on the size of each element in bytes multiplied by width
+///     - The application must ensure that the slicePitch is set to 0 if image
+///       is a 1D or 2D image. Otherwise this value must be greater than or
+///       equal to rowPitch x height.
+///     - If slicePitch is set to 0, the appropriate slice pitch is calculated
+///       based on the rowPitch x height.
+///     - The application must ensure the command list, image and events were
+///       created, and the memory was allocated, on the same context.
+///     - The application must **not** call this function from simultaneous
+///       threads with the same command list handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @remarks
+///   _Analogues_
+///     - clEnqueueWriteImage
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///         + `nullptr == hDstImage`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == srcptr`
+///     - ::ZE_RESULT_ERROR_INVALID_SYNCHRONIZATION_OBJECT
+///     - ::ZE_RESULT_ERROR_INVALID_SIZE
+///         + `(nullptr == phWaitEvents) && (0 < numWaitEvents)`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListAppendImageCopyFromMemoryExt(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of command list
+    ze_image_handle_t hDstImage,                                            ///< [in] handle of destination image to copy to
+    const void* srcptr,                                                     ///< [in] pointer to source memory to copy from
+    const ze_image_region_t* pDstRegion,                                    ///< [in][optional] destination region descriptor
+    uint32_t srcRowPitch,                                                   ///< [in] size in bytes of the 1D slice of the 2D region of a 2D or 3D
+                                                                            ///< image or each image of a 1D or 2D image array being read
+    uint32_t srcSlicePitch,                                                 ///< [in] size in bytes of the 2D slice of the 3D region of a 3D image or
+                                                                            ///< each image of a 1D or 2D image array being read
+    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
+    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before launching; must be 0
+                                                                            ///< if `nullptr == phWaitEvents`
+    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
+                                                                            ///< on before launching
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for Querying Image Allocation Properties.
+#if !defined(__GNUC__)
+#pragma region imageQueryAllocProperties
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_NAME
+/// @brief Image Query Allocation Properties Extension Name
+#define ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_NAME  "ZE_extension_image_query_alloc_properties"
+#endif // ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Image Query Allocation Properties Extension Version(s)
+typedef enum _ze_image_query_alloc_properties_ext_version_t
+{
+    ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),  ///< version 1.0
+    ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_VERSION_* ENUMs
+
+} ze_image_query_alloc_properties_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Image allocation properties queried using
+///        ::zeImageGetAllocPropertiesExt
+typedef struct _ze_image_allocation_ext_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint64_t id;                                                            ///< [out] identifier for this allocation
+
+} ze_image_allocation_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieves attributes of an image allocation
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hContext`
+///         + `nullptr == hImage`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pImageAllocProperties`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeImageGetAllocPropertiesExt(
+    ze_context_handle_t hContext,                                           ///< [in] handle of the context object
+    ze_image_handle_t hImage,                                               ///< [in] handle of image object to query
+    ze_image_allocation_ext_properties_t* pImageAllocProperties             ///< [in,out] query result for image allocation properties
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Linkage Inspection
+#if !defined(__GNUC__)
+#pragma region linkageInspection
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_LINKAGE_INSPECTION_EXT_NAME
+/// @brief Linkage Inspection Extension Name
+#define ZE_LINKAGE_INSPECTION_EXT_NAME  "ZE_extension_linkage_inspection"
+#endif // ZE_LINKAGE_INSPECTION_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Linkage Inspection Extension Version(s)
+typedef enum _ze_linkage_inspection_ext_version_t
+{
+    ZE_LINKAGE_INSPECTION_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),        ///< version 1.0
+    ZE_LINKAGE_INSPECTION_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),    ///< latest known version
+    ZE_LINKAGE_INSPECTION_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_LINKAGE_INSPECTION_EXT_VERSION_* ENUMs
+
+} ze_linkage_inspection_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Supported module linkage inspection flags
+typedef uint32_t ze_linkage_inspection_ext_flags_t;
+typedef enum _ze_linkage_inspection_ext_flag_t
+{
+    ZE_LINKAGE_INSPECTION_EXT_FLAG_IMPORTS = ZE_BIT(0),                     ///< List all imports of modules
+    ZE_LINKAGE_INSPECTION_EXT_FLAG_UNRESOLVABLE_IMPORTS = ZE_BIT(1),        ///< List all imports of modules that do not have a corresponding export
+    ZE_LINKAGE_INSPECTION_EXT_FLAG_EXPORTS = ZE_BIT(2),                     ///< List all exports of modules
+    ZE_LINKAGE_INSPECTION_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_LINKAGE_INSPECTION_EXT_FLAG_* ENUMs
+
+} ze_linkage_inspection_ext_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Module linkage inspection descriptor
+/// 
+/// @details
+///     - This structure may be passed to ::zeModuleInspectLinkageExt.
+typedef struct _ze_linkage_inspection_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_linkage_inspection_ext_flags_t flags;                                ///< [in] flags specifying module linkage inspection.
+                                                                            ///< must be 0 (default) or a valid combination of ::ze_linkage_inspection_ext_flag_t.
+
+} ze_linkage_inspection_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief List Imports & Exports
+/// 
+/// @details
+///     - List all the import & unresolveable import dependencies & exports of a
+///       set of modules
+/// 
+/// @remarks
+///   _Analogues_
+///     - None
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pInspectDesc`
+///         + `nullptr == phModules`
+///         + `nullptr == phLog`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `0x7 < pInspectDesc->flags`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeModuleInspectLinkageExt(
+    ze_linkage_inspection_ext_desc_t* pInspectDesc,                         ///< [in] pointer to linkage inspection descriptor structure.
+    uint32_t numModules,                                                    ///< [in] number of modules to be inspected pointed to by phModules.
+    ze_module_handle_t* phModules,                                          ///< [in][range(0, numModules)] pointer to an array of modules to be
+                                                                            ///< inspected for import dependencies.
+    ze_module_build_log_handle_t* phLog                                     ///< [out] pointer to handle of linkage inspection log. Log object will
+                                                                            ///< contain separate lists of imports, un-resolvable imports, and exports.
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for supporting memory compression hints.
+#if !defined(__GNUC__)
+#pragma region memoryCompressionHints
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_MEMORY_COMPRESSION_HINTS_EXT_NAME
+/// @brief Memory Compression Hints Extension Name
+#define ZE_MEMORY_COMPRESSION_HINTS_EXT_NAME  "ZE_extension_memory_compression_hints"
+#endif // ZE_MEMORY_COMPRESSION_HINTS_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory Compression Hints Extension Version(s)
+typedef enum _ze_memory_compression_hints_ext_version_t
+{
+    ZE_MEMORY_COMPRESSION_HINTS_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),  ///< version 1.0
+    ZE_MEMORY_COMPRESSION_HINTS_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZE_MEMORY_COMPRESSION_HINTS_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MEMORY_COMPRESSION_HINTS_EXT_VERSION_* ENUMs
+
+} ze_memory_compression_hints_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Supported memory compression hints flags
+typedef uint32_t ze_memory_compression_hints_ext_flags_t;
+typedef enum _ze_memory_compression_hints_ext_flag_t
+{
+    ZE_MEMORY_COMPRESSION_HINTS_EXT_FLAG_COMPRESSED = ZE_BIT(0),            ///< Hint Driver implementation to make allocation compressible
+    ZE_MEMORY_COMPRESSION_HINTS_EXT_FLAG_UNCOMPRESSED = ZE_BIT(1),          ///< Hint Driver implementation to make allocation not compressible
+    ZE_MEMORY_COMPRESSION_HINTS_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MEMORY_COMPRESSION_HINTS_EXT_FLAG_* ENUMs
+
+} ze_memory_compression_hints_ext_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Compression hints memory allocation descriptor
+/// 
+/// @details
+///     - This structure may be passed to ::zeMemAllocShared or
+///       ::zeMemAllocDevice, via the `pNext` member of
+///       ::ze_device_mem_alloc_desc_t.
+///     - This structure may be passed to ::zeMemAllocHost, via the `pNext`
+///       member of ::ze_host_mem_alloc_desc_t.
+///     - This structure may be passed to ::zeImageCreate, via the `pNext`
+///       member of ::ze_image_desc_t.
+typedef struct _ze_memory_compression_hints_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_memory_compression_hints_ext_flags_t flags;                          ///< [in] flags specifying if allocation should be compressible or not.
+                                                                            ///< Must be set to one of the ::ze_memory_compression_hints_ext_flag_t;
+
+} ze_memory_compression_hints_ext_desc_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Memory Free Policies
+#if !defined(__GNUC__)
+#pragma region memoryFreePolicies
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_MEMORY_FREE_POLICIES_EXT_NAME
+/// @brief Memory Free Policies Extension Name
+#define ZE_MEMORY_FREE_POLICIES_EXT_NAME  "ZE_extension_memory_free_policies"
+#endif // ZE_MEMORY_FREE_POLICIES_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory Free Policies Extension Version(s)
+typedef enum _ze_memory_free_policies_ext_version_t
+{
+    ZE_MEMORY_FREE_POLICIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),      ///< version 1.0
+    ZE_MEMORY_FREE_POLICIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZE_MEMORY_FREE_POLICIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MEMORY_FREE_POLICIES_EXT_VERSION_* ENUMs
+
+} ze_memory_free_policies_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Supported memory free policy capability flags
+typedef uint32_t ze_driver_memory_free_policy_ext_flags_t;
+typedef enum _ze_driver_memory_free_policy_ext_flag_t
+{
+    ZE_DRIVER_MEMORY_FREE_POLICY_EXT_FLAG_BLOCKING_FREE = ZE_BIT(0),        ///< Blocks until all commands using the memory are complete before
+                                                                            ///< scheduling memory to be freed. Does not guarantee memory is freed upon
+                                                                            ///< return, only that it is safe and is scheduled to be freed. Actual
+                                                                            ///< freeing of memory is specific to user mode driver and kernel mode
+                                                                            ///< driver implementation and may be done asynchronously.
+    ZE_DRIVER_MEMORY_FREE_POLICY_EXT_FLAG_DEFER_FREE = ZE_BIT(1),           ///< Immediately schedules the memory to be freed and returns without
+                                                                            ///< blocking. Memory may be freed after all commands using the memory are
+                                                                            ///< complete. Actual freeing of memory is specific to user mode driver and
+                                                                            ///< kernel mode driver implementation and may be done asynchronously.
+    ZE_DRIVER_MEMORY_FREE_POLICY_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DRIVER_MEMORY_FREE_POLICY_EXT_FLAG_* ENUMs
+
+} ze_driver_memory_free_policy_ext_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Driver memory free properties queried using ::zeDriverGetProperties
+/// 
+/// @details
+///     - All drivers must support an immediate free policy, which is the
+///       default free policy.
+///     - This structure may be returned from ::zeDriverGetProperties, via the
+///       `pNext` member of ::ze_driver_properties_t.
+typedef struct _ze_driver_memory_free_ext_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_driver_memory_free_policy_ext_flags_t freePolicies;                  ///< [out] Supported memory free policies.
+                                                                            ///< must be 0 or a combination of ::ze_driver_memory_free_policy_ext_flag_t.
+
+} ze_driver_memory_free_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory free descriptor with free policy
+typedef struct _ze_memory_free_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_driver_memory_free_policy_ext_flags_t freePolicy;                    ///< [in] flags specifying the memory free policy.
+                                                                            ///< must be 0 (default) or a supported ::ze_driver_memory_free_policy_ext_flag_t;
+                                                                            ///< default behavior is to free immediately.
+
+} ze_memory_free_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Frees allocated host memory, device memory, or shared memory on the
+///        context using the specified free policy.
+/// 
+/// @details
+///     - Similar to zeMemFree, with added parameter to choose the free policy.
+///     - Does not guarantee memory is freed upon return. See free policy
+///       descriptions for details.
+///     - The application must **not** call this function from simultaneous
+///       threads with the same pointer.
+///     - The implementation of this function must be thread-safe.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hContext`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pMemFreeDesc`
+///         + `nullptr == ptr`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `0x3 < pMemFreeDesc->freePolicy`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeMemFreeExt(
+    ze_context_handle_t hContext,                                           ///< [in] handle of the context object
+    const ze_memory_free_ext_desc_t* pMemFreeDesc,                          ///< [in] pointer to memory free descriptor
+    void* ptr                                                               ///< [in][release] pointer to memory to free
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Bandwidth
+#if !defined(__GNUC__)
+#pragma region bandwidth
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_BANDWIDTH_PROPERTIES_EXP_NAME
+/// @brief Bandwidth Extension Name
+#define ZE_BANDWIDTH_PROPERTIES_EXP_NAME  "ZE_experimental_bandwidth_properties"
+#endif // ZE_BANDWIDTH_PROPERTIES_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Bandwidth Extension Version(s)
+typedef enum _ze_bandwidth_properties_exp_version_t
+{
+    ZE_BANDWIDTH_PROPERTIES_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),      ///< version 1.0
+    ZE_BANDWIDTH_PROPERTIES_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZE_BANDWIDTH_PROPERTIES_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_BANDWIDTH_PROPERTIES_EXP_VERSION_* ENUMs
+
+} ze_bandwidth_properties_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief P2P Bandwidth Properties
+/// 
+/// @details
+///     - This structure may be passed to ::zeDeviceGetP2PProperties by having
+///       the pNext member of ::ze_device_p2p_properties_t point at this struct.
+typedef struct _ze_device_p2p_bandwidth_exp_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t logicalBandwidth;                                              ///< [out] total logical design bandwidth for all links connecting the two
+                                                                            ///< devices
+    uint32_t physicalBandwidth;                                             ///< [out] total physical design bandwidth for all links connecting the two
+                                                                            ///< devices
+    ze_bandwidth_unit_t bandwidthUnit;                                      ///< [out] bandwidth unit
+    uint32_t logicalLatency;                                                ///< [out] average logical design latency for all links connecting the two
+                                                                            ///< devices
+    uint32_t physicalLatency;                                               ///< [out] average physical design latency for all links connecting the two
+                                                                            ///< devices
+    ze_latency_unit_t latencyUnit;                                          ///< [out] latency unit
+
+} ze_device_p2p_bandwidth_exp_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.14] Copy Bandwidth Properties
+/// 
+/// @details
+///     - This structure may be passed to
+///       ::zeDeviceGetCommandQueueGroupProperties by having the pNext member of
+///       ::ze_command_queue_group_properties_t point at this struct.
+/// 
+/// @deprecated Since 1.14. No replacement.
+typedef struct _ze_copy_bandwidth_exp_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t copyBandwidth;                                                 ///< [out] design bandwidth supported by this engine type for copy
+                                                                            ///< operations
+    ze_bandwidth_unit_t copyBandwidthUnit;                                  ///< [out] copy bandwidth unit
+
+} ze_copy_bandwidth_exp_properties_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Device Local Identifier (LUID)
+#if !defined(__GNUC__)
+#pragma region deviceLUID
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_DEVICE_LUID_EXT_NAME
+/// @brief Device Local Identifier (LUID) Extension Name
+#define ZE_DEVICE_LUID_EXT_NAME  "ZE_extension_device_luid"
+#endif // ZE_DEVICE_LUID_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device Local Identifier (LUID) Extension Version(s)
+typedef enum _ze_device_luid_ext_version_t
+{
+    ZE_DEVICE_LUID_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),               ///< version 1.0
+    ZE_DEVICE_LUID_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),           ///< latest known version
+    ZE_DEVICE_LUID_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_LUID_EXT_VERSION_* ENUMs
+
+} ze_device_luid_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_MAX_DEVICE_LUID_SIZE_EXT
+/// @brief Maximum device local identifier (LUID) size in bytes
+#define ZE_MAX_DEVICE_LUID_SIZE_EXT  8
+#endif // ZE_MAX_DEVICE_LUID_SIZE_EXT
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device local identifier (LUID)
+typedef struct _ze_device_luid_ext_t
+{
+    uint8_t id[ZE_MAX_DEVICE_LUID_SIZE_EXT];                                ///< [out] opaque data representing a device LUID
+
+} ze_device_luid_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device LUID properties queried using ::zeDeviceGetProperties
+/// 
+/// @details
+///     - This structure may be returned from ::zeDeviceGetProperties, via the
+///       `pNext` member of ::ze_device_properties_t.
+typedef struct _ze_device_luid_ext_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_device_luid_ext_t luid;                                              ///< [out] locally unique identifier (LUID).
+                                                                            ///< The returned LUID can be cast to a LUID object and must be equal to
+                                                                            ///< the locally
+                                                                            ///< unique identifier of an IDXGIAdapter1 object that corresponds to the device.
+    uint32_t nodeMask;                                                      ///< [out] node mask.
+                                                                            ///< The returned node mask must contain exactly one bit.
+                                                                            ///< If the device is running on an operating system that supports the
+                                                                            ///< Direct3D 12 API
+                                                                            ///< and the device corresponds to an individual device in a linked device
+                                                                            ///< adapter, the
+                                                                            ///< returned node mask identifies the Direct3D 12 node corresponding to
+                                                                            ///< the device.
+                                                                            ///< Otherwise, the returned node mask must be 1.
+
+} ze_device_luid_ext_properties_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Fabric Topology Discovery
+#if !defined(__GNUC__)
+#pragma region fabric
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_FABRIC_EXP_NAME
+/// @brief Fabric Topology Discovery Extension Name
+#define ZE_FABRIC_EXP_NAME  "ZE_experimental_fabric"
+#endif // ZE_FABRIC_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Fabric Topology Discovery Extension Version(s)
+typedef enum _ze_fabric_exp_version_t
+{
+    ZE_FABRIC_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                    ///< version 1.0
+    ZE_FABRIC_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),                ///< latest known version
+    ZE_FABRIC_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_FABRIC_EXP_VERSION_* ENUMs
+
+} ze_fabric_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_MAX_FABRIC_EDGE_MODEL_EXP_SIZE
+/// @brief Maximum fabric edge model string size
+#define ZE_MAX_FABRIC_EDGE_MODEL_EXP_SIZE  256
+#endif // ZE_MAX_FABRIC_EDGE_MODEL_EXP_SIZE
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Fabric Vertex types
+typedef enum _ze_fabric_vertex_exp_type_t
+{
+    ZE_FABRIC_VERTEX_EXP_TYPE_UNKNOWN = 0,                                  ///< Fabric vertex type is unknown
+    ZE_FABRIC_VERTEX_EXP_TYPE_DEVICE = 1,                                   ///< Fabric vertex represents a device
+    ZE_FABRIC_VERTEX_EXP_TYPE_SUBDEVICE = 2,                                ///< Fabric vertex represents a subdevice
+    ZE_FABRIC_VERTEX_EXP_TYPE_SWITCH = 3,                                   ///< Fabric vertex represents a switch
+    ZE_FABRIC_VERTEX_EXP_TYPE_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_FABRIC_VERTEX_EXP_TYPE_* ENUMs
+
+} ze_fabric_vertex_exp_type_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Fabric edge duplexity
+typedef enum _ze_fabric_edge_exp_duplexity_t
+{
+    ZE_FABRIC_EDGE_EXP_DUPLEXITY_UNKNOWN = 0,                               ///< Fabric edge duplexity is unknown
+    ZE_FABRIC_EDGE_EXP_DUPLEXITY_HALF_DUPLEX = 1,                           ///< Fabric edge is half duplex, i.e. stated bandwidth is obtained in only
+                                                                            ///< one direction at time
+    ZE_FABRIC_EDGE_EXP_DUPLEXITY_FULL_DUPLEX = 2,                           ///< Fabric edge is full duplex, i.e. stated bandwidth is supported in both
+                                                                            ///< directions simultaneously
+    ZE_FABRIC_EDGE_EXP_DUPLEXITY_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_FABRIC_EDGE_EXP_DUPLEXITY_* ENUMs
+
+} ze_fabric_edge_exp_duplexity_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief PCI address
+/// 
+/// @details
+///     - A PCI BDF address is the bus:device:function address of the device and
+///       is useful for locating the device in the PCI switch fabric.
+typedef struct _ze_fabric_vertex_pci_exp_address_t
+{
+    uint32_t domain;                                                        ///< [out] PCI domain number
+    uint32_t bus;                                                           ///< [out] PCI BDF bus number
+    uint32_t device;                                                        ///< [out] PCI BDF device number
+    uint32_t function;                                                      ///< [out] PCI BDF function number
+
+} ze_fabric_vertex_pci_exp_address_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Fabric Vertex properties
+typedef struct _ze_fabric_vertex_exp_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_uuid_t uuid;                                                         ///< [out] universal unique identifier. If the vertex is co-located with a
+                                                                            ///< device/subdevice, then this uuid will match that of the corresponding
+                                                                            ///< device/subdevice
+    ze_fabric_vertex_exp_type_t type;                                       ///< [out] does the fabric vertex represent a device, subdevice, or switch?
+    ze_bool_t remote;                                                       ///< [out] does the fabric vertex live on the local node or on a remote
+                                                                            ///< node?
+    ze_fabric_vertex_pci_exp_address_t address;                             ///< [out] B/D/F address of fabric vertex & associated device/subdevice if
+                                                                            ///< available
+
+} ze_fabric_vertex_exp_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Fabric Edge properties
+typedef struct _ze_fabric_edge_exp_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_uuid_t uuid;                                                         ///< [out] universal unique identifier.
+    char model[ZE_MAX_FABRIC_EDGE_MODEL_EXP_SIZE];                          ///< [out] Description of fabric edge technology. Will be set to the string
+                                                                            ///< "unknown" if this cannot be determined for this edge
+    uint32_t bandwidth;                                                     ///< [out] design bandwidth
+    ze_bandwidth_unit_t bandwidthUnit;                                      ///< [out] bandwidth unit
+    uint32_t latency;                                                       ///< [out] design latency
+    ze_latency_unit_t latencyUnit;                                          ///< [out] latency unit
+    ze_fabric_edge_exp_duplexity_t duplexity;                               ///< [out] Duplexity of the fabric edge
+
+} ze_fabric_edge_exp_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieves fabric vertices within a driver
+/// 
+/// @details
+///     - A fabric vertex represents either a device or a switch connected to
+///       other fabric vertices.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDriver`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pCount`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeFabricVertexGetExp(
+    ze_driver_handle_t hDriver,                                             ///< [in] handle of the driver instance
+    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of fabric vertices.
+                                                                            ///< if count is zero, then the driver shall update the value with the
+                                                                            ///< total number of fabric vertices available.
+                                                                            ///< if count is greater than the number of fabric vertices available, then
+                                                                            ///< the driver shall update the value with the correct number of fabric
+                                                                            ///< vertices available.
+    ze_fabric_vertex_handle_t* phVertices                                   ///< [in,out][optional][range(0, *pCount)] array of handle of fabric vertices.
+                                                                            ///< if count is less than the number of fabric vertices available, then
+                                                                            ///< driver shall only retrieve that number of fabric vertices.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieves a fabric sub-vertex from a fabric vertex
+/// 
+/// @details
+///     - Multiple calls to this function will return identical fabric vertex
+///       handles, in the same order.
+///     - The number of handles returned from this function is affected by the
+///       `ZE_AFFINITY_MASK` environment variable.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hVertex`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pCount`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeFabricVertexGetSubVerticesExp(
+    ze_fabric_vertex_handle_t hVertex,                                      ///< [in] handle of the fabric vertex object
+    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of sub-vertices.
+                                                                            ///< if count is zero, then the driver shall update the value with the
+                                                                            ///< total number of sub-vertices available.
+                                                                            ///< if count is greater than the number of sub-vertices available, then
+                                                                            ///< the driver shall update the value with the correct number of
+                                                                            ///< sub-vertices available.
+    ze_fabric_vertex_handle_t* phSubvertices                                ///< [in,out][optional][range(0, *pCount)] array of handle of sub-vertices.
+                                                                            ///< if count is less than the number of sub-vertices available, then
+                                                                            ///< driver shall only retrieve that number of sub-vertices.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieves properties of the fabric vertex.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hVertex`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pVertexProperties`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeFabricVertexGetPropertiesExp(
+    ze_fabric_vertex_handle_t hVertex,                                      ///< [in] handle of the fabric vertex
+    ze_fabric_vertex_exp_properties_t* pVertexProperties                    ///< [in,out] query result for fabric vertex properties
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Returns device handle from fabric vertex handle.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hVertex`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phDevice`
+///     - ::ZE_RESULT_EXP_ERROR_VERTEX_IS_NOT_DEVICE
+///         + Provided fabric vertex handle does not correspond to a device or subdevice.
+///     - ::ZE_RESULT_EXP_ERROR_REMOTE_DEVICE
+///         + Provided fabric vertex handle corresponds to remote device or subdevice.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeFabricVertexGetDeviceExp(
+    ze_fabric_vertex_handle_t hVertex,                                      ///< [in] handle of the fabric vertex
+    ze_device_handle_t* phDevice                                            ///< [out] device handle corresponding to fabric vertex
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Returns fabric vertex handle from device handle.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phVertex`
+///     - ::ZE_RESULT_EXP_ERROR_DEVICE_IS_NOT_VERTEX
+///         + Provided device handle does not correspond to a fabric vertex.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeDeviceGetFabricVertexExp(
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
+    ze_fabric_vertex_handle_t* phVertex                                     ///< [out] fabric vertex handle corresponding to device
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieves all fabric edges between provided pair of fabric vertices
+/// 
+/// @details
+///     - A fabric edge represents one or more physical links between two fabric
+///       vertices.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hVertexA`
+///         + `nullptr == hVertexB`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pCount`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeFabricEdgeGetExp(
+    ze_fabric_vertex_handle_t hVertexA,                                     ///< [in] handle of first fabric vertex instance
+    ze_fabric_vertex_handle_t hVertexB,                                     ///< [in] handle of second fabric vertex instance
+    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of fabric edges.
+                                                                            ///< if count is zero, then the driver shall update the value with the
+                                                                            ///< total number of fabric edges available.
+                                                                            ///< if count is greater than the number of fabric edges available, then
+                                                                            ///< the driver shall update the value with the correct number of fabric
+                                                                            ///< edges available.
+    ze_fabric_edge_handle_t* phEdges                                        ///< [in,out][optional][range(0, *pCount)] array of handle of fabric edges.
+                                                                            ///< if count is less than the number of fabric edges available, then
+                                                                            ///< driver shall only retrieve that number of fabric edges.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieves fabric vertices connected by a fabric edge
+/// 
+/// @details
+///     - A fabric vertex represents either a device or a switch connected to
+///       other fabric vertices via a fabric edge.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hEdge`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phVertexA`
+///         + `nullptr == phVertexB`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeFabricEdgeGetVerticesExp(
+    ze_fabric_edge_handle_t hEdge,                                          ///< [in] handle of the fabric edge instance
+    ze_fabric_vertex_handle_t* phVertexA,                                   ///< [out] fabric vertex connected to one end of the given fabric edge.
+    ze_fabric_vertex_handle_t* phVertexB                                    ///< [out] fabric vertex connected to other end of the given fabric edge.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieves properties of the fabric edge.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hEdge`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pEdgeProperties`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeFabricEdgeGetPropertiesExp(
+    ze_fabric_edge_handle_t hEdge,                                          ///< [in] handle of the fabric edge
+    ze_fabric_edge_exp_properties_t* pEdgeProperties                        ///< [in,out] query result for fabric edge properties
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Device Memory Properties
+#if !defined(__GNUC__)
+#pragma region memoryProperties
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_DEVICE_MEMORY_PROPERTIES_EXT_NAME
+/// @brief Device Memory Properties Extension Name
+#define ZE_DEVICE_MEMORY_PROPERTIES_EXT_NAME  "ZE_extension_device_memory_properties"
+#endif // ZE_DEVICE_MEMORY_PROPERTIES_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device Memory Properties Extension Version(s)
+typedef enum _ze_device_memory_properties_ext_version_t
+{
+    ZE_DEVICE_MEMORY_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),  ///< version 1.0
+    ZE_DEVICE_MEMORY_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZE_DEVICE_MEMORY_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_MEMORY_PROPERTIES_EXT_VERSION_* ENUMs
+
+} ze_device_memory_properties_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory module types
+typedef enum _ze_device_memory_ext_type_t
+{
+    ZE_DEVICE_MEMORY_EXT_TYPE_HBM = 0,                                      ///< HBM memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_HBM2 = 1,                                     ///< HBM2 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_DDR = 2,                                      ///< DDR memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_DDR2 = 3,                                     ///< DDR2 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_DDR3 = 4,                                     ///< DDR3 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_DDR4 = 5,                                     ///< DDR4 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_DDR5 = 6,                                     ///< DDR5 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_LPDDR = 7,                                    ///< LPDDR memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_LPDDR3 = 8,                                   ///< LPDDR3 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_LPDDR4 = 9,                                   ///< LPDDR4 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_LPDDR5 = 10,                                  ///< LPDDR5 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_SRAM = 11,                                    ///< SRAM memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_L1 = 12,                                      ///< L1 cache
+    ZE_DEVICE_MEMORY_EXT_TYPE_L3 = 13,                                      ///< L3 cache
+    ZE_DEVICE_MEMORY_EXT_TYPE_GRF = 14,                                     ///< Execution unit register file
+    ZE_DEVICE_MEMORY_EXT_TYPE_SLM = 15,                                     ///< Execution unit shared local memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR4 = 16,                                   ///< GDDR4 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR5 = 17,                                   ///< GDDR5 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR5X = 18,                                  ///< GDDR5X memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR6 = 19,                                   ///< GDDR6 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR6X = 20,                                  ///< GDDR6X memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR7 = 21,                                   ///< GDDR7 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_HBM2E = 22,                                   ///< HBM2E memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_HBM3 = 23,                                    ///< HBM3 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_HBM3E = 24,                                   ///< HBM3E memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_HBM4 = 25,                                    ///< HBM4 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_LPDDR5X = 26,                                 ///< LPDDR5X memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_LPDDR6 = 27,                                  ///< LPDDR6 memory
+    ZE_DEVICE_MEMORY_EXT_TYPE_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_MEMORY_EXT_TYPE_* ENUMs
+
+} ze_device_memory_ext_type_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Memory properties
+/// 
+/// @details
+///     - This structure may be returned from ::zeDeviceGetMemoryProperties via
+///       the `pNext` member of ::ze_device_memory_properties_t
+typedef struct _ze_device_memory_ext_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_device_memory_ext_type_t type;                                       ///< [out] The memory type
+    uint64_t physicalSize;                                                  ///< [out] Physical memory size in bytes. A value of 0 indicates that this
+                                                                            ///< property is not known. However, a call to ::zesMemoryGetState() will
+                                                                            ///< correctly return the total size of usable memory.
+    uint32_t readBandwidth;                                                 ///< [out] Design bandwidth for reads
+    uint32_t writeBandwidth;                                                ///< [out] Design bandwidth for writes
+    ze_bandwidth_unit_t bandwidthUnit;                                      ///< [out] bandwidth unit
+
+} ze_device_memory_ext_properties_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Bfloat16 Conversions
+#if !defined(__GNUC__)
+#pragma region bfloat16conversions
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_BFLOAT16_CONVERSIONS_EXT_NAME
+/// @brief Bfloat16 Conversions Extension Name
+#define ZE_BFLOAT16_CONVERSIONS_EXT_NAME  "ZE_extension_bfloat16_conversions"
+#endif // ZE_BFLOAT16_CONVERSIONS_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Bfloat16 Conversions Extension Version(s)
+typedef enum _ze_bfloat16_conversions_ext_version_t
+{
+    ZE_BFLOAT16_CONVERSIONS_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),      ///< version 1.0
+    ZE_BFLOAT16_CONVERSIONS_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZE_BFLOAT16_CONVERSIONS_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_BFLOAT16_CONVERSIONS_EXT_VERSION_* ENUMs
+
+} ze_bfloat16_conversions_ext_version_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Device IP Version
+#if !defined(__GNUC__)
+#pragma region deviceipversion
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_DEVICE_IP_VERSION_EXT_NAME
+/// @brief Device IP Version Extension Name
+#define ZE_DEVICE_IP_VERSION_EXT_NAME  "ZE_extension_device_ip_version"
+#endif // ZE_DEVICE_IP_VERSION_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device IP Version Extension Version(s)
+typedef enum _ze_device_ip_version_version_t
+{
+    ZE_DEVICE_IP_VERSION_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),             ///< version 1.0
+    ZE_DEVICE_IP_VERSION_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),         ///< latest known version
+    ZE_DEVICE_IP_VERSION_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_IP_VERSION_VERSION_* ENUMs
+
+} ze_device_ip_version_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device IP version queried using ::zeDeviceGetProperties
+/// 
+/// @details
+///     - This structure may be returned from ::zeDeviceGetProperties via the
+///       `pNext` member of ::ze_device_properties_t
+typedef struct _ze_device_ip_version_ext_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t ipVersion;                                                     ///< [out] Device IP version. The meaning of the device IP version is
+                                                                            ///< implementation-defined, but newer devices should have a higher
+                                                                            ///< version than older devices.
+
+} ze_device_ip_version_ext_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for querying kernel max group size properties.
+#if !defined(__GNUC__)
+#pragma region kernelMaxGroupSizeProperties
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_NAME
+/// @brief Kernel Max Group Size Properties Extension Name
+#define ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_NAME  "ZE_extension_kernel_max_group_size_properties"
+#endif // ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Kernel Max Group Size Properties Extension Version(s)
+typedef enum _ze_kernel_max_group_size_properties_ext_version_t
+{
+    ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),  ///< version 1.0
+    ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_VERSION_* ENUMs
+
+} ze_kernel_max_group_size_properties_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Additional kernel max group size properties
+/// 
+/// @details
+///     - This structure may be passed to ::zeKernelGetProperties, via the
+///       `pNext` member of ::ze_kernel_properties_t, to query additional kernel
+///       max group size properties.
+typedef struct _ze_kernel_max_group_size_properties_ext_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t maxGroupSize;                                                  ///< [out] maximum group size that can be used to execute the kernel. This
+                                                                            ///< value may be less than or equal to the `maxTotalGroupSize` member of
+                                                                            ///< ::ze_device_compute_properties_t.
+
+} ze_kernel_max_group_size_properties_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief compiler-independent type
+typedef ze_kernel_max_group_size_properties_ext_t ze_kernel_max_group_size_ext_properties_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for querying sub-allocations properties.
+#if !defined(__GNUC__)
+#pragma region subAllocationsProperties
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_SUB_ALLOCATIONS_EXP_NAME
+/// @brief Sub-Allocations Properties Extension Name
+#define ZE_SUB_ALLOCATIONS_EXP_NAME  "ZE_experimental_sub_allocations"
+#endif // ZE_SUB_ALLOCATIONS_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Sub-Allocations Properties Extension Version(s)
+typedef enum _ze_sub_allocations_exp_version_t
+{
+    ZE_SUB_ALLOCATIONS_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),           ///< version 1.0
+    ZE_SUB_ALLOCATIONS_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),       ///< latest known version
+    ZE_SUB_ALLOCATIONS_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_SUB_ALLOCATIONS_EXP_VERSION_* ENUMs
+
+} ze_sub_allocations_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Properties returned for a sub-allocation
+typedef struct _ze_sub_allocation_t
+{
+    void* base;                                                             ///< [in,out][optional] base address of the sub-allocation
+    size_t size;                                                            ///< [in,out][optional] size of the allocation
+
+} ze_sub_allocation_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Sub-Allocations Properties
+/// 
+/// @details
+///     - This structure may be passed to ::zeMemGetAllocProperties, via the
+///       `pNext` member of ::ze_memory_allocation_properties_t.
+typedef struct _ze_memory_sub_allocations_exp_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t* pCount;                                                       ///< [in,out] pointer to the number of sub-allocations.
+                                                                            ///< if count is zero, then the driver shall update the value with the
+                                                                            ///< total number of sub-allocations on which the allocation has been divided.
+                                                                            ///< if count is greater than the number of sub-allocations, then the
+                                                                            ///< driver shall update the value with the correct number of sub-allocations.
+    ze_sub_allocation_t* pSubAllocations;                                   ///< [in,out][optional][range(0, *pCount)] array of properties for sub-allocations.
+                                                                            ///< if count is less than the number of sub-allocations available, then
+                                                                            ///< driver shall only retrieve properties for that number of sub-allocations.
+
+} ze_memory_sub_allocations_exp_properties_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for supporting the querying of synchronized event timestamps.
+#if !defined(__GNUC__)
+#pragma region eventQueryKernelTimestamps
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_NAME
+/// @brief Event Query Kernel Timestamps Extension Name
+#define ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_NAME  "ZE_extension_event_query_kernel_timestamps"
+#endif // ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Event Query Kernel Timestamps Extension Version(s)
+typedef enum _ze_event_query_kernel_timestamps_ext_version_t
+{
+    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ), ///< version 1.0
+    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ), ///< latest known version
+    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_VERSION_* ENUMs
+
+} ze_event_query_kernel_timestamps_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Event query kernel timestamps flags
+typedef uint32_t ze_event_query_kernel_timestamps_ext_flags_t;
+typedef enum _ze_event_query_kernel_timestamps_ext_flag_t
+{
+    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_FLAG_KERNEL = ZE_BIT(0),           ///< Kernel timestamp results
+    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_FLAG_SYNCHRONIZED = ZE_BIT(1),     ///< Device event timestamps synchronized to the host time domain
+    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_FLAG_* ENUMs
+
+} ze_event_query_kernel_timestamps_ext_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Event query kernel timestamps properties
+/// 
+/// @details
+///     - This structure may be returned from ::zeDeviceGetProperties, via the
+///       `pNext` member of ::ze_device_properties_t.
+typedef struct _ze_event_query_kernel_timestamps_ext_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_event_query_kernel_timestamps_ext_flags_t flags;                     ///< [out] 0 or some combination of
+                                                                            ///< ::ze_event_query_kernel_timestamps_ext_flag_t flags
+
+} ze_event_query_kernel_timestamps_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Kernel timestamp clock data synchronized to the host time domain
+typedef struct _ze_synchronized_timestamp_data_ext_t
+{
+    uint64_t kernelStart;                                                   ///< [out] start of kernel execution in nanoseconds, on the host time
+                                                                            ///< domain.
+    uint64_t kernelEnd;                                                     ///< [out] end of kernel execution in nanoseconds, on the host time domain.
+
+} ze_synchronized_timestamp_data_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Synchronized kernel timestamp result
+typedef struct _ze_synchronized_timestamp_result_ext_t
+{
+    ze_synchronized_timestamp_data_ext_t global;                            ///< [out] wall-clock data; free running device clock when device was
+                                                                            ///< active,on the host time domain
+    ze_synchronized_timestamp_data_ext_t context;                           ///< [out] context specific active data; only includes clocks while context
+                                                                            ///< was actively executing on the device, on the host time domain
+
+} ze_synchronized_timestamp_result_ext_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Event query kernel timestamps results properties
+typedef struct _ze_event_query_kernel_timestamps_results_ext_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_kernel_timestamp_result_t* pKernelTimestampsBuffer;                  ///< [in,out][optional][range(0, *pCount)] pointer to destination buffer of
+                                                                            ///< kernel timestamp results
+    ze_synchronized_timestamp_result_ext_t* pSynchronizedTimestampsBuffer;  ///< [in,out][optional][range(0, *pCount)] pointer to destination buffer of
+                                                                            ///< synchronized timestamp results
+
+} ze_event_query_kernel_timestamps_results_ext_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Query an event's timestamp value on the host, with domain preference.
+/// 
+/// @details
+///     - For collecting *only* kernel timestamps, the application must ensure
+///       the event was created from an event pool that was created using
+///       ::ZE_EVENT_POOL_FLAG_KERNEL_TIMESTAMP flag.
+///     - For collecting synchronized timestamps, the application must ensure
+///       the event was created from an event pool that was created using
+///       ::ZE_EVENT_POOL_FLAG_KERNEL_MAPPED_TIMESTAMP flag. Kernel timestamps
+///       are also available from this type of event pool, but there is a
+///       performance cost.
+///     - The destination memory will be unmodified if the event has not been
+///       signaled.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+///     - The implementation must support
+///       ::ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_NAME extension.
+///     - The implementation must return all timestamps for the specified event
+///       and device pair.
+///     - The implementation must return all timestamps for all sub-devices when
+///       device handle is parent device.
+///     - The implementation may return all timestamps for sub-devices when
+///       device handle is sub-device or may return 0 for count.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hEvent`
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pCount`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeEventQueryKernelTimestampsExt(
+    ze_event_handle_t hEvent,                                               ///< [in] handle of the event
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device to query
+    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of event packets available.
+                                                                            ///<    - This value is implementation specific.
+                                                                            ///<    - if `*pCount` is zero, then the driver shall update the value with
+                                                                            ///< the total number of event packets available.
+                                                                            ///<    - if `*pCount` is greater than the number of event packets
+                                                                            ///< available, the driver shall update the value with the correct value.
+                                                                            ///<    - Buffer(s) for query results must be sized by the application to
+                                                                            ///< accommodate a minimum of `*pCount` elements.
+    ze_event_query_kernel_timestamps_results_ext_properties_t* pResults     ///< [in,out][optional][range(0, *pCount)] pointer to event query
+                                                                            ///< properties structure(s).
+                                                                            ///<    - This parameter may be null when `*pCount` is zero.
+                                                                            ///<    - if `*pCount` is less than the number of event packets available,
+                                                                            ///< the driver may only update `*pCount` elements, starting at element zero.
+                                                                            ///<    - if `*pCount` is greater than the number of event packets
+                                                                            ///< available, the driver may only update the valid elements.
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for supporting ray tracing acceleration structure builder.
+// [DEPRECATED since 1.13] Use ::ZE_RTAS_EXT_NAME instead.
+#if !defined(__GNUC__)
+#pragma region RTASBuilder
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_RTAS_BUILDER_EXP_NAME
+/// @brief [DEPRECATED since 1.13] Ray Tracing Acceleration Structure Builder
+///        Extension Name
+/// 
+/// @deprecated Since 1.13. Use ::ZE_RTAS_EXT_NAME instead.
+#define ZE_RTAS_BUILDER_EXP_NAME  "ZE_experimental_rtas_builder"
+#endif // ZE_RTAS_BUILDER_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray Tracing Acceleration Structure Builder
+///        Extension Version(s)
+/// 
+/// @deprecated Since 1.13. Use ::ZE_RTAS_EXT_NAME instead.
+typedef enum _ze_rtas_builder_exp_version_t
+{
+    ZE_RTAS_BUILDER_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),              ///< version 1.0
+    ZE_RTAS_BUILDER_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),          ///< latest known version
+    ZE_RTAS_BUILDER_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_EXP_VERSION_* ENUMs
+
+} ze_rtas_builder_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure device
+///        flags
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_device_ext_flags_t instead.
+typedef uint32_t ze_rtas_device_exp_flags_t;
+typedef enum _ze_rtas_device_exp_flag_t
+{
+    ZE_RTAS_DEVICE_EXP_FLAG_RESERVED = ZE_BIT(0),                           ///< reserved for future use
+    ZE_RTAS_DEVICE_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_DEVICE_EXP_FLAG_* ENUMs
+
+} ze_rtas_device_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure format
+/// 
+/// @details
+///     - This is an opaque ray tracing acceleration structure format
+///       identifier.
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_format_ext_t instead.
+typedef enum _ze_rtas_format_exp_t
+{
+    ZE_RTAS_FORMAT_EXP_INVALID = 0,                                         ///< Invalid acceleration structure format
+    ZE_RTAS_FORMAT_EXP_MAX = 0x7ffffffe,                                    ///< Maximum acceleration structure format code
+    ZE_RTAS_FORMAT_EXP_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_FORMAT_EXP_* ENUMs
+
+} ze_rtas_format_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        flags
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_ext_flags_t instead.
+typedef uint32_t ze_rtas_builder_exp_flags_t;
+typedef enum _ze_rtas_builder_exp_flag_t
+{
+    ZE_RTAS_BUILDER_EXP_FLAG_RESERVED = ZE_BIT(0),                          ///< Reserved for future use
+    ZE_RTAS_BUILDER_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_EXP_FLAG_* ENUMs
+
+} ze_rtas_builder_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        parallel operation flags
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_parallel_operation_ext_flags_t instead.
+typedef uint32_t ze_rtas_parallel_operation_exp_flags_t;
+typedef enum _ze_rtas_parallel_operation_exp_flag_t
+{
+    ZE_RTAS_PARALLEL_OPERATION_EXP_FLAG_RESERVED = ZE_BIT(0),               ///< Reserved for future use
+    ZE_RTAS_PARALLEL_OPERATION_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_PARALLEL_OPERATION_EXP_FLAG_* ENUMs
+
+} ze_rtas_parallel_operation_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        geometry flags
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_geometry_ext_flags_t instead.
+typedef uint32_t ze_rtas_builder_geometry_exp_flags_t;
+typedef enum _ze_rtas_builder_geometry_exp_flag_t
+{
+    ZE_RTAS_BUILDER_GEOMETRY_EXP_FLAG_NON_OPAQUE = ZE_BIT(0),               ///< non-opaque geometries invoke an any-hit shader
+    ZE_RTAS_BUILDER_GEOMETRY_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_GEOMETRY_EXP_FLAG_* ENUMs
+
+} ze_rtas_builder_geometry_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Packed ray tracing acceleration structure
+///        builder geometry flags (see ::ze_rtas_builder_geometry_exp_flags_t)
+/// 
+/// @deprecated Since 1.13. Use ::ZE_RTAS_EXT_NAME instead.
+typedef uint8_t ze_rtas_builder_packed_geometry_exp_flags_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        instance flags
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_instance_ext_flags_t instead.
+typedef uint32_t ze_rtas_builder_instance_exp_flags_t;
+typedef enum _ze_rtas_builder_instance_exp_flag_t
+{
+    ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_TRIANGLE_CULL_DISABLE = ZE_BIT(0),    ///< disables culling of front-facing and back-facing triangles
+    ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_TRIANGLE_FRONT_COUNTERCLOCKWISE = ZE_BIT(1),  ///< reverses front and back face of triangles
+    ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_TRIANGLE_FORCE_OPAQUE = ZE_BIT(2),    ///< forces instanced geometry to be opaque, unless ray flag forces it to
+                                                                            ///< be non-opaque
+    ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_TRIANGLE_FORCE_NON_OPAQUE = ZE_BIT(3),///< forces instanced geometry to be non-opaque, unless ray flag forces it
+                                                                            ///< to be opaque
+    ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_* ENUMs
+
+} ze_rtas_builder_instance_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Packed ray tracing acceleration structure
+///        builder instance flags (see ::ze_rtas_builder_instance_exp_flags_t)
+/// 
+/// @deprecated Since 1.13. Use ::ZE_RTAS_EXT_NAME instead.
+typedef uint8_t ze_rtas_builder_packed_instance_exp_flags_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        build operation flags
+/// 
+/// @details
+///     - These flags allow the application to tune the acceleration structure
+///       build operation.
+///     - The acceleration structure builder implementation might choose to use
+///       spatial splitting to split large or long primitives into smaller
+///       pieces. This may result in any-hit shaders being invoked multiple
+///       times for non-opaque primitives, unless
+///       ::ZE_RTAS_BUILDER_BUILD_OP_EXP_FLAG_NO_DUPLICATE_ANYHIT_INVOCATION is specified.
+///     - Usage of any of these flags may reduce ray tracing performance.
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_build_op_ext_flags_t instead.
+typedef uint32_t ze_rtas_builder_build_op_exp_flags_t;
+typedef enum _ze_rtas_builder_build_op_exp_flag_t
+{
+    ZE_RTAS_BUILDER_BUILD_OP_EXP_FLAG_COMPACT = ZE_BIT(0),                  ///< build more compact acceleration structure
+    ZE_RTAS_BUILDER_BUILD_OP_EXP_FLAG_NO_DUPLICATE_ANYHIT_INVOCATION = ZE_BIT(1),   ///< guarantees single any-hit shader invocation per primitive
+    ZE_RTAS_BUILDER_BUILD_OP_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_BUILD_OP_EXP_FLAG_* ENUMs
+
+} ze_rtas_builder_build_op_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        build quality hint
+/// 
+/// @details
+///     - Depending on use case different quality modes for acceleration
+///       structure build are supported.
+///     - A low-quality build builds an acceleration structure fast, but at the
+///       cost of some reduction in ray tracing performance. This mode is
+///       recommended for dynamic content, such as animated characters.
+///     - A medium-quality build uses a compromise between build quality and ray
+///       tracing performance. This mode should be used by default.
+///     - Higher ray tracing performance can be achieved by using a high-quality
+///       build, but acceleration structure build performance might be
+///       significantly reduced.
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_build_quality_hint_ext_t instead.
+typedef enum _ze_rtas_builder_build_quality_hint_exp_t
+{
+    ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_LOW = 0,                         ///< build low-quality acceleration structure (fast)
+    ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_MEDIUM = 1,                      ///< build medium-quality acceleration structure (slower)
+    ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_HIGH = 2,                        ///< build high-quality acceleration structure (slow)
+    ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_* ENUMs
+
+} ze_rtas_builder_build_quality_hint_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        geometry type
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_geometry_type_ext_t instead.
+typedef enum _ze_rtas_builder_geometry_type_exp_t
+{
+    ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_TRIANGLES = 0,                        ///< triangle mesh geometry type
+    ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_QUADS = 1,                            ///< quad mesh geometry type
+    ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_PROCEDURAL = 2,                       ///< procedural geometry type
+    ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_INSTANCE = 3,                         ///< instance geometry type
+    ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_* ENUMs
+
+} ze_rtas_builder_geometry_type_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Packed ray tracing acceleration structure
+///        builder geometry type (see ::ze_rtas_builder_geometry_type_exp_t)
+/// 
+/// @deprecated Since 1.13. Use ::ZE_RTAS_EXT_NAME instead.
+typedef uint8_t ze_rtas_builder_packed_geometry_type_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure data buffer
+///        element format
+/// 
+/// @details
+///     - Specifies the format of data buffer elements.
+///     - Data buffers may contain instancing transform matrices, triangle/quad
+///       vertex indices, etc...
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_input_data_format_ext_t instead.
+typedef enum _ze_rtas_builder_input_data_format_exp_t
+{
+    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3 = 0,                       ///< 3-component float vector (see ::ze_rtas_float3_exp_t)
+    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3X4_COLUMN_MAJOR = 1,        ///< 3x4 affine transformation in column-major format (see
+                                                                            ///< ::ze_rtas_transform_float3x4_column_major_exp_t)
+    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3X4_ALIGNED_COLUMN_MAJOR = 2,///< 3x4 affine transformation in column-major format (see
+                                                                            ///< ::ze_rtas_transform_float3x4_aligned_column_major_exp_t)
+    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3X4_ROW_MAJOR = 3,           ///< 3x4 affine transformation in row-major format (see
+                                                                            ///< ::ze_rtas_transform_float3x4_row_major_exp_t)
+    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_AABB = 4,                         ///< 3-dimensional axis-aligned bounding-box (see ::ze_rtas_aabb_exp_t)
+    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_TRIANGLE_INDICES_UINT32 = 5,      ///< Unsigned 32-bit triangle indices (see
+                                                                            ///< ::ze_rtas_triangle_indices_uint32_exp_t)
+    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_QUAD_INDICES_UINT32 = 6,          ///< Unsigned 32-bit quad indices (see ::ze_rtas_quad_indices_uint32_exp_t)
+    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_* ENUMs
+
+} ze_rtas_builder_input_data_format_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Packed ray tracing acceleration structure data
+///        buffer element format (see ::ze_rtas_builder_input_data_format_exp_t)
+/// 
+/// @deprecated Since 1.13. Use ::ZE_RTAS_EXT_NAME instead.
+typedef uint8_t ze_rtas_builder_packed_input_data_format_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Handle of ray tracing acceleration structure
+///        builder object
+/// 
+/// @deprecated Since 1.13. Use ::ZE_RTAS_EXT_NAME instead.
+typedef struct _ze_rtas_builder_exp_handle_t *ze_rtas_builder_exp_handle_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Handle of ray tracing acceleration structure
+///        builder parallel operation object
+/// 
+/// @deprecated Since 1.13. Use ::ZE_RTAS_EXT_NAME instead.
+typedef struct _ze_rtas_parallel_operation_exp_handle_t *ze_rtas_parallel_operation_exp_handle_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        descriptor
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_ext_desc_t instead.
+typedef struct _ze_rtas_builder_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_rtas_builder_exp_version_t builderVersion;                           ///< [in] ray tracing acceleration structure builder version
+
+} ze_rtas_builder_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        properties
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_ext_properties_t instead.
+typedef struct _ze_rtas_builder_exp_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_rtas_builder_exp_flags_t flags;                                      ///< [out] ray tracing acceleration structure builder flags
+    size_t rtasBufferSizeBytesExpected;                                     ///< [out] expected size (in bytes) required for acceleration structure buffer
+                                                                            ///<    - When using an acceleration structure buffer of this size, the
+                                                                            ///< build is expected to succeed; however, it is possible that the build
+                                                                            ///< may fail with ::ZE_RESULT_EXP_RTAS_BUILD_RETRY
+    size_t rtasBufferSizeBytesMaxRequired;                                  ///< [out] worst-case size (in bytes) required for acceleration structure buffer
+                                                                            ///<    - When using an acceleration structure buffer of this size, the
+                                                                            ///< build is guaranteed to not run out of memory.
+    size_t scratchBufferSizeBytes;                                          ///< [out] scratch buffer size (in bytes) required for acceleration
+                                                                            ///< structure build.
+
+} ze_rtas_builder_exp_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        parallel operation properties
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_parallel_operation_ext_properties_t instead.
+typedef struct _ze_rtas_parallel_operation_exp_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_rtas_parallel_operation_exp_flags_t flags;                           ///< [out] ray tracing acceleration structure builder parallel operation
+                                                                            ///< flags
+    uint32_t maxConcurrency;                                                ///< [out] maximum number of threads that may join the parallel operation
+
+} ze_rtas_parallel_operation_exp_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure device
+///        properties
+/// 
+/// @details
+///     - This structure may be passed to ::zeDeviceGetProperties, via `pNext`
+///       member of ::ze_device_properties_t.
+///     - The implementation shall populate `format` with a value other than
+///       ::ZE_RTAS_FORMAT_EXP_INVALID when the device supports ray tracing.
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_device_ext_properties_t instead.
+typedef struct _ze_rtas_device_exp_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_rtas_device_exp_flags_t flags;                                       ///< [out] ray tracing acceleration structure device flags
+    ze_rtas_format_exp_t rtasFormat;                                        ///< [out] ray tracing acceleration structure format
+    uint32_t rtasBufferAlignment;                                           ///< [out] required alignment of acceleration structure buffer
+
+} ze_rtas_device_exp_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] A 3-component vector type
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_float3_ext_t instead.
+typedef struct _ze_rtas_float3_exp_t
+{
+    float x;                                                                ///< [in] x-coordinate of float3 vector
+    float y;                                                                ///< [in] y-coordinate of float3 vector
+    float z;                                                                ///< [in] z-coordinate of float3 vector
+
+} ze_rtas_float3_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] 3x4 affine transformation in column-major
+///        layout
+/// 
+/// @details
+///     - A 3x4 affine transformation in column major layout, consisting of vectors
+///          - vx=(vx_x, vx_y, vx_z),
+///          - vy=(vy_x, vy_y, vy_z),
+///          - vz=(vz_x, vz_y, vz_z), and
+///          - p=(p_x, p_y, p_z)
+///     - The transformation transforms a point (x, y, z) to: `x*vx + y*vy +
+///       z*vz + p`.
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_transform_float3x4_column_major_ext_t
+///             instead.
+typedef struct _ze_rtas_transform_float3x4_column_major_exp_t
+{
+    float vx_x;                                                             ///< [in] element 0 of column 0 of 3x4 matrix
+    float vx_y;                                                             ///< [in] element 1 of column 0 of 3x4 matrix
+    float vx_z;                                                             ///< [in] element 2 of column 0 of 3x4 matrix
+    float vy_x;                                                             ///< [in] element 0 of column 1 of 3x4 matrix
+    float vy_y;                                                             ///< [in] element 1 of column 1 of 3x4 matrix
+    float vy_z;                                                             ///< [in] element 2 of column 1 of 3x4 matrix
+    float vz_x;                                                             ///< [in] element 0 of column 2 of 3x4 matrix
+    float vz_y;                                                             ///< [in] element 1 of column 2 of 3x4 matrix
+    float vz_z;                                                             ///< [in] element 2 of column 2 of 3x4 matrix
+    float p_x;                                                              ///< [in] element 0 of column 3 of 3x4 matrix
+    float p_y;                                                              ///< [in] element 1 of column 3 of 3x4 matrix
+    float p_z;                                                              ///< [in] element 2 of column 3 of 3x4 matrix
+
+} ze_rtas_transform_float3x4_column_major_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] 3x4 affine transformation in column-major
+///        layout with aligned column vectors
+/// 
+/// @details
+///     - A 3x4 affine transformation in column major layout, consisting of vectors
+///        - vx=(vx_x, vx_y, vx_z),
+///        - vy=(vy_x, vy_y, vy_z),
+///        - vz=(vz_x, vz_y, vz_z), and
+///        - p=(p_x, p_y, p_z)
+///     - The transformation transforms a point (x, y, z) to: `x*vx + y*vy +
+///       z*vz + p`.
+///     - The column vectors are aligned to 16-bytes and pad members are
+///       ignored.
+/// 
+/// @deprecated Since 1.13. Use
+///             ::ze_rtas_transform_float3x4_aligned_column_major_ext_t instead.
+typedef struct _ze_rtas_transform_float3x4_aligned_column_major_exp_t
+{
+    float vx_x;                                                             ///< [in] element 0 of column 0 of 3x4 matrix
+    float vx_y;                                                             ///< [in] element 1 of column 0 of 3x4 matrix
+    float vx_z;                                                             ///< [in] element 2 of column 0 of 3x4 matrix
+    float pad0;                                                             ///< [in] ignored padding
+    float vy_x;                                                             ///< [in] element 0 of column 1 of 3x4 matrix
+    float vy_y;                                                             ///< [in] element 1 of column 1 of 3x4 matrix
+    float vy_z;                                                             ///< [in] element 2 of column 1 of 3x4 matrix
+    float pad1;                                                             ///< [in] ignored padding
+    float vz_x;                                                             ///< [in] element 0 of column 2 of 3x4 matrix
+    float vz_y;                                                             ///< [in] element 1 of column 2 of 3x4 matrix
+    float vz_z;                                                             ///< [in] element 2 of column 2 of 3x4 matrix
+    float pad2;                                                             ///< [in] ignored padding
+    float p_x;                                                              ///< [in] element 0 of column 3 of 3x4 matrix
+    float p_y;                                                              ///< [in] element 1 of column 3 of 3x4 matrix
+    float p_z;                                                              ///< [in] element 2 of column 3 of 3x4 matrix
+    float pad3;                                                             ///< [in] ignored padding
+
+} ze_rtas_transform_float3x4_aligned_column_major_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] 3x4 affine transformation in row-major layout
+/// 
+/// @details
+///     - A 3x4 affine transformation in row-major layout, consisting of vectors
+///          - vx=(vx_x, vx_y, vx_z),
+///          - vy=(vy_x, vy_y, vy_z),
+///          - vz=(vz_x, vz_y, vz_z), and
+///          - p=(p_x, p_y, p_z)
+///     - The transformation transforms a point (x, y, z) to: `x*vx + y*vy +
+///       z*vz + p`.
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_transform_float3x4_row_major_ext_t instead.
+typedef struct _ze_rtas_transform_float3x4_row_major_exp_t
+{
+    float vx_x;                                                             ///< [in] element 0 of row 0 of 3x4 matrix
+    float vy_x;                                                             ///< [in] element 1 of row 0 of 3x4 matrix
+    float vz_x;                                                             ///< [in] element 2 of row 0 of 3x4 matrix
+    float p_x;                                                              ///< [in] element 3 of row 0 of 3x4 matrix
+    float vx_y;                                                             ///< [in] element 0 of row 1 of 3x4 matrix
+    float vy_y;                                                             ///< [in] element 1 of row 1 of 3x4 matrix
+    float vz_y;                                                             ///< [in] element 2 of row 1 of 3x4 matrix
+    float p_y;                                                              ///< [in] element 3 of row 1 of 3x4 matrix
+    float vx_z;                                                             ///< [in] element 0 of row 2 of 3x4 matrix
+    float vy_z;                                                             ///< [in] element 1 of row 2 of 3x4 matrix
+    float vz_z;                                                             ///< [in] element 2 of row 2 of 3x4 matrix
+    float p_z;                                                              ///< [in] element 3 of row 2 of 3x4 matrix
+
+} ze_rtas_transform_float3x4_row_major_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] A 3-dimensional axis-aligned bounding-box with
+///        lower and upper bounds in each dimension
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_aabb_ext_t instead.
+typedef struct _ze_rtas_aabb_exp_t
+{
+    ze_rtas_float3_exp_t lower;                                             ///< [in] lower bounds of AABB
+    ze_rtas_float3_exp_t upper;                                             ///< [in] upper bounds of AABB
+
+} ze_rtas_aabb_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Triangle represented using 3 vertex indices
+/// 
+/// @details
+///     - Represents a triangle using 3 vertex indices that index into a vertex
+///       array that needs to be provided together with the index array.
+///     - The linear barycentric u/v parametrization of the triangle is defined as:
+///          - (u=0, v=0) at v0,
+///          - (u=1, v=0) at v1, and
+///          - (u=0, v=1) at v2
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_triangle_indices_uint32_ext_t instead.
+typedef struct _ze_rtas_triangle_indices_uint32_exp_t
+{
+    uint32_t v0;                                                            ///< [in] first index pointing to the first triangle vertex in vertex array
+    uint32_t v1;                                                            ///< [in] second index pointing to the second triangle vertex in vertex
+                                                                            ///< array
+    uint32_t v2;                                                            ///< [in] third index pointing to the third triangle vertex in vertex array
+
+} ze_rtas_triangle_indices_uint32_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Quad represented using 4 vertex indices
+/// 
+/// @details
+///     - Represents a quad composed of 4 indices that index into a vertex array
+///       that needs to be provided together with the index array.
+///     - A quad is a triangle pair represented using 4 vertex indices v0, v1,
+///       v2, v3.
+///       The first triangle is made out of indices v0, v1, v3 and the second triangle
+///       from indices v2, v3, v1. The piecewise linear barycentric u/v parametrization
+///       of the quad is defined as:
+///          - (u=0, v=0) at v0,
+///          - (u=1, v=0) at v1,
+///          - (u=0, v=1) at v3, and
+///          - (u=1, v=1) at v2
+///       This is achieved by correcting the u'/v' coordinates of the second
+///       triangle by
+///       *u = 1-u'* and *v = 1-v'*, yielding a piecewise linear parametrization.
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_quad_indices_uint32_ext_t instead.
+typedef struct _ze_rtas_quad_indices_uint32_exp_t
+{
+    uint32_t v0;                                                            ///< [in] first index pointing to the first quad vertex in vertex array
+    uint32_t v1;                                                            ///< [in] second index pointing to the second quad vertex in vertex array
+    uint32_t v2;                                                            ///< [in] third index pointing to the third quad vertex in vertex array
+    uint32_t v3;                                                            ///< [in] fourth index pointing to the fourth quad vertex in vertex array
+
+} ze_rtas_quad_indices_uint32_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        geometry info
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_geometry_info_ext_t instead.
+typedef struct _ze_rtas_builder_geometry_info_exp_t
+{
+    ze_rtas_builder_packed_geometry_type_exp_t geometryType;                ///< [in] geometry type
+
+} ze_rtas_builder_geometry_info_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        triangle mesh geometry info
+/// 
+/// @details
+///     - The linear barycentric u/v parametrization of the triangle is defined as:
+///          - (u=0, v=0) at v0,
+///          - (u=1, v=0) at v1, and
+///          - (u=0, v=1) at v2
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_triangles_geometry_info_ext_t
+///             instead.
+typedef struct _ze_rtas_builder_triangles_geometry_info_exp_t
+{
+    ze_rtas_builder_packed_geometry_type_exp_t geometryType;                ///< [in] geometry type, must be
+                                                                            ///< ::ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_TRIANGLES
+    ze_rtas_builder_packed_geometry_exp_flags_t geometryFlags;              ///< [in] 0 or some combination of ::ze_rtas_builder_geometry_exp_flag_t
+                                                                            ///< bits representing the geometry flags for all primitives of this
+                                                                            ///< geometry
+    uint8_t geometryMask;                                                   ///< [in] 8-bit geometry mask for ray masking
+    ze_rtas_builder_packed_input_data_format_exp_t triangleFormat;          ///< [in] format of triangle buffer data, must be
+                                                                            ///< ::ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_TRIANGLE_INDICES_UINT32
+    ze_rtas_builder_packed_input_data_format_exp_t vertexFormat;            ///< [in] format of vertex buffer data, must be
+                                                                            ///< ::ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3
+    uint32_t triangleCount;                                                 ///< [in] number of triangles in triangle buffer
+    uint32_t vertexCount;                                                   ///< [in] number of vertices in vertex buffer
+    uint32_t triangleStride;                                                ///< [in] stride (in bytes) of triangles in triangle buffer
+    uint32_t vertexStride;                                                  ///< [in] stride (in bytes) of vertices in vertex buffer
+    void* pTriangleBuffer;                                                  ///< [in] pointer to array of triangle indices in specified format
+    void* pVertexBuffer;                                                    ///< [in] pointer to array of triangle vertices in specified format
+
+} ze_rtas_builder_triangles_geometry_info_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        quad mesh geometry info
+/// 
+/// @details
+///     - A quad is a triangle pair represented using 4 vertex indices v0, v1,
+///       v2, v3.
+///       The first triangle is made out of indices v0, v1, v3 and the second triangle
+///       from indices v2, v3, v1. The piecewise linear barycentric u/v parametrization
+///       of the quad is defined as:
+///          - (u=0, v=0) at v0,
+///          - (u=1, v=0) at v1,
+///          - (u=0, v=1) at v3, and
+///          - (u=1, v=1) at v2
+///       This is achieved by correcting the u'/v' coordinates of the second
+///       triangle by
+///       *u = 1-u'* and *v = 1-v'*, yielding a piecewise linear parametrization.
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_quads_geometry_info_ext_t instead.
+typedef struct _ze_rtas_builder_quads_geometry_info_exp_t
+{
+    ze_rtas_builder_packed_geometry_type_exp_t geometryType;                ///< [in] geometry type, must be ::ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_QUADS
+    ze_rtas_builder_packed_geometry_exp_flags_t geometryFlags;              ///< [in] 0 or some combination of ::ze_rtas_builder_geometry_exp_flag_t
+                                                                            ///< bits representing the geometry flags for all primitives of this
+                                                                            ///< geometry
+    uint8_t geometryMask;                                                   ///< [in] 8-bit geometry mask for ray masking
+    ze_rtas_builder_packed_input_data_format_exp_t quadFormat;              ///< [in] format of quad buffer data, must be
+                                                                            ///< ::ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_QUAD_INDICES_UINT32
+    ze_rtas_builder_packed_input_data_format_exp_t vertexFormat;            ///< [in] format of vertex buffer data, must be
+                                                                            ///< ::ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3
+    uint32_t quadCount;                                                     ///< [in] number of quads in quad buffer
+    uint32_t vertexCount;                                                   ///< [in] number of vertices in vertex buffer
+    uint32_t quadStride;                                                    ///< [in] stride (in bytes) of quads in quad buffer
+    uint32_t vertexStride;                                                  ///< [in] stride (in bytes) of vertices in vertex buffer
+    void* pQuadBuffer;                                                      ///< [in] pointer to array of quad indices in specified format
+    void* pVertexBuffer;                                                    ///< [in] pointer to array of quad vertices in specified format
+
+} ze_rtas_builder_quads_geometry_info_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] AABB callback function parameters
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_geometry_aabbs_ext_cb_params_t instead.
+typedef struct _ze_rtas_geometry_aabbs_exp_cb_params_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t primID;                                                        ///< [in] first primitive to return bounds for
+    uint32_t primIDCount;                                                   ///< [in] number of primitives to return bounds for
+    void* pGeomUserPtr;                                                     ///< [in] pointer provided through geometry descriptor
+    void* pBuildUserPtr;                                                    ///< [in] pointer provided through ::zeRTASBuilderBuildExp function
+    ze_rtas_aabb_exp_t* pBoundsOut;                                         ///< [out] destination buffer to write AABB bounds to
+
+} ze_rtas_geometry_aabbs_exp_cb_params_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Callback function pointer type to return AABBs
+///        for a range of procedural primitives
+/// 
+/// @deprecated Since 1.13. Use ::ZE_RTAS_EXT_NAME instead.
+typedef void (*ze_rtas_geometry_aabbs_cb_exp_t)(
+        ze_rtas_geometry_aabbs_exp_cb_params_t* params                          ///< [in] callback function parameters structure
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        procedural primitives geometry info
+/// 
+/// @details
+///     - A host-side bounds callback function is invoked by the acceleration
+///       structure builder to query the bounds of procedural primitives on
+///       demand. The callback is passed some `pGeomUserPtr` that can point to
+///       an application-side representation of the procedural primitives.
+///       Further, a second `pBuildUserPtr`, which is set by a parameter to
+///       ::zeRTASBuilderBuildExp, is passed to the callback. This allows the
+///       build to change the bounds of the procedural geometry, for example, to
+///       build a BVH only over a short time range to implement multi-segment
+///       motion blur.
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_procedural_geometry_info_ext_t
+///             instead.
+typedef struct _ze_rtas_builder_procedural_geometry_info_exp_t
+{
+    ze_rtas_builder_packed_geometry_type_exp_t geometryType;                ///< [in] geometry type, must be
+                                                                            ///< ::ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_PROCEDURAL
+    ze_rtas_builder_packed_geometry_exp_flags_t geometryFlags;              ///< [in] 0 or some combination of ::ze_rtas_builder_geometry_exp_flag_t
+                                                                            ///< bits representing the geometry flags for all primitives of this
+                                                                            ///< geometry
+    uint8_t geometryMask;                                                   ///< [in] 8-bit geometry mask for ray masking
+    uint8_t reserved;                                                       ///< [in] reserved for future use
+    uint32_t primCount;                                                     ///< [in] number of primitives in geometry
+    ze_rtas_geometry_aabbs_cb_exp_t pfnGetBoundsCb;                         ///< [in] pointer to callback function to get the axis-aligned bounding-box
+                                                                            ///< for a range of primitives
+    void* pGeomUserPtr;                                                     ///< [in] user data pointer passed to callback
+
+} ze_rtas_builder_procedural_geometry_info_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Ray tracing acceleration structure builder
+///        instance geometry info
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_instance_geometry_info_ext_t
+///             instead.
+typedef struct _ze_rtas_builder_instance_geometry_info_exp_t
+{
+    ze_rtas_builder_packed_geometry_type_exp_t geometryType;                ///< [in] geometry type, must be
+                                                                            ///< ::ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_INSTANCE
+    ze_rtas_builder_packed_instance_exp_flags_t instanceFlags;              ///< [in] 0 or some combination of ::ze_rtas_builder_geometry_exp_flag_t
+                                                                            ///< bits representing the geometry flags for all primitives of this
+                                                                            ///< geometry
+    uint8_t geometryMask;                                                   ///< [in] 8-bit geometry mask for ray masking
+    ze_rtas_builder_packed_input_data_format_exp_t transformFormat;         ///< [in] format of the specified transformation
+    uint32_t instanceUserID;                                                ///< [in] user-specified identifier for the instance
+    void* pTransform;                                                       ///< [in] object-to-world instance transformation in specified format
+    ze_rtas_aabb_exp_t* pBounds;                                            ///< [in] object-space axis-aligned bounding-box of the instanced
+                                                                            ///< acceleration structure
+    void* pAccelerationStructure;                                           ///< [in] pointer to acceleration structure to instantiate
+
+} ze_rtas_builder_instance_geometry_info_exp_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] 
+/// 
+/// @deprecated Since 1.13. Use ::ze_rtas_builder_build_op_ext_desc_t instead.
+typedef struct _ze_rtas_builder_build_op_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_rtas_format_exp_t rtasFormat;                                        ///< [in] ray tracing acceleration structure format
+    ze_rtas_builder_build_quality_hint_exp_t buildQuality;                  ///< [in] acceleration structure build quality hint
+    ze_rtas_builder_build_op_exp_flags_t buildFlags;                        ///< [in] 0 or some combination of ::ze_rtas_builder_build_op_exp_flag_t
+                                                                            ///< flags
+    const ze_rtas_builder_geometry_info_exp_t** ppGeometries;               ///< [in][optional][range(0, `numGeometries`)] NULL or a valid array of
+                                                                            ///< pointers to geometry infos
+    uint32_t numGeometries;                                                 ///< [in] number of geometries in geometry infos array, can be zero when
+                                                                            ///< `ppGeometries` is NULL
+
+} ze_rtas_builder_build_op_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Creates a ray tracing acceleration structure
+///        builder object
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+///     - The implementation must support ::ZE_RTAS_BUILDER_EXP_NAME extension.
+/// 
+/// @deprecated Since 1.13. Use ::zeRTASBuilderCreateExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDriver`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pDescriptor`
+///         + `nullptr == phBuilder`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `::ZE_RTAS_BUILDER_EXP_VERSION_CURRENT < pDescriptor->builderVersion`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeRTASBuilderCreateExp(
+    ze_driver_handle_t hDriver,                                             ///< [in] handle of driver object
+    const ze_rtas_builder_exp_desc_t* pDescriptor,                          ///< [in] pointer to builder descriptor
+    ze_rtas_builder_exp_handle_t* phBuilder                                 ///< [out] handle of builder object
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Retrieves ray tracing acceleration structure
+///        builder properties
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+/// 
+/// @deprecated Since 1.13. Use ::zeRTASBuilderGetBuildPropertiesExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hBuilder`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pBuildOpDescriptor`
+///         + `nullptr == pProperties`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `::ZE_RTAS_FORMAT_EXP_MAX < pBuildOpDescriptor->rtasFormat`
+///         + `::ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_HIGH < pBuildOpDescriptor->buildQuality`
+///         + `0x3 < pBuildOpDescriptor->buildFlags`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeRTASBuilderGetBuildPropertiesExp(
+    ze_rtas_builder_exp_handle_t hBuilder,                                  ///< [in] handle of builder object
+    const ze_rtas_builder_build_op_exp_desc_t* pBuildOpDescriptor,          ///< [in] pointer to build operation descriptor
+    ze_rtas_builder_exp_properties_t* pProperties                           ///< [in,out] query result for builder properties
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Checks ray tracing acceleration structure
+///        format compatibility
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+/// 
+/// @deprecated Since 1.13. Use ::zeDriverRTASFormatCompatibilityCheckExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDriver`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `::ZE_RTAS_FORMAT_EXP_MAX < rtasFormatA`
+///         + `::ZE_RTAS_FORMAT_EXP_MAX < rtasFormatB`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+///     - ::ZE_RESULT_SUCCESS
+///         + An acceleration structure built with `rtasFormatA` is compatible with devices that report `rtasFormatB`.
+///     - ::ZE_RESULT_EXP_ERROR_OPERANDS_INCOMPATIBLE
+///         + An acceleration structure built with `rtasFormatA` is **not** compatible with devices that report `rtasFormatB`.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeDriverRTASFormatCompatibilityCheckExp(
+    ze_driver_handle_t hDriver,                                             ///< [in] handle of driver object
+    ze_rtas_format_exp_t rtasFormatA,                                       ///< [in] operand A
+    ze_rtas_format_exp_t rtasFormatB                                        ///< [in] operand B
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Build ray tracing acceleration structure
+/// 
+/// @details
+///     - This function builds an acceleration structure of the scene consisting
+///       of the specified geometry information and writes the acceleration
+///       structure to the provided destination buffer. All types of geometries
+///       can get freely mixed inside a scene.
+///     - It is the user's responsibility to manage the acceleration structure
+///       buffer allocation, de-allocation, and potential prefetching to the
+///       device memory. The required size of the acceleration structure buffer
+///       can be queried with the ::zeRTASBuilderGetBuildPropertiesExp function.
+///       The acceleration structure buffer must be a shared USM allocation and
+///       should be present on the host at build time. The referenced scene data
+///       (index- and vertex- buffers) can be standard host allocations, and
+///       will not be referenced into by the build acceleration structure.
+///     - Before an acceleration structure can be built, the user must allocate
+///       the memory for the acceleration structure buffer and scratch buffer
+///       using sizes based on a query for the estimated size properties.
+///     - When using the "worst-case" size for the acceleration structure
+///       buffer, the acceleration structure construction will never fail with ::ZE_RESULT_EXP_RTAS_BUILD_RETRY.
+///     - When using the "expected" size for the acceleration structure buffer,
+///       the acceleration structure construction may fail with
+///       ::ZE_RESULT_EXP_RTAS_BUILD_RETRY. If this happens, the user may resize
+///       their acceleration structure buffer using the returned
+///       `*pRtasBufferSizeBytes` value, which will be updated with an improved
+///       size estimate that will likely result in a successful build.
+///     - The acceleration structure construction is run on the host and is
+///       synchronous, thus after the function returns with a successful result,
+///       the acceleration structure may be used.
+///     - All provided data buffers must be host-accessible.
+///     - The acceleration structure buffer must be a USM allocation.
+///     - A successfully constructed acceleration structure is entirely
+///       self-contained. There is no requirement for input data to persist
+///       beyond build completion.
+///     - A successfully constructed acceleration structure is non-copyable.
+///     - Acceleration structure construction may be parallelized by passing a
+///       valid handle to a parallel operation object and joining that parallel
+///       operation using ::zeRTASParallelOperationJoinExp with user-provided
+///       worker threads.
+///     - **Additional Notes**
+///        - "The geometry infos array, geometry infos, and scratch buffer must
+///       all be standard host memory allocations."
+///        - "A pointer to a geometry info can be a null pointer, in which case
+///       the geometry is treated as empty."
+///        - "If no parallel operation handle is provided, the build is run
+///       sequentially on the current thread."
+///        - "A parallel operation object may only be associated with a single
+///       acceleration structure build at a time."
+/// 
+/// @deprecated Since 1.13. Use ::zeRTASBuilderBuildExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hBuilder`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pBuildOpDescriptor`
+///         + `nullptr == pScratchBuffer`
+///         + `nullptr == pRtasBuffer`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `::ZE_RTAS_FORMAT_EXP_MAX < pBuildOpDescriptor->rtasFormat`
+///         + `::ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_HIGH < pBuildOpDescriptor->buildQuality`
+///         + `0x3 < pBuildOpDescriptor->buildFlags`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+///     - ::ZE_RESULT_EXP_RTAS_BUILD_DEFERRED
+///         + Acceleration structure build completion is deferred to parallel operation join.
+///     - ::ZE_RESULT_EXP_RTAS_BUILD_RETRY
+///         + Acceleration structure build failed due to insufficient resources, retry the build operation with a larger acceleration structure buffer allocation.
+///     - ::ZE_RESULT_ERROR_HANDLE_OBJECT_IN_USE
+///         + Acceleration structure build failed due to parallel operation object participation in another build operation.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeRTASBuilderBuildExp(
+    ze_rtas_builder_exp_handle_t hBuilder,                                  ///< [in] handle of builder object
+    const ze_rtas_builder_build_op_exp_desc_t* pBuildOpDescriptor,          ///< [in] pointer to build operation descriptor
+    void* pScratchBuffer,                                                   ///< [in][range(0, `scratchBufferSizeBytes`)] scratch buffer to be used
+                                                                            ///< during acceleration structure construction
+    size_t scratchBufferSizeBytes,                                          ///< [in] size of scratch buffer, in bytes
+    void* pRtasBuffer,                                                      ///< [in] pointer to destination buffer
+    size_t rtasBufferSizeBytes,                                             ///< [in] destination buffer size, in bytes
+    ze_rtas_parallel_operation_exp_handle_t hParallelOperation,             ///< [in][optional] handle to parallel operation object
+    void* pBuildUserPtr,                                                    ///< [in][optional] pointer passed to callbacks
+    ze_rtas_aabb_exp_t* pBounds,                                            ///< [in,out][optional] pointer to destination address for acceleration
+                                                                            ///< structure bounds
+    size_t* pRtasBufferSizeBytes                                            ///< [out][optional] updated acceleration structure size requirement, in
+                                                                            ///< bytes
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Destroys a ray tracing acceleration structure
+///        builder object
+/// 
+/// @details
+///     - The implementation of this function may immediately release any
+///       internal Host and Device resources associated with this builder.
+///     - The application must **not** call this function from simultaneous
+///       threads with the same builder handle.
+///     - The implementation of this function must be thread-safe.
+/// 
+/// @deprecated Since 1.13. Use ::zeRTASBuilderDestroyExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hBuilder`
+///     - ::ZE_RESULT_ERROR_HANDLE_OBJECT_IN_USE
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeRTASBuilderDestroyExp(
+    ze_rtas_builder_exp_handle_t hBuilder                                   ///< [in][release] handle of builder object to destroy
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Creates a ray tracing acceleration structure
+///        builder parallel operation object
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+///     - The implementation must support ::ZE_RTAS_BUILDER_EXP_NAME extension.
+/// 
+/// @deprecated Since 1.13. Use ::zeRTASParallelOperationCreateExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDriver`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phParallelOperation`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeRTASParallelOperationCreateExp(
+    ze_driver_handle_t hDriver,                                             ///< [in] handle of driver object
+    ze_rtas_parallel_operation_exp_handle_t* phParallelOperation            ///< [out] handle of parallel operation object
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Retrieves ray tracing acceleration structure
+///        builder parallel operation properties
+/// 
+/// @details
+///     - The application must first bind the parallel operation object to a
+///       build operation before it may query the parallel operation properties.
+///       In other words, the application must first call
+///       ::zeRTASBuilderBuildExp with **hParallelOperation** before calling
+///       this function.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+/// 
+/// @deprecated Since 1.13. Use ::zeRTASParallelOperationGetPropertiesExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hParallelOperation`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pProperties`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeRTASParallelOperationGetPropertiesExp(
+    ze_rtas_parallel_operation_exp_handle_t hParallelOperation,             ///< [in] handle of parallel operation object
+    ze_rtas_parallel_operation_exp_properties_t* pProperties                ///< [in,out] query result for parallel operation properties
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Joins a parallel build operation
+/// 
+/// @details
+///     - All worker threads return the same error code for the parallel build
+///       operation upon build completion
+/// 
+/// @deprecated Since 1.13. Use ::zeRTASParallelOperationJoinExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hParallelOperation`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeRTASParallelOperationJoinExp(
+    ze_rtas_parallel_operation_exp_handle_t hParallelOperation              ///< [in] handle of parallel operation object
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.13] Destroys a ray tracing acceleration structure
+///        builder parallel operation object
+/// 
+/// @details
+///     - The implementation of this function may immediately release any
+///       internal Host and Device resources associated with this parallel
+///       operation.
+///     - The application must **not** call this function from simultaneous
+///       threads with the same parallel operation handle.
+///     - The implementation of this function must be thread-safe.
+/// 
+/// @deprecated Since 1.13. Use ::zeRTASParallelOperationDestroyExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hParallelOperation`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeRTASParallelOperationDestroyExp(
+    ze_rtas_parallel_operation_exp_handle_t hParallelOperation              ///< [in][release] handle of parallel operation object to destroy
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Counter-based Event Pools.
+// [DEPRECATED since 1.15] Use ::zeEventCounterBasedCreate instead.
+#if !defined(__GNUC__)
+#pragma region counterbasedeventpool
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_EVENT_POOL_COUNTER_BASED_EXP_NAME
+/// @brief [DEPRECATED since 1.15] Counter-based Event Pools Extension Name
+/// 
+/// @deprecated Since 1.15. Use ::zeEventCounterBasedCreate instead.
+#define ZE_EVENT_POOL_COUNTER_BASED_EXP_NAME  "ZE_experimental_event_pool_counter_based"
+#endif // ZE_EVENT_POOL_COUNTER_BASED_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.15] Counter-based Event Pools Extension Version(s)
+/// 
+/// @deprecated Since 1.15. Use ::zeEventCounterBasedCreate instead.
+typedef enum _ze_event_pool_counter_based_exp_version_t
+{
+    ZE_EVENT_POOL_COUNTER_BASED_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),  ///< version 1.0
+    ZE_EVENT_POOL_COUNTER_BASED_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZE_EVENT_POOL_COUNTER_BASED_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_POOL_COUNTER_BASED_EXP_VERSION_* ENUMs
+
+} ze_event_pool_counter_based_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.15] Supported event flags for defining
+///        counter-based event pools.
+/// 
+/// @deprecated Since 1.15. Use ::zeEventCounterBasedCreate instead.
+typedef uint32_t ze_event_pool_counter_based_exp_flags_t;
+typedef enum _ze_event_pool_counter_based_exp_flag_t
+{
+    ZE_EVENT_POOL_COUNTER_BASED_EXP_FLAG_IMMEDIATE = ZE_BIT(0),             ///< Counter-based event pool is used for immediate command lists (default)
+    ZE_EVENT_POOL_COUNTER_BASED_EXP_FLAG_NON_IMMEDIATE = ZE_BIT(1),         ///< Counter-based event pool is for non-immediate command lists
+    ZE_EVENT_POOL_COUNTER_BASED_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_POOL_COUNTER_BASED_EXP_FLAG_* ENUMs
+
+} ze_event_pool_counter_based_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.15] Event pool descriptor for counter-based
+///        events. This structure may be passed to ::zeEventPoolCreate as pNext
+///        member of ::ze_event_pool_desc_t.
+/// 
+/// @deprecated Since 1.15. Use ::zeEventCounterBasedCreate instead.
+typedef struct _ze_event_pool_counter_based_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_event_pool_counter_based_exp_flags_t flags;                          ///< [in] mode flags.
+                                                                            ///< must be 0 (default) or a valid value of ::ze_event_pool_counter_based_exp_flag_t
+                                                                            ///< default behavior is counter-based event pool is only used for
+                                                                            ///< immediate command lists.
+
+} ze_event_pool_counter_based_exp_desc_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for supporting bindless images.
+#if !defined(__GNUC__)
+#pragma region bindlessimages
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_BINDLESS_IMAGE_EXP_NAME
+/// @brief Image Memory Properties Extension Name
+#define ZE_BINDLESS_IMAGE_EXP_NAME  "ZE_experimental_bindless_image"
+#endif // ZE_BINDLESS_IMAGE_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Bindless Image Extension Version(s)
+typedef enum _ze_bindless_image_exp_version_t
+{
+    ZE_BINDLESS_IMAGE_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),            ///< version 1.0
+    ZE_BINDLESS_IMAGE_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),        ///< latest known version
+    ZE_BINDLESS_IMAGE_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_BINDLESS_IMAGE_EXP_VERSION_* ENUMs
+
+} ze_bindless_image_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Image flags for Bindless images
+typedef uint32_t ze_image_bindless_exp_flags_t;
+typedef enum _ze_image_bindless_exp_flag_t
+{
+    ZE_IMAGE_BINDLESS_EXP_FLAG_BINDLESS = ZE_BIT(0),                        ///< Bindless images are created with ::zeImageCreate. The image handle
+                                                                            ///< created with this flag is valid on both host and device.
+    ZE_IMAGE_BINDLESS_EXP_FLAG_SAMPLED_IMAGE = ZE_BIT(1),                   ///< Bindless sampled images are created with ::zeImageCreate by combining
+                                                                            ///< BINDLESS and SAMPLED_IMAGE.
+                                                                            ///< Create sampled image view from bindless unsampled image using SAMPLED_IMAGE.
+    ZE_IMAGE_BINDLESS_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_BINDLESS_EXP_FLAG_* ENUMs
+
+} ze_image_bindless_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Image descriptor for bindless images. This structure may be passed to
+///        ::zeImageCreate via pNext member of ::ze_image_desc_t.
+typedef struct _ze_image_bindless_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_image_bindless_exp_flags_t flags;                                    ///< [in] image flags.
+                                                                            ///< must be 0 (default) or a valid value of ::ze_image_bindless_exp_flag_t
+                                                                            ///< default behavior is bindless images are not used when creating handles
+                                                                            ///< via ::zeImageCreate.
+                                                                            ///< When the flag is passed to ::zeImageCreate, then only the memory for
+                                                                            ///< the image is allocated.
+                                                                            ///< Additional image handles can be created with ::zeImageViewCreateExt.
+                                                                            ///< When ::ZE_IMAGE_BINDLESS_EXP_FLAG_SAMPLED_IMAGE flag is passed,
+                                                                            ///< ::ze_sampler_desc_t must be attached via pNext member of ::ze_image_bindless_exp_desc_t.
+
+} ze_image_bindless_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Image descriptor for bindless images created from pitched allocations.
+///        This structure may be passed to ::zeImageCreate via pNext member of
+///        ::ze_image_desc_t.
+typedef struct _ze_image_pitched_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    void* ptr;                                                              ///< [in] pointer to pitched device allocation allocated using ::zeMemAllocDevice
+
+} ze_image_pitched_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device specific properties for pitched allocations
+/// 
+/// @details
+///     - This structure may be passed to ::zeDeviceGetImageProperties via the
+///       pNext member of ::ze_device_image_properties_t.
+typedef struct _ze_device_pitched_alloc_exp_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    size_t maxImageLinearWidth;                                             ///< [out] Maximum image linear width.
+    size_t maxImageLinearHeight;                                            ///< [out] Maximum image linear height.
+
+} ze_device_pitched_alloc_exp_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Pitch information for 2-dimensional linear pitched allocations
+/// 
+/// @details
+///     - This structure may be passed to ::zeDeviceGetImageProperties in
+///       conjunction with the ::ze_device_pitched_alloc_exp_properties_t via
+///       its pNext member
+typedef struct _ze_pitched_alloc_2dimage_linear_pitch_exp_info_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    size_t pitchAlign;                                                      ///< [out] Required pitch Alignment in Bytes.
+    size_t maxSupportedPitch;                                               ///< [out] Maximum allowed pitch in Bytes.
+
+} ze_pitched_alloc_2dimage_linear_pitch_exp_info_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieves pitch information that can be used to allocate USM memory
+///        for a given image.
+/// 
+/// @details
+///     - Retrieves pitch for 2D image given the width, height and size in bytes
+///     - The memory is then allocated using ::zeMemAllocDevice by providing
+///       input size calculated as the returned pitch value multiplied by image height
+///     - The application may call this function from simultaneous threads
+///     - The implementation of this function must be thread-safe.
+///     - The implementation of this function should be lock-free.
+///     - The implementation must support ::ZE_BINDLESS_IMAGE_EXP_NAME extension.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hContext`
+///         + `nullptr == hDevice`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeMemGetPitchFor2dImage(
+    ze_context_handle_t hContext,                                           ///< [in] handle of the context object
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
+    size_t imageWidth,                                                      ///< [in] imageWidth
+    size_t imageHeight,                                                     ///< [in] imageHeight
+    unsigned int elementSizeInBytes,                                        ///< [in] Element size in bytes
+    size_t * rowPitch                                                       ///< [out] rowPitch
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Get bindless device offset for image
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads
+///     - The implementation of this function must be thread-safe.
+///     - The implementation of this function should be lock-free.
+///     - The implementation must support ::ZE_BINDLESS_IMAGE_EXP_NAME
+///       extension.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hImage`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pDeviceOffset`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeImageGetDeviceOffsetExp(
+    ze_image_handle_t hImage,                                               ///< [in] handle of the image
+    uint64_t* pDeviceOffset                                                 ///< [out] bindless device offset for image
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Specify user defined pitch for pitched linear image allocations. This
+///        structure may be passed to ::zeImageCreate in conjunction with
+///        ::ze_image_pitched_exp_desc_t via its pNext member
+typedef struct _ze_custom_pitch_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    size_t rowPitch;                                                        ///< [in] user programmed aligned pitch for pitched linear image
+                                                                            ///< allocations. This pitch should satisfy the pitchAlign requirement in
+                                                                            ///< ::ze_pitched_alloc_2dimage_linear_pitch_exp_info_t 
+    size_t slicePitch;                                                      ///< [in] user programmed slice pitch , must be multiple of rowPitch.  For
+                                                                            ///< 2D image array or a slice of a 3D image array - this pitch should be
+                                                                            ///< >= rowPitch * image_height . For 1D image array >= rowPitch.
+
+} ze_custom_pitch_exp_desc_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for supporting compute graphs.
+// [DEPRECATED since 1.17] Mutable command lists replace command list cloning. Use ::ZE_MUTABLE_COMMAND_LIST_EXT_NAME instead.
+#if !defined(__GNUC__)
+#pragma region commandListClone
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_COMMAND_LIST_CLONE_EXP_NAME
+/// @brief [DEPRECATED since 1.17] Command List Clone Extension Name
+/// 
+/// @deprecated Since 1.17. Mutable command lists replace command list cloning. Use
+///             ::ZE_MUTABLE_COMMAND_LIST_EXT_NAME instead.
+#define ZE_COMMAND_LIST_CLONE_EXP_NAME  "ZE_experimental_command_list_clone"
+#endif // ZE_COMMAND_LIST_CLONE_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.17] Command List Clone Extension Version(s)
+/// 
+/// @deprecated Since 1.17. Mutable command lists replace command list cloning. Use
+///             ::ZE_MUTABLE_COMMAND_LIST_EXT_NAME instead.
+typedef enum _ze_command_list_clone_exp_version_t
+{
+    ZE_COMMAND_LIST_CLONE_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),        ///< version 1.0
+    ZE_COMMAND_LIST_CLONE_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),    ///< latest known version
+    ZE_COMMAND_LIST_CLONE_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_COMMAND_LIST_CLONE_EXP_VERSION_* ENUMs
+
+} ze_command_list_clone_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.17] Creates a command list as the clone of another
+///        command list.
+/// 
+/// @details
+///     - The source command list must be created with the
+///       ::ZE_COMMAND_LIST_FLAG_EXP_CLONEABLE flag.
+///     - The source command list must be closed prior to cloning.
+///     - The source command list may be cloned while it is running on the
+///       device.
+///     - The cloned command list inherits all properties of the source command
+///       list.
+///     - The cloned command list must be destroyed prior to the source command
+///       list.
+///     - The application must only use the command list for the device, or its
+///       sub-devices, which was provided during creation.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function must be thread-safe.
+/// 
+/// @deprecated Since 1.17. Mutable command lists replace command list cloning. Use
+///             ::ZE_MUTABLE_COMMAND_LIST_EXT_NAME instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phClonedCommandList`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListCreateCloneExp(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle to source command list (the command list to clone)
+    ze_command_list_handle_t* phClonedCommandList                           ///< [out] pointer to handle of the cloned command list
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for supporting compute graphs.
+#if !defined(__GNUC__)
+#pragma region immediateCommandListAppend
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_NAME
+/// @brief [DEPRECATED since 1.16] Immediate Command List Append Extension Name
+/// 
+/// @deprecated Since 1.16. Use
+///             ::zeCommandListImmediateAppendCommandListsWithParameters instead.
+#define ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_NAME  "ZE_experimental_immediate_command_list_append"
+#endif // ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.16] Immediate Command List Append Extension
+///        Version(s)
+/// 
+/// @deprecated Since 1.16. Use
+///             ::zeCommandListImmediateAppendCommandListsWithParameters instead.
+typedef enum _ze_immediate_command_list_append_exp_version_t
+{
+    ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ), ///< version 1.0
+    ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ), ///< latest known version
+    ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_VERSION_* ENUMs
+
+} ze_immediate_command_list_append_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.16] Appends command lists to dispatch from an
+///        immediate command list.
+/// 
+/// @details
+///     - The application must call this function only with command lists
+///       created with ::zeCommandListCreateImmediate.
+///     - The command lists passed to this function in the `phCommandLists`
+///       argument must be regular command lists (i.e. not immediate command
+///       lists).
+///     - The application must not call this function from simultaneous threads
+///       with the same immediate command list handle.
+///     - The command lists are submitted to the device in the order they are
+///       received by the driver, whether from multiple calls (on the same or
+///       different threads) or a single call with multiple command lists.
+///     - The application must ensure the command lists are accessible by the
+///       device on which the immediate command list was created.
+///     - The application must ensure the device is not currently referencing
+///       the appended command list since the implementation is allowed to
+///       modify the contents of the command list for submission.
+///     - The application must only append command lists created with an
+///       identical command queue group ordinal to the immediate command list.
+///     - The application must ensure the immediate command list, command lists
+///       and events were created on the same context.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.16. Use
+///             ::zeCommandListImmediateAppendCommandListsWithParameters instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandListImmediate`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phCommandLists`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListImmediateAppendCommandListsExp(
+    ze_command_list_handle_t hCommandListImmediate,                         ///< [in] handle of the immediate command list
+    uint32_t numCommandLists,                                               ///< [in] number of command lists
+    ze_command_list_handle_t* phCommandLists,                               ///< [in][range(0, numCommandLists)] handles of command lists
+    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
+                                                                            ///<    - if not null, this event is signaled after the completion of all
+                                                                            ///< appended command lists
+    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before executing appended
+                                                                            ///< command lists; must be 0 if nullptr == phWaitEvents
+    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handles of events to wait on
+                                                                            ///< before executing appended command lists.
+                                                                            ///<    - if not null, all wait events must be satisfied prior to the start
+                                                                            ///< of any appended command list(s)
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Appends command lists to dispatch from an immediate command list with
+///        additional parameters.
+/// 
+/// @details
+///     - The application must call this function only with command lists
+///       created with ::zeCommandListCreateImmediate.
+///     - The command lists passed to this function in the `phCommandLists`
+///       argument must be regular command lists (i.e. not immediate command
+///       lists).
+///     - The application must not call this function from simultaneous threads
+///       with the same immediate command list handle.
+///     - The command lists are submitted to the device in the order they are
+///       received by the driver, whether from multiple calls (on the same or
+///       different threads) or a single call with multiple command lists.
+///     - The application must ensure the command lists are accessible by the
+///       device on which the immediate command list was created.
+///     - The application must ensure the device is not currently referencing
+///       the appended command list since the implementation is allowed to
+///       modify the contents of the command list for submission.
+///     - The application must only append command lists created with an
+///       identical command queue group ordinal to the immediate command list.
+///     - The application must ensure the immediate command list, command lists
+///       and events were created on the same context.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandListImmediate`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phCommandLists`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///         + an extension passed via pNext is not supported
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListImmediateAppendCommandListsWithParameters(
+    ze_command_list_handle_t hCommandListImmediate,                         ///< [in] handle of the immediate command list
+    uint32_t numCommandLists,                                               ///< [in] number of command lists
+    ze_command_list_handle_t* phCommandLists,                               ///< [in][range(0, numCommandLists)] handles of command lists
+    const void* pNext,                                                      ///< [in][optional] additional extensions passed to the function
+    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
+                                                                            ///<    - if not null, this event is signaled after the completion of all
+                                                                            ///< appended command lists
+    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before executing appended
+                                                                            ///< command lists; must be 0 if nullptr == phWaitEvents
+    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handles of events to wait on
+                                                                            ///< before executing appended command lists.
+                                                                            ///<    - if not null, all wait events must be satisfied prior to the start
+                                                                            ///< of any appended command list(s)
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for supporting compute graphs with dynamic properties.
+// [DEPRECATED since 1.20] Use ::ZE_MUTABLE_COMMAND_LIST_EXT_NAME instead.
+#if !defined(__GNUC__)
+#pragma region mutableCommandListExp
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_MUTABLE_COMMAND_LIST_EXP_NAME
+/// @brief [DEPRECATED since 1.20] Mutable Command List Extension Name
+/// 
+/// @deprecated Since 1.20. Use ::ZE_MUTABLE_COMMAND_LIST_EXT_NAME instead.
+#define ZE_MUTABLE_COMMAND_LIST_EXP_NAME  "ZE_experimental_mutable_command_list"
+#endif // ZE_MUTABLE_COMMAND_LIST_EXP_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable Command List Extension Version(s)
+/// 
+/// @deprecated Since 1.20. Use ::ZE_MUTABLE_COMMAND_LIST_EXT_NAME instead.
+typedef enum _ze_mutable_command_list_exp_version_t
+{
+    ZE_MUTABLE_COMMAND_LIST_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),      ///< version 1.0
+    ZE_MUTABLE_COMMAND_LIST_EXP_VERSION_1_1 = ZE_MAKE_VERSION( 1, 1 ),      ///< version 1.1
+    ZE_MUTABLE_COMMAND_LIST_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 1 ),  ///< latest known version
+    ZE_MUTABLE_COMMAND_LIST_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MUTABLE_COMMAND_LIST_EXP_VERSION_* ENUMs
+
+} ze_mutable_command_list_exp_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable command flags
+/// 
+/// @deprecated Since 1.20. Use ::ze_mutable_command_ext_flags_t instead.
+typedef uint32_t ze_mutable_command_exp_flags_t;
+typedef enum _ze_mutable_command_exp_flag_t
+{
+    ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_ARGUMENTS = ZE_BIT(0),               ///< kernel arguments
+    ZE_MUTABLE_COMMAND_EXP_FLAG_GROUP_COUNT = ZE_BIT(1),                    ///< kernel group count
+    ZE_MUTABLE_COMMAND_EXP_FLAG_GROUP_SIZE = ZE_BIT(2),                     ///< kernel group size
+    ZE_MUTABLE_COMMAND_EXP_FLAG_GLOBAL_OFFSET = ZE_BIT(3),                  ///< kernel global offset
+    ZE_MUTABLE_COMMAND_EXP_FLAG_SIGNAL_EVENT = ZE_BIT(4),                   ///< command signal event
+    ZE_MUTABLE_COMMAND_EXP_FLAG_WAIT_EVENTS = ZE_BIT(5),                    ///< command wait events
+    ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_INSTRUCTION = ZE_BIT(6),             ///< command kernel
+    ZE_MUTABLE_COMMAND_EXP_FLAG_GRAPH_ARGUMENTS = ZE_BIT(7),                ///< graph arguments
+    ZE_MUTABLE_COMMAND_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MUTABLE_COMMAND_EXP_FLAG_* ENUMs
+
+} ze_mutable_command_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable command identifier descriptor
+/// 
+/// @deprecated Since 1.20. Use ::ze_mutable_command_id_ext_desc_t instead.
+typedef struct _ze_mutable_command_id_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_mutable_command_exp_flags_t flags;                                   ///< [in] mutable command flags.
+                                                                            ///<  - must be 0 (default, equivalent to setting all flags bar kernel
+                                                                            ///< instruction), or a valid combination of ::ze_mutable_command_exp_flag_t
+                                                                            ///<  - in order to include kernel instruction mutation,
+                                                                            ///< ::ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_INSTRUCTION must be explicitly included
+
+} ze_mutable_command_id_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable command list flags
+/// 
+/// @deprecated Since 1.20. Use ::ze_mutable_command_list_ext_flags_t instead.
+typedef uint32_t ze_mutable_command_list_exp_flags_t;
+typedef enum _ze_mutable_command_list_exp_flag_t
+{
+    ZE_MUTABLE_COMMAND_LIST_EXP_FLAG_RESERVED = ZE_BIT(0),                  ///< reserved
+    ZE_MUTABLE_COMMAND_LIST_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MUTABLE_COMMAND_LIST_EXP_FLAG_* ENUMs
+
+} ze_mutable_command_list_exp_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable command list properties
+/// 
+/// @deprecated Since 1.20. Use ::ze_mutable_command_list_ext_properties_t instead.
+typedef struct _ze_mutable_command_list_exp_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_mutable_command_list_exp_flags_t mutableCommandListFlags;            ///< [out] mutable command list flags
+    ze_mutable_command_exp_flags_t mutableCommandFlags;                     ///< [out] mutable command flags
+
+} ze_mutable_command_list_exp_properties_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable command list descriptor
+/// 
+/// @deprecated Since 1.20. Use ::ze_mutable_command_list_ext_desc_t instead.
+typedef struct _ze_mutable_command_list_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_mutable_command_list_exp_flags_t flags;                              ///< [in] mutable command list flags.
+                                                                            ///<  - must be 0 (default) or a valid combination of ::ze_mutable_command_list_exp_flag_t
+
+} ze_mutable_command_list_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable commands descriptor
+/// 
+/// @deprecated Since 1.20. Use ::ze_mutable_commands_ext_desc_t instead.
+typedef struct _ze_mutable_commands_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t flags;                                                         ///< [in] must be 0, this field is reserved for future use
+
+} ze_mutable_commands_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable kernel argument descriptor
+/// 
+/// @deprecated Since 1.20. Use ::ze_mutable_kernel_argument_ext_desc_t instead.
+typedef struct _ze_mutable_kernel_argument_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint64_t commandId;                                                     ///< [in] command identifier
+    uint32_t argIndex;                                                      ///< [in] kernel argument index
+    size_t argSize;                                                         ///< [in] kernel argument size
+    const void* pArgValue;                                                  ///< [in] pointer to kernel argument value
+
+} ze_mutable_kernel_argument_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable kernel group count descriptor
+/// 
+/// @deprecated Since 1.20. Use ::ze_mutable_group_count_ext_desc_t instead.
+typedef struct _ze_mutable_group_count_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint64_t commandId;                                                     ///< [in] command identifier
+    const ze_group_count_t* pGroupCount;                                    ///< [in] pointer to group count
+
+} ze_mutable_group_count_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable kernel group size descriptor
+/// 
+/// @deprecated Since 1.20. Use ::ze_mutable_group_size_ext_desc_t instead.
+typedef struct _ze_mutable_group_size_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint64_t commandId;                                                     ///< [in] command identifier
+    uint32_t groupSizeX;                                                    ///< [in] group size for X dimension to use for the kernel
+    uint32_t groupSizeY;                                                    ///< [in] group size for Y dimension to use for the kernel
+    uint32_t groupSizeZ;                                                    ///< [in] group size for Z dimension to use for the kernel
+
+} ze_mutable_group_size_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable kernel global offset descriptor
+/// 
+/// @deprecated Since 1.20. Use ::ze_mutable_global_offset_ext_desc_t instead.
+typedef struct _ze_mutable_global_offset_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint64_t commandId;                                                     ///< [in] command identifier
+    uint32_t offsetX;                                                       ///< [in] global offset for X dimension to use for this kernel
+    uint32_t offsetY;                                                       ///< [in] global offset for Y dimension to use for this kernel
+    uint32_t offsetZ;                                                       ///< [in] global offset for Z dimension to use for this kernel
+
+} ze_mutable_global_offset_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Mutable graph argument descriptor
+/// 
+/// @deprecated Since 1.20. Use ::ze_mutable_graph_argument_ext_desc_t instead.
+typedef struct _ze_mutable_graph_argument_exp_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint64_t commandId;                                                     ///< [in] command identifier
+    uint32_t argIndex;                                                      ///< [in] graph argument index
+    const void* pArgValue;                                                  ///< [in] pointer to graph argument value
+
+} ze_mutable_graph_argument_exp_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Returns a unique command identifier for the
+///        next command to be appended to a command list.
+/// 
+/// @details
+///     - This function may only be called for a mutable command list.
+///     - This function may not be called on a closed command list.
+///     - This function may be called from simultaneous threads with the same
+///       command list handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.20. Use ::zeCommandListGetNextCommandIdExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == desc`
+///         + `nullptr == pCommandId`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `0xff < desc->flags`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListGetNextCommandIdExp(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    const ze_mutable_command_id_exp_desc_t* desc,                           ///< [in] pointer to mutable command identifier descriptor
+    uint64_t* pCommandId                                                    ///< [out] pointer to mutable command identifier to be written
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Returns a unique command identifier for the
+///        next command to be appended to a command list. Provides possible
+///        kernel handles for kernel mutation when
+///        ::ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_INSTRUCTION flag is present.
+/// 
+/// @details
+///     - This function may only be called for a mutable command list.
+///     - This function may not be called on a closed command list.
+///     - This function may be called from simultaneous threads with the same
+///       command list handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.20. Use ::zeCommandListGetNextCommandIdWithKernelsExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == desc`
+///         + `nullptr == pCommandId`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `0xff < desc->flags`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListGetNextCommandIdWithKernelsExp(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    const ze_mutable_command_id_exp_desc_t* desc,                           ///< [in][out] pointer to mutable command identifier descriptor
+    uint32_t numKernels,                                                    ///< [in][optional] number of entries on phKernels list
+    ze_kernel_handle_t* phKernels,                                          ///< [in][optional][range(0, numKernels)] list of kernels that user can
+                                                                            ///< switch between using ::zeCommandListUpdateMutableCommandKernelsExp
+                                                                            ///< call
+    uint64_t* pCommandId                                                    ///< [out] pointer to mutable command identifier to be written
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Updates mutable commands.
+/// 
+/// @details
+///     - This function may only be called for a mutable command list.
+///     - The application must synchronize mutable command list execution before
+///       calling this function.
+///     - The application must close a mutable command list after completing all
+///       updates.
+///     - This function must not be called from simultaneous threads with the
+///       same command list handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.20. Use ::zeCommandListUpdateMutableCommandsExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == desc`
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + Invalid kernel argument or not matching update descriptor provided
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListUpdateMutableCommandsExp(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    const ze_mutable_commands_exp_desc_t* desc                              ///< [in] pointer to mutable commands descriptor; multiple descriptors may
+                                                                            ///< be chained via `pNext` member
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Query whether a command list was created with
+///        the mutable command list extension.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.20. Use ::zeCommandListIsMutableExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pIsMutable`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListIsMutableExp(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    ze_bool_t* pIsMutable                                                   ///< [out] pointer bool determining whether command list was created with
+                                                                            ///< mutable extension
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Updates the signal event for a mutable command
+///        in a mutable command list.
+/// 
+/// @details
+///     - This function may only be called for a mutable command list.
+///     - The type, scope and flags of the signal event must match those of the
+///       source command.
+///     - The application must synchronize mutable command list execution before
+///       calling this function.
+///     - The application must close a mutable command list after completing all
+///       updates.
+///     - This function must not be called from simultaneous threads with the
+///       same command list handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.20. Use ::zeCommandListUpdateMutableCommandSignalEventExt
+///             instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListUpdateMutableCommandSignalEventExp(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    uint64_t commandId,                                                     ///< [in] command identifier
+    ze_event_handle_t hSignalEvent                                          ///< [in][optional] handle of the event to signal on completion
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Updates the wait events for a mutable command
+///        in a mutable command list.
+/// 
+/// @details
+///     - This function may only be called for a mutable command list.
+///     - The number of wait events must match that of the source command.
+///     - The type, scope and flags of the wait events must match those of the
+///       source command.
+///     - Passing `nullptr` as the wait events will update the command to not
+///       wait on any events prior to dispatch.
+///     - Passing `nullptr` as an event on event wait list will remove event
+///       dependency from this wait list slot.
+///     - The application must synchronize mutable command list execution before
+///       calling this function.
+///     - The application must close a mutable command list after completing all
+///       updates.
+///     - This function must not be called from simultaneous threads with the
+///       same command list handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.20. Use ::zeCommandListUpdateMutableCommandWaitEventsExt
+///             instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_SIZE
+///         + The `numWaitEvents` parameter does not match that of the original command.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListUpdateMutableCommandWaitEventsExp(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    uint64_t commandId,                                                     ///< [in] command identifier
+    uint32_t numWaitEvents,                                                 ///< [in][optional] the number of wait events
+    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
+                                                                            ///< on before launching
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief [DEPRECATED since 1.20] Updates the kernel for a mutable command in a
+///        mutable command list.
+/// 
+/// @details
+///     - This function may only be called for a mutable command list.
+///     - The kernel handle must be from the provided list for given command id.
+///     - The application must synchronize mutable command list execution before
+///       calling this function.
+///     - The application must close a mutable command list after completing all
+///       updates.
+///     - This function must not be called from simultaneous threads with the
+///       same command list handle.
+///     - This function must be called before updating kernel arguments and
+///       dispatch parameters, when kernel is mutated.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @deprecated Since 1.20. Use ::zeCommandListUpdateMutableCommandKernelsExt instead.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pCommandId`
+///         + `nullptr == phKernels`
+///     - ::ZE_RESULT_ERROR_INVALID_KERNEL_HANDLE
+///         + Invalid kernel handle provided for the mutation kernel instruction operation.
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListUpdateMutableCommandKernelsExp(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    uint32_t numKernels,                                                    ///< [in] the number of kernels to update
+    uint64_t* pCommandId,                                                   ///< [in][range(0, numKernels)] command identifier
+    ze_kernel_handle_t* phKernels                                           ///< [in][range(0, numKernels)] handle of the kernel for a command
+                                                                            ///< identifier to switch to
+    );
 
 #if !defined(__GNUC__)
 #pragma endregion
@@ -9753,6 +15400,20 @@ typedef enum _ze_driver_ddi_handle_ext_flag_t
 /// @details
 ///     - This structure may be returned from ::zeDriverGetProperties, via the
 ///       `pNext` member of ::ze_driver_properties_t.
+///     - Starting from spec version 1.17, support for this extension is assumed
+///       for any driver reporting API version 1.17 or later via
+///       ::zeDriverGetApiVersion; the loader does NOT need to query the
+///       extension property for such drivers.
+///     - For drivers reporting API version 1.16 or earlier, the loader must
+///       check for this extension before using DDI handles.
+///     - This guarantee enables Level Zero extensions introduced in spec v1.17
+///       or later to embed handles directly inside Level Zero structures (e.g.,
+///       via pNext chains) without requiring the loader to translate or unwrap
+///       handles.
+///     - Additionally, drivers may assume the loader will dispatch calls
+///       exclusively via the DDI tables embedded in their handles; the only
+///       exception is the global DDI table used during driver initialization
+///       and to read the reported API version.
 typedef struct _ze_driver_ddi_handles_ext_properties_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
@@ -9780,7 +15441,8 @@ typedef struct _ze_driver_ddi_handles_ext_properties_t
 typedef enum _ze_external_semaphore_ext_version_t
 {
     ZE_EXTERNAL_SEMAPHORE_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),        ///< version 1.0
-    ZE_EXTERNAL_SEMAPHORE_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),    ///< latest known version
+    ZE_EXTERNAL_SEMAPHORE_EXT_VERSION_1_1 = ZE_MAKE_VERSION( 1, 1 ),        ///< version 1.1
+    ZE_EXTERNAL_SEMAPHORE_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 1 ),    ///< latest known version
     ZE_EXTERNAL_SEMAPHORE_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EXTERNAL_SEMAPHORE_EXT_VERSION_* ENUMs
 
 } ze_external_semaphore_ext_version_t;
@@ -10041,6 +15703,118 @@ zeCommandListAppendWaitExternalSemaphoreExt(
                                                                             ///< if `nullptr == phWaitEvents`
     ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
                                                                             ///< on before launching
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Signal an external semaphore on a command queue
+/// 
+/// @details
+///     - Signals an external semaphore.
+///     - The signal is ordered against the command lists submitted to the same
+///       command queue, and is honoured when the command queue reaches this
+///       point in its submission order.
+///     - Unlike ::zeCommandListAppendSignalExternalSemaphoreExt, the value is
+///       taken at submission rather than when the operation is appended, so a
+///       command list recorded once may be replayed with
+///       ::zeCommandQueueExecuteCommandLists against a different value each
+///       time.
+///     - This function may be called from simultaneous threads with the same
+///       command queue handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandQueue`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phSemaphores`
+///         + `nullptr == signalParams`
+///     - ::ZE_RESULT_ERROR_INVALID_SYNCHRONIZATION_OBJECT
+///     - ::ZE_RESULT_ERROR_INVALID_SIZE
+///         + `(nullptr == phWaitEvents) && (0 < numWaitEvents)`
+///         + `(nullptr == phSemaphores) && (0 < numSemaphores)`
+///         + `(nullptr == signalParams) && (0 < numSemaphores)`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandQueueSignalExternalSemaphoreExt(
+    ze_command_queue_handle_t hCommandQueue,                                ///< [in] The command queue handle.
+    uint32_t numSemaphores,                                                 ///< [in] The number of external semaphores.
+    ze_external_semaphore_ext_handle_t* phSemaphores,                       ///< [in][range(0, numSemaphores)] The array of pointers to external
+                                                                            ///< semaphore handles to be signaled by the command queue.
+    ze_external_semaphore_signal_params_ext_t* signalParams,                ///< [in][range(0, numSemaphores)] The array of pointers to external
+                                                                            ///< semaphore signal parameters.
+    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
+    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before signaling; must be 0
+                                                                            ///< if `nullptr == phWaitEvents`
+    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
+                                                                            ///< on before signaling
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Wait on external semaphores on a command queue
+/// 
+/// @details
+///     - Waits on external semaphores.
+///     - The wait is ordered against the command lists submitted to the same
+///       command queue, and blocks execution of subsequent submissions until
+///       the semaphores reach the requested values.
+///     - Unlike ::zeCommandListAppendWaitExternalSemaphoreExt, the value is
+///       taken at submission rather than when the operation is appended, so a
+///       command list recorded once may be replayed with
+///       ::zeCommandQueueExecuteCommandLists against a different value each
+///       time.
+///     - This function may be called from simultaneous threads with the same
+///       command queue handle.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandQueue`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phSemaphores`
+///         + `nullptr == waitParams`
+///     - ::ZE_RESULT_ERROR_INVALID_SYNCHRONIZATION_OBJECT
+///     - ::ZE_RESULT_ERROR_INVALID_SIZE
+///         + `(nullptr == phWaitEvents) && (0 < numWaitEvents)`
+///         + `(nullptr == phSemaphores) && (0 < numSemaphores)`
+///         + `(nullptr == waitParams) && (0 < numSemaphores)`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandQueueWaitExternalSemaphoreExt(
+    ze_command_queue_handle_t hCommandQueue,                                ///< [in] The command queue handle.
+    uint32_t numSemaphores,                                                 ///< [in] The number of external semaphores.
+    ze_external_semaphore_ext_handle_t* phSemaphores,                       ///< [in][range(0, numSemaphores)] The array of pointers to external
+                                                                            ///< semaphore handles to be waited on by the command queue.
+    ze_external_semaphore_wait_params_ext_t* waitParams,                    ///< [in][range(0, numSemaphores)] The array of pointers to external
+                                                                            ///< semaphore wait parameters.
+    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
+    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before waiting; must be 0
+                                                                            ///< if `nullptr == phWaitEvents`
+    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
+                                                                            ///< on before waiting
     );
 
 #if !defined(__GNUC__)
@@ -10803,9 +16577,9 @@ zeDriverRTASFormatCompatibilityCheckExt(
 ///     - All provided data buffers must be host-accessible. The referenced
 ///       scene data (index- and vertex- buffers) have to be accessible from the
 ///       host, and will **not** be referenced by the build acceleration structure.
-///     - The acceleration structure buffer is typicall a host allocation that
+///     - The acceleration structure buffer is typically a host allocation that
 ///       is later manually copied to a device allocation. Alternatively one can
-///       also use a shared USM allocation as acceration structure buffer and
+///       also use a shared USM allocation as acceleration structure buffer and
 ///       skip the copy.
 ///     - A successfully constructed acceleration structure is entirely
 ///       self-contained. There is no requirement for input data to persist
@@ -11197,7 +16971,7 @@ zeDeviceGetVectorWidthPropertiesExt(
 #if !defined(__GNUC__)
 #pragma endregion
 #endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Mapping External Memory as part of host llocation
+// Intel 'oneAPI' Level-Zero Extension APIs for Mapping External Memory as part of host allocation
 #if !defined(__GNUC__)
 #pragma region externalMemMap
 #endif
@@ -11224,15 +16998,46 @@ typedef enum _ze_external_memmap_sysmem_ext_version_t
 ///     - This structure may be passed to ::zeMemAllocHost, via the `pNext`
 ///       member of ::ze_host_mem_alloc_desc_t to map system memory for a host
 ///       allocation.
-///     - The system memory pointer and size being mapped must be page aligned
-///       based on the supported page sizes on the device.
+///     - The `pSystemMemory` pointer and `size` being mapped must be aligned to
+///       the host page size. The host page size must be queried using
+///       operating-system-specific calls, as the mapped memory originates from
+///       the system allocator rather than from Level-Zero; there is no
+///       Level-Zero query for this value.
+///     - On success, the pointer returned from ::zeMemAllocHost is identical to
+///       `pSystemMemory`; the mapping preserves the virtual address, so the
+///       same address is valid on both the host and the device.
+///     - Memory from the application's heap, stack, or statically-allocated
+///       (global) storage is supported. Support for memory obtained by other
+///       means is platform- and driver-dependent and is not guaranteed. If
+///       `pSystemMemory` points to a memory type that cannot be mapped,
+///       ::zeMemAllocHost returns ::ZE_RESULT_ERROR_INVALID_ARGUMENT.
+///     - Host memory that is read-only can only be mapped successfully when the
+///       ::ZE_HOST_MEM_ALLOC_FLAG_MEM_READ_ONLY flag is set in
+///       ::ze_host_mem_alloc_desc_t; in that case device access to the mapped
+///       memory is read-only.
+///     - The system memory referenced by `pSystemMemory` must remain valid for
+///       the entire lifetime of the resulting allocation. Freeing or unmapping
+///       the underlying system memory before the allocation is released results
+///       in undefined behavior.
+///     - Mapped memory ranges must not overlap. Releasing a mapping with
+///       ::zeMemFree tears down the device page-table entries for its virtual
+///       address range. Because these page tables are shared across imports,
+///       releasing a mapping that overlaps another import also tears down the
+///       overlapping device page-table entries, leaving the other allocation
+///       invalid for device access. The host system memory itself is
+///       unaffected.
+///     - After mapping, ::zeMemGetAllocProperties reports the allocation type
+///       as ::ZE_MEMORY_TYPE_HOST_IMPORTED.
+///     - The mapping is released by passing the pointer to ::zeMemFree, like
+///       any other host allocation.
 typedef struct _ze_external_memmap_sysmem_ext_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
-    const void* pSystemMemory;                                              ///< [in] system memory pointer to map; must be page-aligned.
-    uint64_t size;                                                          ///< [in] size of the system memory to map; must be page-aligned.
+    void* pSystemMemory;                                                    ///< [in] system memory pointer to map; must be page-aligned.
+    uint64_t size;                                                          ///< [in] size of the system memory to map; must be a multiple of the page
+                                                                            ///< size.
 
 } ze_external_memmap_sysmem_ext_desc_t;
 
@@ -11352,8 +17157,8 @@ typedef struct _ze_device_usablemem_size_ext_properties_t
                                                                             ///< structure (i.e. contains stype and pNext).
     uint64_t currUsableMemSize;                                             ///< [out] Returns the available usable memory at the device level. This is
                                                                             ///< typically less than or equal to the available physical memory on the
-                                                                            ///< device. It important to note that usable memory size reported is
-                                                                            ///< transient in nature and cannot be used to reliably guarentee success
+                                                                            ///< device. It is important to note that usable memory size reported is
+                                                                            ///< transient in nature and cannot be used to reliably guarantee success
                                                                             ///< of future allocations. The usable memory includes all the memory that
                                                                             ///< the clients can allocate for their use and by L0 Core for its internal
                                                                             ///< allocations.
@@ -11432,9 +17237,11 @@ typedef enum _ze_ipc_mem_handle_type_ext_version_t
 typedef uint32_t ze_ipc_mem_handle_type_flags_t;
 typedef enum _ze_ipc_mem_handle_type_flag_t
 {
-    ZE_IPC_MEM_HANDLE_TYPE_FLAG_DEFAULT = ZE_BIT(0),                        ///< Local IPC memory handle type for use within the same machine.
-    ZE_IPC_MEM_HANDLE_TYPE_FLAG_FABRIC_ACCESSIBLE = ZE_BIT(1),              ///< Fabric accessible IPC memory handle type for use across machines via a
-                                                                            ///< supported fabric.
+    ZE_IPC_MEM_HANDLE_TYPE_FLAG_DEFAULT = ZE_BIT(0),                        ///< Local IPC memory handle type for use within the same device. This is
+                                                                            ///< the default if no flags are specified and does not indicate if the
+                                                                            ///< handle is shareable across devices or machines.
+    ZE_IPC_MEM_HANDLE_TYPE_FLAG_FABRIC_ACCESSIBLE = ZE_BIT(1),              ///< Fabric accessible IPC memory handle type for use across devices or
+                                                                            ///< machines via a supported fabric.
     ZE_IPC_MEM_HANDLE_TYPE_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IPC_MEM_HANDLE_TYPE_FLAG_* ENUMs
 
 } ze_ipc_mem_handle_type_flag_t;
@@ -11464,6 +17271,15 @@ typedef struct _ze_ipc_mem_handle_type_ext_desc_t
 ///       allocation; i.e. the value returned from ::zeMemAllocDevice or from
 ///       ::zeMemAllocHost, respectively or allocated from
 ///       ::zePhysicalMemCreate.
+///     - The pointer may also be a virtual address that was mapped to a
+///       physical memory object via ::zeVirtualMemMap; in that case, the IPC
+///       handle represents the underlying physical memory object.
+///     - Only one physical memory object may be associated with a single IPC
+///       handle at a time; the virtual address range passed must map to exactly
+///       one physical memory object, unless a
+///       ::ze_ipc_phys_mem_handle_range_ext_desc_t is chained via `pNext` to
+///       capture a range spanning multiple physical memory objects into a
+///       single IPC handle.
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function must be thread-safe.
 /// 
@@ -11497,573 +17313,1094 @@ zeMemGetIpcHandleWithProperties(
 #if !defined(__GNUC__)
 #pragma endregion
 #endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Cache Reservation
+// Level-Zero Extension for Record and Replay of Graphs.
 #if !defined(__GNUC__)
-#pragma region cacheReservation
+#pragma region graph
 #endif
 ///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_CACHE_RESERVATION_EXT_NAME
-/// @brief Cache_Reservation Extension Name
-#define ZE_CACHE_RESERVATION_EXT_NAME  "ZE_extension_cache_reservation"
-#endif // ZE_CACHE_RESERVATION_EXT_NAME
+#ifndef ZE_RECORD_REPLAY_GRAPH_EXT_NAME
+/// @brief Record and Replay Graph Extension Name
+#define ZE_RECORD_REPLAY_GRAPH_EXT_NAME  "ZE_extension_record_replay_graph"
+#endif // ZE_RECORD_REPLAY_GRAPH_EXT_NAME
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Cache_Reservation Extension Version(s)
-typedef enum _ze_cache_reservation_ext_version_t
+/// @brief Record and Replay Graph Extension Version(s)
+typedef enum _ze_record_replay_graph_ext_version_t
 {
-    ZE_CACHE_RESERVATION_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),         ///< version 1.0
-    ZE_CACHE_RESERVATION_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),     ///< latest known version
-    ZE_CACHE_RESERVATION_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_CACHE_RESERVATION_EXT_VERSION_* ENUMs
+    ZE_RECORD_REPLAY_GRAPH_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),       ///< version 1.0
+    ZE_RECORD_REPLAY_GRAPH_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),   ///< latest known version
+    ZE_RECORD_REPLAY_GRAPH_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RECORD_REPLAY_GRAPH_EXT_VERSION_* ENUMs
 
-} ze_cache_reservation_ext_version_t;
+} ze_record_replay_graph_ext_version_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Cache Reservation Region
-typedef enum _ze_cache_ext_region_t
+/// @brief Record and Replay Graph capability flags
+typedef uint32_t ze_record_replay_graph_ext_flags_t;
+typedef enum _ze_record_replay_graph_ext_flag_t
 {
-    ZE_CACHE_EXT_REGION_ZE_CACHE_REGION_DEFAULT = 0,                        ///< [DEPRECATED] utilize driver default scheme. Use
-                                                                            ///< ::ZE_CACHE_EXT_REGION_DEFAULT.
-    ZE_CACHE_EXT_REGION_ZE_CACHE_RESERVE_REGION = 1,                        ///< [DEPRECATED] utilize reserved region. Use
-                                                                            ///< ::ZE_CACHE_EXT_REGION_RESERVED.
-    ZE_CACHE_EXT_REGION_ZE_CACHE_NON_RESERVED_REGION = 2,                   ///< [DEPRECATED] utilize non-reserverd region. Use
-                                                                            ///< ::ZE_CACHE_EXT_REGION_NON_RESERVED.
-    ZE_CACHE_EXT_REGION_DEFAULT = 0,                                        ///< utilize driver default scheme
-    ZE_CACHE_EXT_REGION_RESERVED = 1,                                       ///< utilize reserved region
-    ZE_CACHE_EXT_REGION_NON_RESERVED = 2,                                   ///< utilize non-reserverd region
-    ZE_CACHE_EXT_REGION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_CACHE_EXT_REGION_* ENUMs
+    ZE_RECORD_REPLAY_GRAPH_EXT_FLAG_IMMUTABLE_GRAPH = ZE_BIT(0),            ///< Supports graphs that can't mutate
+    ZE_RECORD_REPLAY_GRAPH_EXT_FLAG_MUTABLE_GRAPH = ZE_BIT(1),              ///< Supports graphs that can mutate
+    ZE_RECORD_REPLAY_GRAPH_EXT_FLAG_SUBGRAPHS = ZE_BIT(2),                  ///< Supports appending a subgraph into a graph
+    ZE_RECORD_REPLAY_GRAPH_EXT_FLAG_APPEND_COMMANDLIST = ZE_BIT(3),         ///< Supports appending a command list into a graph
+    ZE_RECORD_REPLAY_GRAPH_EXT_FLAG_CB_EXTERNAL_IPC = ZE_BIT(4),            ///< Supports waiting/signaling events that were created with both
+                                                                            ///< ZE_EVENT_COUNTER_BASED_FLAG_IPC and
+                                                                            ///< ZE_EVENT_COUNTER_BASED_FLAG_GRAPH_EXTERNAL
+    ZE_RECORD_REPLAY_GRAPH_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RECORD_REPLAY_GRAPH_EXT_FLAG_* ENUMs
 
-} ze_cache_ext_region_t;
+} ze_record_replay_graph_ext_flag_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief CacheReservation structure
-/// 
-/// @details
-///     - This structure must be passed to ::zeDeviceGetCacheProperties via the
-///       `pNext` member of ::ze_device_cache_properties_t
-///     - Used for determining the max cache reservation allowed on device. Size
-///       of zero means no reservation available.
-typedef struct _ze_cache_reservation_ext_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    size_t maxCacheReservationSize;                                         ///< [out] max cache reservation size
-
-} ze_cache_reservation_ext_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Reserve Cache on Device
-/// 
-/// @details
-///     - The application may call this function but may not be successful as
-///       some other application may have reserve prior
-/// 
-/// @remarks
-///   _Analogues_
-///     - None
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hDevice`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeDeviceReserveCacheExt(
-    ze_device_handle_t hDevice,                                             ///< [in] handle of the device object
-    size_t cacheLevel,                                                      ///< [in] cache level where application want to reserve. If zero, then the
-                                                                            ///< driver shall default to last level of cache and attempt to reserve in
-                                                                            ///< that cache.
-    size_t cacheReservationSize                                             ///< [in] value for reserving size, in bytes. If zero, then the driver
-                                                                            ///< shall remove prior reservation
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Assign VA section to use reserved section
-/// 
-/// @details
-///     - The application may call this function to assign VA to particular
-///       reservartion region
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hDevice`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == ptr`
-///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `::ZE_CACHE_EXT_REGION_NON_RESERVED < cacheRegion`
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeDeviceSetCacheAdviceExt(
-    ze_device_handle_t hDevice,                                             ///< [in] handle of the device object
-    void* ptr,                                                              ///< [in] memory pointer to query
-    size_t regionSize,                                                      ///< [in] region size, in pages
-    ze_cache_ext_region_t cacheRegion                                       ///< [in] reservation region
-    );
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for supporting event query timestamps.
-#if !defined(__GNUC__)
-#pragma region eventquerytimestamps
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_EVENT_QUERY_TIMESTAMPS_EXP_NAME
-/// @brief Event Query Timestamps Extension Name
-#define ZE_EVENT_QUERY_TIMESTAMPS_EXP_NAME  "ZE_experimental_event_query_timestamps"
-#endif // ZE_EVENT_QUERY_TIMESTAMPS_EXP_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Event Query Timestamps Extension Version(s)
-typedef enum _ze_event_query_timestamps_exp_version_t
-{
-    ZE_EVENT_QUERY_TIMESTAMPS_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),    ///< version 1.0
-    ZE_EVENT_QUERY_TIMESTAMPS_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),///< latest known version
-    ZE_EVENT_QUERY_TIMESTAMPS_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_QUERY_TIMESTAMPS_EXP_VERSION_* ENUMs
-
-} ze_event_query_timestamps_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Query event timestamps for a device or sub-device.
-/// 
-/// @details
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-///     - The implementation must support ::ZE_EVENT_QUERY_TIMESTAMPS_EXP_NAME
-///       extension.
-///     - The implementation must return all timestamps for the specified event
-///       and device pair.
-///     - The implementation must return all timestamps for all sub-devices when
-///       device handle is parent device.
-///     - The implementation may return all timestamps for sub-devices when
-///       device handle is sub-device or may return 0 for count.
-/// 
-/// @remarks
-///   _Analogues_
-///     - None
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hEvent`
-///         + `nullptr == hDevice`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pCount`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeEventQueryTimestampsExp(
-    ze_event_handle_t hEvent,                                               ///< [in] handle of the event
-    ze_device_handle_t hDevice,                                             ///< [in] handle of the device to query
-    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of timestamp results.
-                                                                            ///< if count is zero, then the driver shall update the value with the
-                                                                            ///< total number of timestamps available.
-                                                                            ///< if count is greater than the number of timestamps available, then the
-                                                                            ///< driver shall update the value with the correct number of timestamps available.
-    ze_kernel_timestamp_result_t* pTimestamps                               ///< [in,out][optional][range(0, *pCount)] array of timestamp results.
-                                                                            ///< if count is less than the number of timestamps available, then driver
-                                                                            ///< shall only retrieve that number of timestamps.
-    );
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for supporting image memory properties.
-#if !defined(__GNUC__)
-#pragma region imagememoryproperties
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_IMAGE_MEMORY_PROPERTIES_EXP_NAME
-/// @brief Image Memory Properties Extension Name
-#define ZE_IMAGE_MEMORY_PROPERTIES_EXP_NAME  "ZE_experimental_image_memory_properties"
-#endif // ZE_IMAGE_MEMORY_PROPERTIES_EXP_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image Memory Properties Extension Version(s)
-typedef enum _ze_image_memory_properties_exp_version_t
-{
-    ZE_IMAGE_MEMORY_PROPERTIES_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),   ///< version 1.0
-    ZE_IMAGE_MEMORY_PROPERTIES_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),   ///< latest known version
-    ZE_IMAGE_MEMORY_PROPERTIES_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_MEMORY_PROPERTIES_EXP_VERSION_* ENUMs
-
-} ze_image_memory_properties_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image memory properties
-typedef struct _ze_image_memory_properties_exp_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    uint64_t size;                                                          ///< [out] size of image allocation in bytes.
-    uint64_t rowPitch;                                                      ///< [out] size of image row in bytes.
-    uint64_t slicePitch;                                                    ///< [out] size of image slice in bytes.
-
-} ze_image_memory_properties_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Query image memory properties.
-/// 
-/// @details
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-///     - The implementation must support ::ZE_IMAGE_MEMORY_PROPERTIES_EXP_NAME
-///       extension.
-/// 
-/// @remarks
-///   _Analogues_
-///     - None
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hImage`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pMemoryProperties`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeImageGetMemoryPropertiesExp(
-    ze_image_handle_t hImage,                                               ///< [in] handle of image object
-    ze_image_memory_properties_exp_t* pMemoryProperties                     ///< [in,out] query result for image memory properties.
-    );
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for supporting image views.
-#if !defined(__GNUC__)
-#pragma region imageview
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_IMAGE_VIEW_EXT_NAME
-/// @brief Image View Extension Name
-#define ZE_IMAGE_VIEW_EXT_NAME  "ZE_extension_image_view"
-#endif // ZE_IMAGE_VIEW_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image View Extension Version(s)
-typedef enum _ze_image_view_ext_version_t
-{
-    ZE_IMAGE_VIEW_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                ///< version 1.0
-    ZE_IMAGE_VIEW_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),            ///< latest known version
-    ZE_IMAGE_VIEW_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_VIEW_EXT_VERSION_* ENUMs
-
-} ze_image_view_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Create image view on the context.
-/// 
-/// @details
-///     - The application must only use the image view for the device, or its
-///       sub-devices, which was provided during creation.
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-///     - The implementation must support ::ZE_IMAGE_VIEW_EXT_NAME extension.
-///     - Image views are treated as images from the API.
-///     - Image views provide a mechanism to redescribe how an image is
-///       interpreted (e.g. different format).
-///     - Image views become disabled when their corresponding image resource is
-///       destroyed.
-///     - Use ::zeImageDestroy to destroy image view objects.
-/// 
-/// @remarks
-///   _Analogues_
-///     - None
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hContext`
-///         + `nullptr == hDevice`
-///         + `nullptr == hImage`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == desc`
-///         + `nullptr == phImageView`
-///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0x3 < desc->flags`
-///         + `::ZE_IMAGE_TYPE_BUFFER < desc->type`
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_IMAGE_FORMAT
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeImageViewCreateExt(
-    ze_context_handle_t hContext,                                           ///< [in] handle of the context object
-    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
-    const ze_image_desc_t* desc,                                            ///< [in] pointer to image descriptor
-    ze_image_handle_t hImage,                                               ///< [in] handle of image object to create view from
-    ze_image_handle_t* phImageView                                          ///< [out] pointer to handle of image object created for view
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_IMAGE_VIEW_EXP_NAME
-/// @brief Image View Extension Name
-#define ZE_IMAGE_VIEW_EXP_NAME  "ZE_experimental_image_view"
-#endif // ZE_IMAGE_VIEW_EXP_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image View Extension Version(s)
-typedef enum _ze_image_view_exp_version_t
-{
-    ZE_IMAGE_VIEW_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                ///< version 1.0
-    ZE_IMAGE_VIEW_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),            ///< latest known version
-    ZE_IMAGE_VIEW_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_VIEW_EXP_VERSION_* ENUMs
-
-} ze_image_view_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Create image view on the context.
-/// 
-/// @details
-///     - The application must only use the image view for the device, or its
-///       sub-devices, which was provided during creation.
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-///     - The implementation must support ::ZE_IMAGE_VIEW_EXP_NAME extension.
-///     - Image views are treated as images from the API.
-///     - Image views provide a mechanism to redescribe how an image is
-///       interpreted (e.g. different format).
-///     - Image views become disabled when their corresponding image resource is
-///       destroyed.
-///     - Use ::zeImageDestroy to destroy image view objects.
-///     - Note: This function is deprecated and replaced by
-///       ::zeImageViewCreateExt.
-/// 
-/// @remarks
-///   _Analogues_
-///     - None
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hContext`
-///         + `nullptr == hDevice`
-///         + `nullptr == hImage`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == desc`
-///         + `nullptr == phImageView`
-///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0x3 < desc->flags`
-///         + `::ZE_IMAGE_TYPE_BUFFER < desc->type`
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_IMAGE_FORMAT
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeImageViewCreateExp(
-    ze_context_handle_t hContext,                                           ///< [in] handle of the context object
-    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
-    const ze_image_desc_t* desc,                                            ///< [in] pointer to image descriptor
-    ze_image_handle_t hImage,                                               ///< [in] handle of image object to create view from
-    ze_image_handle_t* phImageView                                          ///< [out] pointer to handle of image object created for view
-    );
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for supporting image views for planar images.
-#if !defined(__GNUC__)
-#pragma region imageviewplanar
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_IMAGE_VIEW_PLANAR_EXT_NAME
-/// @brief Image View Planar Extension Name
-#define ZE_IMAGE_VIEW_PLANAR_EXT_NAME  "ZE_extension_image_view_planar"
-#endif // ZE_IMAGE_VIEW_PLANAR_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image View Planar Extension Version(s)
-typedef enum _ze_image_view_planar_ext_version_t
-{
-    ZE_IMAGE_VIEW_PLANAR_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),         ///< version 1.0
-    ZE_IMAGE_VIEW_PLANAR_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),     ///< latest known version
-    ZE_IMAGE_VIEW_PLANAR_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_VIEW_PLANAR_EXT_VERSION_* ENUMs
-
-} ze_image_view_planar_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image view planar descriptor
-typedef struct _ze_image_view_planar_ext_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    uint32_t planeIndex;                                                    ///< [in] the 0-based plane index (e.g. NV12 is 0 = Y plane, 1 UV plane)
-
-} ze_image_view_planar_ext_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_IMAGE_VIEW_PLANAR_EXP_NAME
-/// @brief Image View Planar Extension Name
-#define ZE_IMAGE_VIEW_PLANAR_EXP_NAME  "ZE_experimental_image_view_planar"
-#endif // ZE_IMAGE_VIEW_PLANAR_EXP_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image View Planar Extension Version(s)
-typedef enum _ze_image_view_planar_exp_version_t
-{
-    ZE_IMAGE_VIEW_PLANAR_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),         ///< version 1.0
-    ZE_IMAGE_VIEW_PLANAR_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),     ///< latest known version
-    ZE_IMAGE_VIEW_PLANAR_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_VIEW_PLANAR_EXP_VERSION_* ENUMs
-
-} ze_image_view_planar_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image view planar descriptor
-typedef struct _ze_image_view_planar_exp_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    uint32_t planeIndex;                                                    ///< [DEPRECATED] no longer supported, use
-                                                                            ///< ::ze_image_view_planar_ext_desc_t instead
-
-} ze_image_view_planar_exp_desc_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for specifying kernel scheduling hints.
-#if !defined(__GNUC__)
-#pragma region kernelSchedulingHints
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_KERNEL_SCHEDULING_HINTS_EXP_NAME
-/// @brief Kernel Scheduling Hints Extension Name
-#define ZE_KERNEL_SCHEDULING_HINTS_EXP_NAME  "ZE_experimental_scheduling_hints"
-#endif // ZE_KERNEL_SCHEDULING_HINTS_EXP_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Kernel Scheduling Hints Extension Version(s)
-typedef enum _ze_scheduling_hints_exp_version_t
-{
-    ZE_SCHEDULING_HINTS_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),          ///< version 1.0
-    ZE_SCHEDULING_HINTS_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),      ///< latest known version
-    ZE_SCHEDULING_HINTS_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_SCHEDULING_HINTS_EXP_VERSION_* ENUMs
-
-} ze_scheduling_hints_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Supported kernel scheduling hint flags
-typedef uint32_t ze_scheduling_hint_exp_flags_t;
-typedef enum _ze_scheduling_hint_exp_flag_t
-{
-    ZE_SCHEDULING_HINT_EXP_FLAG_OLDEST_FIRST = ZE_BIT(0),                   ///< Hint that the kernel prefers oldest-first scheduling
-    ZE_SCHEDULING_HINT_EXP_FLAG_ROUND_ROBIN = ZE_BIT(1),                    ///< Hint that the kernel prefers round-robin scheduling
-    ZE_SCHEDULING_HINT_EXP_FLAG_STALL_BASED_ROUND_ROBIN = ZE_BIT(2),        ///< Hint that the kernel prefers stall-based round-robin scheduling
-    ZE_SCHEDULING_HINT_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_SCHEDULING_HINT_EXP_FLAG_* ENUMs
-
-} ze_scheduling_hint_exp_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Device kernel scheduling hint properties queried using
-///        ::zeDeviceGetModuleProperties
-/// 
-/// @details
-///     - This structure may be returned from ::zeDeviceGetModuleProperties, via
-///       the `pNext` member of ::ze_device_module_properties_t.
-typedef struct _ze_scheduling_hint_exp_properties_t
+/// @brief Supported Record and Replay Graph properties. This structure is
+///        accepted as pNext to ::ze_device_properties_t
+typedef struct _ze_record_replay_graph_ext_properties_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
-    ze_scheduling_hint_exp_flags_t schedulingHintFlags;                     ///< [out] Supported kernel scheduling hints.
-                                                                            ///< May be 0 (none) or a valid combination of ::ze_scheduling_hint_exp_flag_t.
+    ze_record_replay_graph_ext_flags_t graphFlags;                          ///< [out] record and replay flags
 
-} ze_scheduling_hint_exp_properties_t;
+} ze_record_replay_graph_ext_properties_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Kernel scheduling hint descriptor
+/// @brief Handle of an executable graph object
+typedef struct _ze_executable_graph_handle_t *ze_executable_graph_handle_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Record and Replay Graph dump mode
+typedef enum _ze_record_replay_graph_ext_dump_mode_t
+{
+    ZE_RECORD_REPLAY_GRAPH_EXT_DUMP_MODE_DETAILED = 0x0,                    ///< detailed mode (default)
+    ZE_RECORD_REPLAY_GRAPH_EXT_DUMP_MODE_SIMPLE = 0x1,                      ///< simple mode
+    ZE_RECORD_REPLAY_GRAPH_EXT_DUMP_MODE_DETAILED_WITH_EVENT_NODES = 0x2,   ///< detailed mode with all event operations dumped as graph nodes
+    ZE_RECORD_REPLAY_GRAPH_EXT_DUMP_MODE_SIMPLE_WITH_EVENT_NODES = 0x3,     ///< simple mode with all event operations dumped as graph nodes
+    ZE_RECORD_REPLAY_GRAPH_EXT_DUMP_MODE_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RECORD_REPLAY_GRAPH_EXT_DUMP_MODE_* ENUMs
+
+} ze_record_replay_graph_ext_dump_mode_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Record and Replay Graph dump descriptor
 /// 
 /// @details
-///     - This structure may be passed to ::zeKernelSchedulingHintExp.
-typedef struct _ze_scheduling_hint_exp_desc_t
+///     - Accepted as pNext in ::zeGraphDumpContentsExt.
+typedef struct _ze_record_replay_graph_ext_dump_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
-    ze_scheduling_hint_exp_flags_t flags;                                   ///< [in] flags specifying kernel scheduling hints.
-                                                                            ///< must be 0 (default) or a valid combination of ::ze_scheduling_hint_exp_flag_t.
+    ze_record_replay_graph_ext_dump_mode_t mode;                            ///< [in] graph dump mode
 
-} ze_scheduling_hint_exp_desc_t;
+} ze_record_replay_graph_ext_dump_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Provide kernel scheduling hints that may improve performance
+/// @brief Callback function pointer type invoked when a graph is destroyed
+typedef void (ZE_CALLBACK_CONV *zex_mem_graph_free_callback_fn_t)(
+        void* pUserData                                                         ///< [in][optional] user data pointer provided at callback registration
+                                                                                ///< time
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Creates a new graph object.
 /// 
 /// @details
-///     - The scheduling hints may improve performance only and are not required
-///       for correctness.
-///     - If a specified scheduling hint is unsupported it will be silently
-///       ignored.
-///     - If two conflicting scheduling hints are specified there is no defined behavior;
-///       the hints may be ignored or one hint may be chosen arbitrarily.
-///     - The application must not call this function from simultaneous threads
-///       with the same kernel handle.
+///     - A newly created graph is an empty container for captured operations.
+///     - The application may instantiate executable graph objects from a
+///       recorded graph using ::zeGraphInstantiateExt.
+///     - The application may begin capturing into an empty graph using
+///       ::zeCommandListBeginCaptureIntoGraphExt.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hContext`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phGraph`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeGraphCreateExt(
+    ze_context_handle_t hContext,                                           ///< [in] handle of the context
+    const void* pNext,                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext)
+    ze_graph_handle_t* phGraph                                              ///< [out] pointer to handle of the graph object created
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Begins recording asynchronous append operations into a new graph
+///        associated with an immediate command list.
+/// 
+/// @details
+///     - Graph capture is intended for asynchronous append operations only;
+///       synchronous operations are not supported while capture is active and
+///       return ::ZE_RESULT_ERROR_GRAPH_CAPTURE_UNSUPPORTED.
+///     - The application must call this function only with an immediate command
+///       list.
+///     - The application must not call this function with a synchronous
+///       immediate command list.
+///     - After this call succeeds, append operations issued to the command list
+///       are recorded into a graph and are not submitted to the device. Events
+///       used by these operations are not signaled until capture ends and the
+///       graph is instantiated and executed.
+///     - If the device does not support
+///       ::ZE_RECORD_REPLAY_GRAPH_EXT_FLAG_APPEND_COMMANDLIST, then while
+///       capture is active, calling
+///       ::zeCommandListImmediateAppendCommandListsExp on the capturing command
+///       list returns an error (::ZE_RESULT_ERROR_GRAPH_CAPTURE_UNSUPPORTED).
+///     - If the device does not support
+///       ::ZE_RECORD_REPLAY_GRAPH_EXT_FLAG_SUBGRAPHS, then while capture is
+///       active, calling ::zeCommandListAppendGraphExt on the capturing command
+///       list returns an error (::ZE_RESULT_ERROR_GRAPH_CAPTURE_UNSUPPORTED).
+///     - While capture is active, host-side synchronization operations on
+///       recorded work, such as ::zeCommandListHostSynchronize or
+///       ::zeEventHostSynchronize, return
+///       ::ZE_RESULT_ERROR_GRAPH_CAPTURE_UNSUPPORTED.
+///     - While capture is active, internal counter-based events (i.e. without
+///       ZE_EVENT_COUNTER_BASED_FLAG_GRAPH_EXTERNAL) captured in the graph
+///       cannot be used outside the graph; such use returns an error
+///       (::ZE_RESULT_ERROR_GRAPH_INTERNAL_EVENT).
+///     - The command list on which capture starts is called the primary command
+///       list for a given capture session.
+///     - If an event signaled by a captured command list is used in the wait
+///       list of another immediate command list, that command list also enters
+///       graph capture mode. This creates a fork. The command list from which
+///       the fork originated is called the parent, and the forked command list
+///       is called the child. A child command list may itself be used to create
+///       additional forks, resulting in a tree of command lists participating
+///       in the same graph capture.
+///     - Subsequent signals from the parent command list to a child command
+///       list are allowed and do not create additional forks or capture
+///       sessions; the child command list remains in the same capture session
+///       as the parent command list.
+///     - Each fork is joined by signaling on the child command list and by
+///       waiting on that signal from another command list participating in the
+///       same graph capture.
+///     - Joins are transitive: the command list that waits on the child's
+///       signal need not be the child's parent command list. It may be any
+///       other command list in the same capture (for example, an ancestor or a
+///       sibling), provided that command list is itself joined, directly or
+///       transitively, back to the primary command list. In other words, a fork
+///       is considered joined when there exists a chain of joins leading from
+///       it to the primary command list. For example, if child command list A
+///       signals to child command list B, and B is subsequently joined
+///       (directly or transitively) back to the primary command list, then A is
+///       also considered joined through B.
+///     - A child command list may signal multiple times back to another command
+///       list, but only the last signal on the child command list may become
+///       part of the join operation.
+///     - Child command lists continue recording as long as the primary command
+///       list is in capture mode.
+///     - Commands that append work (for example, compute kernels or data
+///       transfers) to a recording child command list after the intended join
+///       operation are treated as unjoined work, and the graph is considered
+///       invalid. Commands that do not append work (for example, event signal
+///       and wait operations) are allowed after the join operation and do not
+///       invalidate the graph.
+///     - All restrictions described for ::zeCommandListBeginGraphCaptureExt
+///       apply to recording child command lists as well.
+///     - It is invalid to merge two separate graph capture sessions (i.e. with
+///       different primary command lists) by waiting on an event associated
+///       with a different graph (operation will return
+///       ::ZE_RESULT_ERROR_GRAPH_CAPTURE_MERGE_ATTEMPT).
+///     - If the device does not support
+///       ::ZE_RECORD_REPLAY_GRAPH_EXT_FLAG_CB_EXTERNAL_IPC, then using an event
+///       that was created with both ZE_EVENT_COUNTER_BASED_FLAG_IPC and
+///       ZE_EVENT_COUNTER_BASED_FLAG_GRAPH_EXTERNAL returns an error
+///       (::ZE_RESULT_ERROR_GRAPH_CAPTURE_UNSUPPORTED) during append
+///       operations.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListBeginGraphCaptureExt(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list to start capture on
+    const void* pNext                                                       ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext)
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Begins recording asynchronous append operations into an existing
+///        graph.
+/// 
+/// @details
+///     - The graph must be created with ::zeGraphCreateExt before calling this
+///       function.
+///     - The graph must be empty when capture begins.
+///     - After this call succeeds, the command list enters graph capture mode
+///       and all restrictions described for ::zeCommandListBeginGraphCaptureExt
+///       apply.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///         + `nullptr == hGraph`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListBeginCaptureIntoGraphExt(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list to start capture on
+    ze_graph_handle_t hGraph,                                               ///< [in] handle of the graph to capture into
+    const void* pNext                                                       ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext)
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Queries whether a command list is in graph capture mode.
+/// 
+/// @details
+///     - The function returns `ZE_RESULT_QUERY_TRUE` when the command list is
+///       in graph capture mode.
+///     - The function returns `ZE_RESULT_QUERY_FALSE` when the command list is
+///       not in graph capture mode.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListIsGraphCaptureEnabledExt(
+    ze_command_list_handle_t hCommandList                                   ///< [in] handle of the command list
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Ends graph capture on the primary command list and returns the
+///        recorded graph.
+/// 
+/// @details
+///     - This function may only be called on the primary command list used with
+///       ::zeCommandListBeginGraphCaptureExt or
+///       ::zeCommandListBeginCaptureIntoGraphExt.
+///     - If capture was started with ::zeCommandListBeginCaptureIntoGraphExt,
+///       the returned graph handle is the same graph handle that was provided
+///       when capture began.
+///     - The returned graph must be instantiated before execution.
+///     - This call ends graph capture mode on all command lists participating
+///       in the same graph capture (including forks).
+///     - After this call succeeds, subsequent append operations submit work to
+///       the device normally.
+///     - If capture mode is not active on the command list, an error is
+///       returned.
+///     - After this call succeeds, events signaled by previously captured
+///       commands do not create new forks.
+///     - After this call succeeds, internal counter-based events (i.e. without
+///       ZE_EVENT_COUNTER_BASED_FLAG_GRAPH_EXTERNAL) can be reused by the
+///       application and don't interfere with recorded state.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phGraph`
+///     - ::ZE_RESULT_ERROR_GRAPH_UNJOINED_FORKS
+///         + if graph contains unjoined forks
+///     - ::ZE_RESULT_ERROR_COMMAND_LIST_NOT_CAPTURING
+///         + if command list is not in graph capture mode
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListEndGraphCaptureExt(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list to end capture on
+    const void* pNext,                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext)
+    ze_graph_handle_t* phGraph                                              ///< [out] pointer to the captured graph handle
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Returns the graph associated with a command list that is in graph
+///        capture mode.
+/// 
+/// @details
+///     - This function may only be called while the command list is in graph
+///       capture mode.
+///     - The returned graph handle cannot be instantiated until capture is
+///       ended by ::zeCommandListEndGraphCaptureExt.
+///     - This function does not transfer ownership of the graph handle.
+///     - If the command list is not in graph capture mode, an error is returned
+///       and `*phGraph` is set to null.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phGraph`
+///     - ::ZE_RESULT_ERROR_COMMAND_LIST_NOT_CAPTURING
+///         + if command list is not in graph capture mode
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListGetGraphExt(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list that is in capture mode
+    ze_graph_handle_t* phGraph                                              ///< [out] pointer to the graph handle associated with the command list
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Returns the primary command list associated with a graph capture
+///        session.
+/// 
+/// @details
+///     - The returned command list is the command list that initiated capture
+///       for the graph during its recording stage.
+///     - This function can be called while the graph is being recorded and
+///       after capture has ended.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hGraph`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phCommandList`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeGraphGetPrimaryCommandListExt(
+    ze_graph_handle_t hGraph,                                               ///< [in] handle of the graph
+    ze_command_list_handle_t* phCommandList                                 ///< [out] pointer to the primary command list handle associated with the
+                                                                            ///< graph
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Registers a host callback that is invoked when a graph is destroyed.
+/// 
+/// @details
+///     - Callbacks may be registered while a graph is being recorded or after
+///       executable graph instances have been created from it.
+///     - Multiple callbacks may be registered for the same graph.
+///     - All registered callbacks are invoked when the graph is destroyed.
+///     - The callback must not call Level Zero APIs that use the graph being
+///       destroyed.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hGraph`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeGraphSetDestructionCallbackExt(
+    ze_graph_handle_t hGraph,                                               ///< [in] handle of the graph
+    zex_mem_graph_free_callback_fn_t pfnCallback,                           ///< [in] callback function to invoke when the graph is destroyed
+    void* pUserData,                                                        ///< [in][optional] user data to pass to the callback
+    const void* pNext                                                       ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext)
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Creates an executable graph object from a recorded graph.
+/// 
+/// @details
+///     - Multiple executable graph objects may be created from a single
+///       recorded graph.
+///     - Recorded regular events (not counter-based) are shared between
+///       executable graph instances; the application is responsible for
+///       avoiding data races during concurrent execution of multiple graph
+///       instances.
+///     - Recorded internal counter-based events (i.e. without
+///       ZE_EVENT_COUNTER_BASED_FLAG_GRAPH_EXTERNAL) may be used only for
+///       synchronization within the graph. Their state is tied to the
+///       underlying execution queue and is not shared between executable graph
+///       instances.
+///     - Recorded external counter-based events (i.e. with
+///       ZE_EVENT_COUNTER_BASED_FLAG_GRAPH_EXTERNAL) may be used to synchronize
+///       the graph with device commands submitted outside the graph (for
+///       example, before or after ::zeCommandListAppendGraphExt) and with the
+///       host. External counter-based events may incur additional overhead
+///       compared to internal counter-based events.
+///     - Resources used in captured commands (e.g. buffers passed to kernels as
+///       arguments) are shared between instances; the application is
+///       responsible for avoiding data races during concurrent execution.
+///     - The application must **not** call this function from simultaneous
+///       threads with the same graph handle.
+///     - The function returns `ZE_RESULT_ERROR_INVALID_GRAPH` when the recorded
+///       graph is invalid, for example when it contains forks that were never
+///       joined back to the primary command list.
+///     - The function returns `ZE_RESULT_ERROR_INVALID_ARGUMENT` when graph
+///       capture has not been ended with ::zeCommandListEndGraphCaptureExt.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hGraph`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phExecutableGraph`
+///     - ::ZE_RESULT_ERROR_INVALID_GRAPH
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeGraphInstantiateExt(
+    ze_graph_handle_t hGraph,                                               ///< [in] handle of the recorded graph
+    const void* pNext,                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext)
+    ze_executable_graph_handle_t* phExecutableGraph                         ///< [out] pointer to handle of the executable graph
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Appends execution of an executable graph to a command list.
+/// 
+/// @details
+///     - The destination command list must match the type and execution
+///       characteristics of the command list used to initiate recording,
+///       including the queue group ordinal and immediate mode configuration.
+///     - Only one execution of the same executable graph object may run at a
+///       time; concurrent graph execution requires multiple executable graph
+///       instances.
+///     - If this function is called while the executable graph is already
+///       running, the new execution is scheduled after the current execution
+///       completes.
+///     - Graph execution obeys the implicit in-order dependency semantics of
+///       the destination command list.
+///     - If `hSignalEvent` is provided, it is signaled after all recorded
+///       append operations on all recorded queues complete.
+///     - If wait events are provided, graph execution does not begin until all
+///       wait events are satisfied.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///         + `nullptr == hGraph`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListAppendGraphExt(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list to execute the graph on
+    ze_executable_graph_handle_t hGraph,                                    ///< [in] handle of the executable graph
+    const void* pNext,                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext)
+    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
+    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before launching; must be 0
+                                                                            ///< if `nullptr == phWaitEvents`
+    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
+                                                                            ///< on before launching
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Returns the recorded graph used to instantiate an executable graph.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hGraph`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == phSourceGraph`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeExecutableGraphGetSourceGraphExt(
+    ze_executable_graph_handle_t hGraph,                                    ///< [in] handle of the executable graph
+    ze_graph_handle_t* phSourceGraph                                        ///< [out] pointer to the source recorded graph handle
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Queries whether a graph is empty.
+/// 
+/// @details
+///     - The function returns `ZE_RESULT_QUERY_TRUE` when the graph contains no
+///       operations.
+///     - The function returns `ZE_RESULT_QUERY_FALSE` when the graph contains
+///       recorded operations.
+///     - The function returns `ZE_RESULT_ERROR_INVALID_GRAPH` when the recorded
+///       graph is invalid.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hGraph`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeGraphIsEmptyExt(
+    ze_graph_handle_t hGraph                                                ///< [in] handle of the graph
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Writes a DOT description of a recorded graph to disk.
+/// 
+/// @details
+///     - The generated DOT output captures the graph structure and recorded
+///       append operations.
+///     - Kernel node output includes kernel names, argument lists, and argument
+///       types and values.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hGraph`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == filePath`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeGraphDumpContentsExt(
+    ze_graph_handle_t hGraph,                                               ///< [in] handle of the graph
+    const char* filePath,                                                   ///< [in] path where the DOT file is written
+    const void* pNext                                                       ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext)
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Destroys an executable graph object.
+/// 
+/// @details
+///     - The executable graph must not be in use or executing on any command
+///       list when it is destroyed.
+///     - After destruction, the handle becomes invalid and must not be used in
+///       further API calls.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hGraph`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeExecutableGraphDestroyExt(
+    ze_executable_graph_handle_t hGraph                                     ///< [in][release] handle of the executable graph to destroy
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Destroys a recorded graph object.
+/// 
+/// @details
+///     - All executable graph instances created from the recorded graph must be
+///       destroyed before this function is called.
+///     - After destruction, the handle becomes invalid and must not be used in
+///       further API calls.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hGraph`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeGraphDestroyExt(
+    ze_graph_handle_t hGraph                                                ///< [in][release] handle of the graph to destroy
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Pauses recording to the specified graph. Affected immediate command
+///        lists (both primary command lists and child command lists from which
+///        graph was recording) can be reused for any purpose during this pause
+///        without affecting the paused recording.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hGraph`
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + Graph is not in a recording state
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeGraphPauseCaptureExt(
+    ze_graph_handle_t hGraph                                                ///< [in] handle to the graph to pause capture
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Resumes capturing commands to the graph after a pause.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hGraph`
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///         + Graph is not in a paused state
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeGraphResumeCaptureExt(
+    ze_graph_handle_t hGraph                                                ///< [in] handle to the graph to resume capture
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Gets monotonically increasing, process-unique ID of the graph.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hGraph`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pGraphId`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeGraphGetIdExt(
+    ze_graph_handle_t hGraph,                                               ///< [in] handle to the graph
+    uint64_t* pGraphId                                                      ///< [out] pointer to the memory where the graph ID will be written
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero APIs for Append Host Function
+#if !defined(__GNUC__)
+#pragma region hostFunction
+#endif
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Host Function callback type
+typedef void (ZE_CALLBACK_CONV *ze_host_function_callback_t)(
+        void* pUserData                                                         ///< [in][optional] user data pointer
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Appends a host function call into a command list.
+/// 
+/// @details
+///     - The application must ensure the events are accessible by the device on
+///       which the command list was created.
+///     - The host function will be executed on the host when the command list
+///       reaches this point during execution.
+///     - The host function callback must be of type
+///       ::ze_host_function_callback_t.
+///     - The host function must **not** call any Level Zero API functions.
+///     - The host function may access USM shared and USM host allocations.
+///     - The runtime invokes the host function asynchronously to API calls.
+///     - Device may wait for preceding commands to finish before invoking the
+///       callback (i.e. callbacks may introduce implicit synchronization point
+///       on the device).
+///     - Device will wait for all phWaitEvents to be signaled before executing
+///       the host function.
+///     - The application must **not** call this function from simultaneous
+///       threads with the same command list handle.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_SYNCHRONIZATION_OBJECT
+///     - ::ZE_RESULT_ERROR_INVALID_SIZE
+///         + `(nullptr == phWaitEvents) && (0 < numWaitEvents)`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///         + an extension passed via pNext is not supported
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListAppendHostFunction(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    ze_host_function_callback_t pfnHostFunction,                            ///< [in] host function to call, expected to be lightweight and
+                                                                            ///< non-blocking
+    void* pUserData,                                                        ///< [in][optional] user specific data that would be passed to function;
+                                                                            ///< neither the runtime nor the device will dereference it
+    const void* pNext,                                                      ///< [in][optional] additional extensions passed to the function
+    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
+    uint32_t numWaitEvents,                                                 ///< [in][optional] count of phWaitEvents; must be 0 if `nullptr ==
+                                                                            ///< phWaitEvents`
+    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
+                                                                            ///< on before launching
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Virtual Memory Read-Only Properties
+#if !defined(__GNUC__)
+#pragma region virtualMemReadOnlyProperties
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_VIRTUAL_MEM_READONLY_PROPERTIES_EXT_NAME
+/// @brief Virtual Memory Read-Only Properties Extension Name
+#define ZE_VIRTUAL_MEM_READONLY_PROPERTIES_EXT_NAME  "ZE_extension_virtual_mem_readonly_properties"
+#endif // ZE_VIRTUAL_MEM_READONLY_PROPERTIES_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Virtual Memory Read-Only Properties Extension Version(s)
+typedef enum _ze_virtual_mem_readonly_properties_ext_version_t
+{
+    ZE_VIRTUAL_MEM_READONLY_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),   ///< version 1.0
+    ZE_VIRTUAL_MEM_READONLY_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),   ///< latest known version
+    ZE_VIRTUAL_MEM_READONLY_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_VIRTUAL_MEM_READONLY_PROPERTIES_EXT_VERSION_* ENUMs
+
+} ze_virtual_mem_readonly_properties_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Read-only memory page capability values
+typedef enum _ze_device_readonly_memory_capability_t
+{
+    ZE_DEVICE_READONLY_MEMORY_CAPABILITY_NONE = 0,                          ///< Read-only attribute has no effect; the driver does not act on it.
+    ZE_DEVICE_READONLY_MEMORY_CAPABILITY_HINT = 1,                          ///< Read-only attribute is a performance hint to the OS; writes may still
+                                                                            ///< succeed without fault.
+    ZE_DEVICE_READONLY_MEMORY_CAPABILITY_ENFORCED = 2,                      ///< Read-only attribute is hardware-enforced; writes to read-only pages
+                                                                            ///< will cause a device fault.
+    ZE_DEVICE_READONLY_MEMORY_CAPABILITY_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_READONLY_MEMORY_CAPABILITY_* ENUMs
+
+} ze_device_readonly_memory_capability_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Device read-only memory capability properties
+/// 
+/// @details
+///     - This structure may be returned from ::zeDeviceGetProperties via the
+///       `pNext` member of ::ze_device_properties_t
+typedef struct _ze_device_readonly_memory_ext_properties_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_device_readonly_memory_capability_t readonlyCapability;              ///< [out] Indicates device behavior when
+                                                                            ///< ::ZE_MEMORY_ACCESS_ATTRIBUTE_READONLY is applied to a virtual memory page.
+                                                                            ///< ::ZE_DEVICE_READONLY_MEMORY_CAPABILITY_NONE - the attribute has no
+                                                                            ///< effect; writes succeed normally.
+                                                                            ///< ::ZE_DEVICE_READONLY_MEMORY_CAPABILITY_HINT - the attribute is a
+                                                                            ///< performance hint; writes may still succeed.
+                                                                            ///< ::ZE_DEVICE_READONLY_MEMORY_CAPABILITY_ENFORCED - the attribute is
+                                                                            ///< hardware-enforced; writes cause a device fault.
+
+} ze_device_readonly_memory_ext_properties_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for Command Queue Set Priority
+#if !defined(__GNUC__)
+#pragma region commandQueueSetPriority
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_COMMAND_QUEUE_SET_PRIORITY_EXT_NAME
+/// @brief Command Queue Set Priority Extension Name
+#define ZE_COMMAND_QUEUE_SET_PRIORITY_EXT_NAME  "ZE_extension_command_queue_set_priority"
+#endif // ZE_COMMAND_QUEUE_SET_PRIORITY_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Command Queue Set Priority Extension Version(s)
+typedef enum _ze_command_queue_set_priority_ext_version_t
+{
+    ZE_COMMAND_QUEUE_SET_PRIORITY_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),///< version 1.0
+    ZE_COMMAND_QUEUE_SET_PRIORITY_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),///< latest known version
+    ZE_COMMAND_QUEUE_SET_PRIORITY_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_COMMAND_QUEUE_SET_PRIORITY_EXT_VERSION_* ENUMs
+
+} ze_command_queue_set_priority_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Sets the priority of a command queue.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - This function changes the priority of an existing command queue,
+///       overriding the priority specified at creation through
+///       ::ze_command_queue_desc_t; the updated value is reported by
+///       ::zeCommandQueueGetPriority.
+///     - Whether the new priority affects commands already submitted to the
+///       command queue, or only commands submitted after this call, is
+///       implementation-defined.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandQueue`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `::ZE_COMMAND_QUEUE_PRIORITY_PRIORITY_HIGH < priority`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandQueueSetPriorityExt(
+    ze_command_queue_handle_t hCommandQueue,                                ///< [in] handle of the command queue
+    ze_command_queue_priority_t priority                                    ///< [in] priority to set for the command queue
+    );
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero APIs for Compiler-Info Query
+#if !defined(__GNUC__)
+#pragma region compilerInfoQuery
+#endif
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Compiler-info list selected by ::zeDeviceGetCompilerInfo
+typedef enum _ze_device_compiler_info_t
+{
+    ZE_DEVICE_COMPILER_INFO_SPIRV_CAPABILITIES = 1,                         ///< Supported SPIR-V capabilities, as an array of uint32_t numeric
+                                                                            ///< capability identifiers
+    ZE_DEVICE_COMPILER_INFO_SPIRV_EXTENSIONS = 2,                           ///< Supported SPIR-V extensions, as an array of null-terminated names,
+                                                                            ///< each ::ZE_MAX_EXTENSION_NAME bytes
+    ZE_DEVICE_COMPILER_INFO_COMPILER_OPTIONS = 3,                           ///< Supported compiler options, as a single null-terminated string of
+                                                                            ///< space-separated tokens
+    ZE_DEVICE_COMPILER_INFO_DRIVER_OPTIONS = 4,                             ///< Supported driver options, as a single null-terminated string of
+                                                                            ///< space-separated tokens
+    ZE_DEVICE_COMPILER_INFO_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_COMPILER_INFO_* ENUMs
+
+} ze_device_compiler_info_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Name and version entry returned for the OpenCL C compiler-info lists
+typedef struct _ze_compiler_name_version_t
+{
+    uint32_t version;                                                       ///< [out] packed version of the entry
+    char name[ZE_MAX_EXTENSION_NAME];                                       ///< [out] null-terminated name
+
+} ze_compiler_name_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Retrieves compiler-specific information for the device, selected by an
+///        enumerated type.
+/// 
+/// @details
+///     - This query is scoped to compiler-specific data.
+///     - The paramName parameter selects data to be queried. Data layout is
+///       documented along with respective paramName enum entry.
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hDevice`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `::ZE_DEVICE_COMPILER_INFO_DRIVER_OPTIONS < paramName`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pSize`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///         + an extension passed via pNext is not supported
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeDeviceGetCompilerInfo(
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
+    ze_device_compiler_info_t paramName,                                    ///< [in] compiler-info to return
+    const void* pNext,                                                      ///< [in][optional] additional extensions passed to the function
+    size_t* pSize,                                                          ///< [in,out] pointer to the size in bytes of the result.
+                                                                            ///< If size is zero, then the driver shall update the value with the total
+                                                                            ///< size in bytes needed.
+                                                                            ///< If size is less than the total size needed, then the driver shall
+                                                                            ///< update the value with the required size and shall not write to pData.
+    void* pData                                                             ///< [in,out][optional][range(0, *pSize)] pointer to the result buffer.
+                                                                            ///< If pData is nullptr, then only the required size is returned in pSize.
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Checks whether a specific compiler-info element is supported by the
+///        device.
+/// 
+/// @details
+///     - This query complements ::zeDeviceGetCompilerInfo: instead of listing
+///       all supported elements of a category, it checks support for a single
+///       element supplied by the application.
+///     - paramName selects the category and therefore the type of pElement: a
+///       null-terminated name for COMPILER_OPTIONS, DRIVER_OPTIONS, and
+///       SPIRV_EXTENSIONS; a null-terminated string representation of a
+///       uint32_t numeric capability identifier for SPIRV_CAPABILITIES.
+///     - For the option categories (COMPILER_OPTIONS, DRIVER_OPTIONS), pValue
+///       optionally narrows the check to a specific option value; when pValue
+///       is nullptr, only the option named by pElement is checked. pValue is
+///       ignored for other categories.
+///     - Support is reported through pSupported. No element names are
+///       enumerated, so support can be queried for elements the driver does not
+///       list publicly.
+///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
 /// 
 /// @returns
@@ -12081,40 +18418,268 @@ typedef struct _ze_scheduling_hint_exp_desc_t
 ///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
 ///     - ::ZE_RESULT_ERROR_UNKNOWN
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hKernel`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pHint`
+///         + `nullptr == hDevice`
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0x7 < pHint->flags`
+///         + `::ZE_DEVICE_COMPILER_INFO_DRIVER_OPTIONS < paramName`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pElement`
+///         + `nullptr == pSupported`
 ZE_APIEXPORT ze_result_t ZE_APICALL
-zeKernelSchedulingHintExp(
-    ze_kernel_handle_t hKernel,                                             ///< [in] handle of the kernel object
-    ze_scheduling_hint_exp_desc_t* pHint                                    ///< [in] pointer to kernel scheduling hint descriptor
+zeDeviceGetCompilerInfoSupported(
+    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
+    ze_device_compiler_info_t paramName,                                    ///< [in] compiler-info category the queried element belongs to
+    const void* pNext,                                                      ///< [in][optional] additional extensions passed to the function
+    const void* pElement,                                                   ///< [in] element whose support is being checked; its type is determined by
+                                                                            ///< paramName
+    const char* pValue,                                                     ///< [in][optional] for the option categories, a null-terminated value to
+                                                                            ///< check together with the option named by pElement.
+                                                                            ///< When nullptr, only the element itself is checked. Ignored for
+                                                                            ///< non-option categories.
+    ze_bool_t* pSupported                                                   ///< [out] on success, set to true if the element (and value, when
+                                                                            ///< provided) is supported by the device compiler, false otherwise
     );
 
 #if !defined(__GNUC__)
 #pragma endregion
 #endif
-// Intel 'oneAPI' Level-Zero Extension APIs for One-Definition-Rule Linkage Types
+// Intel 'oneAPI' Level-Zero Extension APIs for declaring the application-supported API version at initialization
 #if !defined(__GNUC__)
-#pragma region linkonceodr
+#pragma region initDriverAppVersion
 #endif
 ///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_LINKONCE_ODR_EXT_NAME
-/// @brief Linkonce ODR Extension Name
-#define ZE_LINKONCE_ODR_EXT_NAME  "ZE_extension_linkonce_odr"
-#endif // ZE_LINKONCE_ODR_EXT_NAME
+#ifndef ZE_INIT_DRIVER_APP_VERSION_EXT_NAME
+/// @brief Init Driver Application Version Extension Name
+#define ZE_INIT_DRIVER_APP_VERSION_EXT_NAME  "ZE_extension_init_driver_app_version"
+#endif // ZE_INIT_DRIVER_APP_VERSION_EXT_NAME
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Linkonce ODR Extension Version(s)
-typedef enum _ze_linkonce_odr_ext_version_t
+/// @brief Init Driver Application Version Extension Version(s)
+typedef enum _ze_init_driver_app_version_ext_version_t
 {
-    ZE_LINKONCE_ODR_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),              ///< version 1.0
-    ZE_LINKONCE_ODR_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),          ///< latest known version
-    ZE_LINKONCE_ODR_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_LINKONCE_ODR_EXT_VERSION_* ENUMs
+    ZE_INIT_DRIVER_APP_VERSION_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),   ///< version 1.0
+    ZE_INIT_DRIVER_APP_VERSION_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),   ///< latest known version
+    ZE_INIT_DRIVER_APP_VERSION_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_INIT_DRIVER_APP_VERSION_EXT_VERSION_* ENUMs
 
-} ze_linkonce_odr_ext_version_t;
+} ze_init_driver_app_version_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Declares the maximum core API version supported by the application
+/// 
+/// @details
+///     - This structure may be passed to ::zeInitDrivers, via the `pNext`
+///       member of ::ze_init_driver_type_desc_t, to declare the maximum core
+///       API version the application was built against and is able to handle.
+///     - 'oneAPI' Level-Zero otherwise provides no mechanism for an application
+///       to communicate the API version it supports to a driver;
+///       ::zeDriverGetApiVersion only reports the version supported by the
+///       driver, not the application. A driver may use the application-declared
+///       version to gate version-dependent behavior for backward compatibility,
+///       for example only reporting enumerants or memory types introduced in
+///       newer API versions to applications that understand them.
+///     - If this structure is not provided, the driver must assume the
+///       application supports only the baseline behavior and must not rely on
+///       any version-gated behavior being understood by the application.
+///     - A driver should clamp version-gated behavior to the minimum of the
+///       version it supports and the version the application declares.
+typedef struct _ze_init_driver_app_version_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_api_version_t apiVersionHint;                                        ///< [in] maximum core 'oneAPI' Level-Zero API version supported by the
+                                                                            ///< application.
+
+} ze_init_driver_app_version_ext_desc_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension for exporting a virtual address range as a single IPC memory handle.
+#if !defined(__GNUC__)
+#pragma region ipcPhysMemRange
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_IPC_PHYS_MEM_HANDLE_RANGE_EXT_NAME
+/// @brief IPC Physical Memory Range Extension Name
+#define ZE_IPC_PHYS_MEM_HANDLE_RANGE_EXT_NAME  "ZE_extension_ipc_phys_mem_handle_range"
+#endif // ZE_IPC_PHYS_MEM_HANDLE_RANGE_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief IPC Physical Memory Range Extension Version(s)
+typedef enum _ze_ipc_phys_mem_handle_range_ext_version_t
+{
+    ZE_IPC_PHYS_MEM_HANDLE_RANGE_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ), ///< version 1.0
+    ZE_IPC_PHYS_MEM_HANDLE_RANGE_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ), ///< latest known version
+    ZE_IPC_PHYS_MEM_HANDLE_RANGE_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IPC_PHYS_MEM_HANDLE_RANGE_EXT_VERSION_* ENUMs
+
+} ze_ipc_phys_mem_handle_range_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Descriptor for capturing a VA range into an IPC memory handle.
+/// 
+/// @details
+///     - Pass this structure via the `pNext` parameter of
+///       ::zeMemGetIpcHandleWithProperties. When present, the `ptr` argument
+///       specifies the base VA of the range rather than the base of a single
+///       allocation.
+///     - The `ptr` argument of ::zeMemGetIpcHandleWithProperties specifies the
+///       base VA of the range.
+///     - The range may span more than one reserved VA region created by
+///       ::zeVirtualMemReserve; the underlying reservations are not
+///       significant. What is captured is the ordered set of physical memory
+///       objects mapped along `[ptr, ptr+size)`.
+///     - The caller may start at an arbitrary offset within a mapped range and
+///       may capture a subset of a larger mapped range, provided the requested
+///       `[ptr, ptr+size)` is itself fully and contiguously mapped.
+///     - An individual physical memory object along the range need not be
+///       mapped at its own offset zero; ::zeVirtualMemMap may have mapped it at
+///       a non-zero offset into the physical object. The export captures the
+///       offset at which each physical object was mapped, and the importer
+///       reproduces each mapping at that same offset, so the importer views
+///       exactly the same memory as the exporter.
+///     - This extension is only supported for ranges backed by virtual
+///       reservations (::zeVirtualMemReserve) mapped to physical memory objects
+///       (::zeVirtualMemMap). Device, host, and shared USM pointers (from
+///       ::zeMemAllocDevice, ::zeMemAllocHost, and ::zeMemAllocShared) are not
+///       supported and will not be grouped into a range handle. If `[ptr,
+///       ptr+size)` includes any standard USM VA rather than a reserved VA,
+///       ::zeMemGetIpcHandleWithProperties returns
+///       ::ZE_RESULT_ERROR_INVALID_ARGUMENT.
+///     - The driver enumerates all physical memory objects mapped to `[ptr,
+///       ptr+size)` and encodes them into the returned IPC handle in VA order.
+///     - On the importer side, ::zeMemOpenIpcHandle decodes the handle and maps
+///       all physical objects into a fresh contiguous VA reservation in the
+///       same order.
+///     - The total addressable size on the importer equals `size`. When `ptr`
+///       begins at an offset within a physical memory object, the returned
+///       importer pointer corresponds to `ptr`, not to the base of the first
+///       encoded object.
+///     - The importer does not need to be told `size` out of band: the range
+///       handle is self-describing. Calling ::zeMemGetAddressRange on the
+///       pointer returned by ::zeMemOpenIpcHandle reports the base and full
+///       `size` of the imported range.
+///     - The exported IPC handle is a static snapshot taken at the time of the
+///       call. Physical memory subsequently mapped into, unmapped from, or
+///       grown beyond the exporter's VA range is not reflected in a previously
+///       exported handle or in any already-open importer view; a new export is
+///       required to share the additional mappings.
+///     - There is no application-visible limit on the number of physical memory
+///       objects a range may encode; how the driver represents and stores them
+///       is opaque and is not bound by the size of ::ze_ipc_mem_handle_t. If
+///       the driver cannot accommodate the range, for example it cannot store
+///       the number of physical objects being represented,
+///       ::zeMemGetIpcHandleWithProperties fails with
+///       ::ZE_RESULT_ERROR_UNSUPPORTED_SIZE.
+///     - Returns ::ZE_RESULT_ERROR_ADDRESS_NOT_FOUND if any sub-region within
+///       `[ptr, ptr+size)` is not mapped to a physical memory object. The range
+///       must be fully mapped with no holes, because the importer is guaranteed
+///       a contiguous range and unmapped gaps cannot be represented.
+///     - Returns ::ZE_RESULT_ERROR_INVALID_SIZE if `size` is 0.
+///     - Returns ::ZE_RESULT_ERROR_UNSUPPORTED_SIZE if the driver cannot
+///       accommodate the range, for example the number of physical memory
+///       objects encoded exceeds what the implementation can store.
+///     - Returns ::ZE_RESULT_ERROR_INVALID_NULL_POINTER if the `ptr` argument
+///       is NULL.
+///     - Returns ::ZE_RESULT_ERROR_INVALID_ARGUMENT if `[ptr, ptr+size)`
+///       includes a device, host, or shared USM allocation rather than reserved
+///       VA mapped to physical memory.
+///     - Returns ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE if the driver or device
+///       does not support the ::ZE_IPC_PHYS_MEM_HANDLE_RANGE_EXT_NAME
+///       extension.
+typedef struct _ze_ipc_phys_mem_handle_range_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    size_t size;                                                            ///< [in] size in bytes of the VA range starting at the `ptr` argument of
+                                                                            ///< ::zeMemGetIpcHandleWithProperties; must be non-zero. The range
+                                                                            ///< [ptr, ptr+size) must be fully mapped; see the details for error behavior.
+
+} ze_ipc_phys_mem_handle_range_ext_desc_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Extension APIs for NPU Device Properties
+#if !defined(__GNUC__)
+#pragma region npuProperties
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_DEVICE_NPU_PROPERTIES_EXT_NAME
+/// @brief NPU Device Properties Extension Name
+#define ZE_DEVICE_NPU_PROPERTIES_EXT_NAME  "ZE_extension_device_npu_properties"
+#endif // ZE_DEVICE_NPU_PROPERTIES_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief NPU Device Properties Extension Version(s)
+typedef enum _ze_device_npu_properties_ext_version_t
+{
+    ZE_DEVICE_NPU_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),     ///< version 1.0
+    ZE_DEVICE_NPU_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ), ///< latest known version
+    ZE_DEVICE_NPU_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_NPU_PROPERTIES_EXT_VERSION_* ENUMs
+
+} ze_device_npu_properties_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief NPU device properties queried using ::zeDeviceGetProperties
+/// 
+/// @details
+///     - This structure may be returned from ::zeDeviceGetProperties via the
+///       `pNext` member of ::ze_device_properties_t.
+///     - Applicable only when the `type` member of ::ze_device_properties_t is
+///       ::ZE_DEVICE_TYPE_VPU.
+///     - Exposes NPU-native topology, clock, timestamp frequency, on-chip SRAM,
+///       and compiler capability information that has no clean analogue in the
+///       GPU-oriented base ::ze_device_properties_t struct.
+///     - `compilerVersion` and `maxOVOpsetVersionSupported` describe the
+///       compiler bundled with the driver, and report identical values for
+///       every device reported by a given driver instance.
+///     - The base ::ze_device_properties_t fields remain populated on NPU
+///       devices for backward compatibility with consumers that predate this
+///       extension. New consumers should prefer the NPU-native fields exposed
+///       here.
+///     - Identity (`vendorId`, `deviceId`, `subdeviceId`, `uuid`, `name`),
+///       capabilities (`flags`, `maxMemAllocSize`, `maxHardwareContexts`,
+///       `maxCommandQueuePriority`), and host/global timestamp validity
+///       (`timestampValidBits`) continue to be sourced from the base
+///       ::ze_device_properties_t struct. NPU does not implement kernel
+///       timestamp APIs; `kernelTimestampValidBits` is 0 on NPU devices.
+typedef struct _ze_device_npu_properties_ext_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t tileCount;                                                     ///< [out] Total number of NCE tiles enabled on the device. Equivalent to
+                                                                            ///< popcount(tileEnableMask). Supersedes the `numSlices` member of
+                                                                            ///< ::ze_device_properties_t for NPU devices.
+    uint32_t tileEnableMask;                                                ///< [out] Bitmask of enabled NCE tiles. popcount(tileEnableMask) ==
+                                                                            ///< tileCount.
+    uint32_t totalShaveCount;                                               ///< [out] Total number of SHAVE (VLIW) vector processors across all tiles.
+                                                                            ///< Supersedes the `numEUsPerSubslice` member of ::ze_device_properties_t
+                                                                            ///< for NPU devices.
+    uint32_t int8x8MacsPerTile;                                             ///< [out] Multiply-accumulate (MAC) units per tile at INT8 x INT8
+                                                                            ///< precision (baseline). Throughput at other precisions: 2x for INT8 x
+                                                                            ///< INT4, 0.5x for FP16 x FP16, 0.5x for INT16 x INT8, 1x for INT16 x
+                                                                            ///< INT4. Supersedes half the `physicalEUSimdWidth` member of
+                                                                            ///< ::ze_device_properties_t for NPU devices.
+    uint32_t totalDpuMacs;                                                  ///< [out] Total DPU MAC units across the device. Derived as tileCount *
+                                                                            ///< int8x8MacsPerTile.
+    uint32_t numComputeEngines;                                             ///< [out] Number of compute engines on the device.
+    uint32_t numCopyEngines;                                                ///< [out] Number of copy (DMA) engines on the device.
+    uint64_t dpuClockRateHz;                                                ///< [out] DPU compute clock rate, in Hz. Supersedes the `coreClockRate`
+                                                                            ///< member of ::ze_device_properties_t for NPU devices.
+    uint64_t timestampFreqHz;                                               ///< [out] Device timestamp counter frequency, in Hz. Used to convert raw
+                                                                            ///< device tick counts returned by ::zeDeviceGetGlobalTimestamps and
+                                                                            ///< ::zeCommandListAppendWriteGlobalTimestamp into time durations.
+    uint64_t nnSramSizeBytes;                                               ///< [out] On-chip CMX SRAM size for neural network workloads, in bytes.
+    uint32_t compilerVersion;                                               ///< [out] Version of the NPU compiler bundled with this driver, using
+                                                                            ///< ::ZE_MAKE_VERSION. Use ::ZE_MAJOR_VERSION and ::ZE_MINOR_VERSION to
+                                                                            ///< extract the major and minor components.
+    uint32_t maxOVOpsetVersionSupported;                                    ///< [out] Maximum OpenVINO opset version supported by the bundled NPU
+                                                                            ///< compiler.
+
+} ze_device_npu_properties_ext_t;
 
 #if !defined(__GNUC__)
 #pragma endregion
@@ -12124,13 +18689,57 @@ typedef enum _ze_linkonce_odr_ext_version_t
 #pragma region powersavinghint
 #endif
 ///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_CONTEXT_POWER_SAVING_HINT_EXP_NAME
+#ifndef ZE_CONTEXT_POWER_SAVING_HINT_EXT_NAME
 /// @brief Power Saving Hint Extension Name
+#define ZE_CONTEXT_POWER_SAVING_HINT_EXT_NAME  "ZE_extension_power_saving_hint"
+#endif // ZE_CONTEXT_POWER_SAVING_HINT_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Power Saving Hint Extension Version(s)
+typedef enum _ze_power_saving_hint_ext_version_t
+{
+    ZE_POWER_SAVING_HINT_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),         ///< version 1.0
+    ZE_POWER_SAVING_HINT_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),     ///< latest known version
+    ZE_POWER_SAVING_HINT_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_POWER_SAVING_HINT_EXT_VERSION_* ENUMs
+
+} ze_power_saving_hint_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Supported device types
+typedef enum _ze_power_saving_hint_ext_type_t
+{
+    ZE_POWER_SAVING_HINT_EXT_TYPE_MIN = 0,                                  ///< Minimum power savings. The device will make no attempt to save power
+                                                                            ///< while executing work submitted to this context.
+    ZE_POWER_SAVING_HINT_EXT_TYPE_MAX = 100,                                ///< Maximum power savings. The device will do everything to bring power to
+                                                                            ///< a minimum while executing work submitted to this context.
+    ZE_POWER_SAVING_HINT_EXT_TYPE_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_POWER_SAVING_HINT_EXT_TYPE_* ENUMs
+
+} ze_power_saving_hint_ext_type_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Extended context descriptor containing power saving hint.
+typedef struct _ze_context_power_saving_hint_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    uint32_t hint;                                                          ///< [in] power saving hint (default value = 0). This is value from [0,100]
+                                                                            ///< and can use pre-defined settings from ::ze_power_saving_hint_ext_type_t.
+
+} ze_context_power_saving_hint_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_CONTEXT_POWER_SAVING_HINT_EXP_NAME
+/// @brief [DEPRECATED since 1.18] Power Saving Hint Extension Name
+/// 
+/// @deprecated Since 1.18. Use ::ZE_CONTEXT_POWER_SAVING_HINT_EXT_NAME instead.
 #define ZE_CONTEXT_POWER_SAVING_HINT_EXP_NAME  "ZE_experimental_power_saving_hint"
 #endif // ZE_CONTEXT_POWER_SAVING_HINT_EXP_NAME
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Power Saving Hint Extension Version(s)
+/// @brief [DEPRECATED since 1.18] Power Saving Hint Extension Version(s)
+/// 
+/// @deprecated Since 1.18. Use ::ZE_CONTEXT_POWER_SAVING_HINT_EXT_NAME instead.
 typedef enum _ze_power_saving_hint_exp_version_t
 {
     ZE_POWER_SAVING_HINT_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),         ///< version 1.0
@@ -12140,10 +18749,12 @@ typedef enum _ze_power_saving_hint_exp_version_t
 } ze_power_saving_hint_exp_version_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Supported device types
+/// @brief [DEPRECATED since 1.18] Supported device types
+/// 
+/// @deprecated Since 1.18. Use ::ze_power_saving_hint_ext_type_t instead.
 typedef enum _ze_power_saving_hint_type_t
 {
-    ZE_POWER_SAVING_HINT_TYPE_MIN = 0,                                      ///< Minumum power savings. The device will make no attempt to save power
+    ZE_POWER_SAVING_HINT_TYPE_MIN = 0,                                      ///< Minimum power savings. The device will make no attempt to save power
                                                                             ///< while executing work submitted to this context.
     ZE_POWER_SAVING_HINT_TYPE_MAX = 100,                                    ///< Maximum power savings. The device will do everything to bring power to
                                                                             ///< a minimum while executing work submitted to this context.
@@ -12152,7 +18763,10 @@ typedef enum _ze_power_saving_hint_type_t
 } ze_power_saving_hint_type_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Extended context descriptor containing power saving hint.
+/// @brief [DEPRECATED since 1.18] Extended context descriptor containing power
+///        saving hint
+/// 
+/// @deprecated Since 1.18. Use ::ze_context_power_saving_hint_ext_desc_t instead.
 typedef struct _ze_context_power_saving_hint_exp_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
@@ -12166,260 +18780,110 @@ typedef struct _ze_context_power_saving_hint_exp_desc_t
 #if !defined(__GNUC__)
 #pragma endregion
 #endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Subgroups
+// Intel 'oneAPI' Level-Zero Extension APIs for Command Queue Quality of Service
 #if !defined(__GNUC__)
-#pragma region subgroups
+#pragma region commandQueueQosExt
 #endif
 ///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_SUBGROUPS_EXT_NAME
-/// @brief Subgroups Extension Name
-#define ZE_SUBGROUPS_EXT_NAME  "ZE_extension_subgroups"
-#endif // ZE_SUBGROUPS_EXT_NAME
+#ifndef ZE_COMMAND_QUEUE_QOS_EXT_NAME
+/// @brief Command Queue QoS Extension Name
+#define ZE_COMMAND_QUEUE_QOS_EXT_NAME  "ZE_extension_command_queue_qos"
+#endif // ZE_COMMAND_QUEUE_QOS_EXT_NAME
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Subgroups Extension Version(s)
-typedef enum _ze_subgroup_ext_version_t
+/// @brief Command Queue QoS Extension Version(s)
+typedef enum _ze_command_queue_qos_ext_version_t
 {
-    ZE_SUBGROUP_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                  ///< version 1.0
-    ZE_SUBGROUP_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),              ///< latest known version
-    ZE_SUBGROUP_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_SUBGROUP_EXT_VERSION_* ENUMs
+    ZE_COMMAND_QUEUE_QOS_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),         ///< version 1.0
+    ZE_COMMAND_QUEUE_QOS_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),     ///< latest known version
+    ZE_COMMAND_QUEUE_QOS_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_COMMAND_QUEUE_QOS_EXT_VERSION_* ENUMs
 
-} ze_subgroup_ext_version_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for EU Count
-#if !defined(__GNUC__)
-#pragma region EUCount
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_EU_COUNT_EXT_NAME
-/// @brief EU Count Extension Name
-#define ZE_EU_COUNT_EXT_NAME  "ZE_extension_eu_count"
-#endif // ZE_EU_COUNT_EXT_NAME
+} ze_command_queue_qos_ext_version_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief EU Count Extension Version(s)
-typedef enum _ze_eu_count_ext_version_t
+/// @brief Supported command queue Quality of Service (QoS) levels.
+///        Expresses desired power/energy characteristics for work submitted through
+///        a command queue; orthogonal to ::ze_command_queue_priority_t, which expresses
+///        scheduling urgency instead. A queue may combine an explicit priority with
+///        an explicit QoS level.
+///        Applications must not perform relational comparisons (e.g. less-than,
+///        greater-than) between QoS levels; only equality checks are guaranteed to
+///        be meaningful. The numeric values are not guaranteed to be ordered by
+///        energy efficiency, and future levels may be added without preserving any
+///        such order.
+typedef enum _ze_command_queue_qos_ext_t
 {
-    ZE_EU_COUNT_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                  ///< version 1.0
-    ZE_EU_COUNT_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),              ///< latest known version
-    ZE_EU_COUNT_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EU_COUNT_EXT_VERSION_* ENUMs
+    ZE_COMMAND_QUEUE_QOS_EXT_DEFAULT = 0,                                   ///< [default] implicit default behavior; uses the driver/OS-selected QoS
+                                                                            ///< level
+    ZE_COMMAND_QUEUE_QOS_EXT_HIGH = 1,                                      ///< foreground / latency-sensitive workloads
+    ZE_COMMAND_QUEUE_QOS_EXT_MEDIUM = 2,                                    ///< nominal scheduling class
+    ZE_COMMAND_QUEUE_QOS_EXT_LOW = 3,                                       ///< reduced energy usage with forward progress guaranteed
+    ZE_COMMAND_QUEUE_QOS_EXT_UTILITY = 4,                                   ///< more energy efficient than LOW while still guaranteeing forward
+                                                                            ///< progress
+    ZE_COMMAND_QUEUE_QOS_EXT_ECO = 5,                                       ///< maximum energy savings; no forward progress guarantee
+    ZE_COMMAND_QUEUE_QOS_EXT_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_COMMAND_QUEUE_QOS_EXT_* ENUMs
 
-} ze_eu_count_ext_version_t;
+} ze_command_queue_qos_ext_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief EU count queried using ::zeDeviceGetProperties
+/// @brief Command Queue QoS descriptor
 /// 
 /// @details
-///     - This structure may be returned from ::zeDeviceGetProperties via the
-///       `pNext` member of ::ze_device_properties_t.
-///     - Used for determining the total number of EUs available on device.
-typedef struct _ze_eu_count_ext_t
+///     - This structure may be passed to ::zeCommandQueueCreate via the `pNext`
+///       member of ::ze_command_queue_desc_t to request a non-default QoS level
+///       at creation time, or to ::zeCommandQueueSetQosExt to change the level
+///       of an existing command queue.
+///     - Setting `qos` to ::ZE_COMMAND_QUEUE_QOS_EXT_DEFAULT requests the
+///       driver/OS-selected default; when chained to ::ze_command_queue_desc_t
+///       at creation time this is equivalent to not chaining this structure at
+///       all.
+typedef struct _ze_command_queue_qos_ext_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
-    uint32_t numTotalEUs;                                                   ///< [out] Total number of EUs available
+    ze_command_queue_qos_ext_t qos;                                         ///< [in] requested QoS level for this command queue
 
-} ze_eu_count_ext_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for PCI Properties
-#if !defined(__GNUC__)
-#pragma region PCIProperties
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_PCI_PROPERTIES_EXT_NAME
-/// @brief PCI Properties Extension Name
-#define ZE_PCI_PROPERTIES_EXT_NAME  "ZE_extension_pci_properties"
-#endif // ZE_PCI_PROPERTIES_EXT_NAME
+} ze_command_queue_qos_ext_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief PCI Properties Extension Version(s)
-typedef enum _ze_pci_properties_ext_version_t
-{
-    ZE_PCI_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),            ///< version 1.0
-    ZE_PCI_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),        ///< latest known version
-    ZE_PCI_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_PCI_PROPERTIES_EXT_VERSION_* ENUMs
-
-} ze_pci_properties_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Device PCI address
+/// @brief Command Queue QoS properties queried from a command queue
 /// 
 /// @details
-///     - This structure may be passed to ::zeDevicePciGetPropertiesExt as an
-///       attribute of ::ze_pci_ext_properties_t.
-///     - A PCI BDF address is the bus:device:function address of the device and
-///       is useful for locating the device in the PCI switch fabric.
-typedef struct _ze_pci_address_ext_t
-{
-    uint32_t domain;                                                        ///< [out] PCI domain number
-    uint32_t bus;                                                           ///< [out] PCI BDF bus number
-    uint32_t device;                                                        ///< [out] PCI BDF device number
-    uint32_t function;                                                      ///< [out] PCI BDF function number
-
-} ze_pci_address_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Device PCI speed
-typedef struct _ze_pci_speed_ext_t
-{
-    int32_t genVersion;                                                     ///< [out] The link generation. A value of -1 means that this property is
-                                                                            ///< unknown.
-    int32_t width;                                                          ///< [out] The number of lanes. A value of -1 means that this property is
-                                                                            ///< unknown.
-    int64_t maxBandwidth;                                                   ///< [out] The theoretical maximum bandwidth in bytes/sec (sum of all
-                                                                            ///< lanes). A value of -1 means that this property is unknown.
-
-} ze_pci_speed_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Static PCI properties
-typedef struct _ze_pci_ext_properties_t
+///     - This structure is populated by ::zeCommandQueueGetQosExt.
+///     - `qos` reports the resolved level, so
+///       ::ZE_COMMAND_QUEUE_QOS_EXT_DEFAULT is never returned; a queue running
+///       at the driver/OS default reports the concrete level that default
+///       resolved to, with `isOverridden` set to false.
+typedef struct _ze_command_queue_qos_ext_properties_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
-    ze_pci_address_ext_t address;                                           ///< [out] The BDF address
-    ze_pci_speed_ext_t maxSpeed;                                            ///< [out] Fastest port configuration supported by the device (sum of all
-                                                                            ///< lanes)
+    ze_command_queue_qos_ext_t qos;                                         ///< [out] effective QoS level of the command queue; never
+                                                                            ///< ::ZE_COMMAND_QUEUE_QOS_EXT_DEFAULT
+    ze_bool_t isOverridden;                                                 ///< [out] true if `qos` was specified by the application, either at
+                                                                            ///< creation time through ::ze_command_queue_qos_ext_desc_t or by a call
+                                                                            ///< to ::zeCommandQueueSetQosExt; false if `qos` is the driver/OS-selected
+                                                                            ///< default
 
-} ze_pci_ext_properties_t;
+} ze_command_queue_qos_ext_properties_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get PCI properties - address, max speed
+/// @brief Sets the Quality of Service level of a command queue.
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function should be lock-free.
-/// 
-/// @remarks
-///   _Analogues_
-///     - None
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hDevice`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pPciProperties`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeDevicePciGetPropertiesExt(
-    ze_device_handle_t hDevice,                                             ///< [in] handle of the device object.
-    ze_pci_ext_properties_t* pPciProperties                                 ///< [in,out] returns the PCI properties of the device.
-    );
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for sRGB
-#if !defined(__GNUC__)
-#pragma region SRGB
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_SRGB_EXT_NAME
-/// @brief sRGB Extension Name
-#define ZE_SRGB_EXT_NAME  "ZE_extension_srgb"
-#endif // ZE_SRGB_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief sRGB Extension Version(s)
-typedef enum _ze_srgb_ext_version_t
-{
-    ZE_SRGB_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                      ///< version 1.0
-    ZE_SRGB_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),                  ///< latest known version
-    ZE_SRGB_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_SRGB_EXT_VERSION_* ENUMs
-
-} ze_srgb_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief sRGB image descriptor
-/// 
-/// @details
-///     - This structure may be passed to ::zeImageCreate via the `pNext` member
-///       of ::ze_image_desc_t
-///     - Used for specifying that the image is in sRGB format.
-typedef struct _ze_srgb_ext_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_bool_t sRGB;                                                         ///< [in] Is sRGB.
-
-} ze_srgb_ext_desc_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Image Copy To/From Memory
-#if !defined(__GNUC__)
-#pragma region imageCopy
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_IMAGE_COPY_EXT_NAME
-/// @brief Image Copy Extension Name
-#define ZE_IMAGE_COPY_EXT_NAME  "ZE_extension_image_copy"
-#endif // ZE_IMAGE_COPY_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image Copy Extension Version(s)
-typedef enum _ze_image_copy_ext_version_t
-{
-    ZE_IMAGE_COPY_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                ///< version 1.0
-    ZE_IMAGE_COPY_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),            ///< latest known version
-    ZE_IMAGE_COPY_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_COPY_EXT_VERSION_* ENUMs
-
-} ze_image_copy_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Copies from an image to device or shared memory.
-/// 
-/// @details
-///     - The application must ensure the memory pointed to by dstptr is
-///       accessible by the device on which the command list was created.
-///     - The implementation must not access the memory pointed to by dstptr as
-///       it is free to be modified by either the Host or device up until
-///       execution.
-///     - The application must ensure the image and events are accessible by the
-///       device on which the command list was created.
-///     - The application must ensure the image format descriptor for the source
-///       image is a single-planar format.
-///     - The application must ensure that the rowPitch is set to 0 if image is
-///       a 1D image. Otherwise the rowPitch must be greater than or equal to
-///       the element size in bytes x width.
-///     - If rowPitch is set to 0, the appropriate row pitch is calculated based
-///       on the size of each element in bytes multiplied by width
-///     - The application must ensure that the slicePitch is set to 0 if image
-///       is a 1D or 2D image. Otherwise this value must be greater than or
-///       equal to rowPitch x height.
-///     - If slicePitch is set to 0, the appropriate slice pitch is calculated
-///       based on the rowPitch x height.
-///     - The application must ensure the command list, image and events were
-///       created, and the memory was allocated, on the same context.
-///     - The application must **not** call this function from simultaneous
-///       threads with the same command list handle.
-///     - The implementation of this function should be lock-free.
-/// 
-/// @remarks
-///   _Analogues_
-///     - clEnqueueReadImage
+///     - This function changes the QoS level of an existing command queue,
+///       overriding both the driver default and any level specified at creation
+///       through ::ze_command_queue_qos_ext_desc_t; the updated value is
+///       reported by ::zeCommandQueueGetQosExt.
+///     - Setting `qos` of the descriptor to ::ZE_COMMAND_QUEUE_QOS_EXT_DEFAULT
+///       clears any active override and returns the queue to the
+///       driver/OS-selected default.
+///     - Whether the new QoS level affects commands already submitted to the
+///       command queue, or only commands submitted after this call, is
+///       implementation-defined.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -12436,754 +18900,27 @@ typedef enum _ze_image_copy_ext_version_t
 ///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
 ///     - ::ZE_RESULT_ERROR_UNKNOWN
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hCommandList`
-///         + `nullptr == hSrcImage`
+///         + `nullptr == hCommandQueue`
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == dstptr`
-///     - ::ZE_RESULT_ERROR_INVALID_SYNCHRONIZATION_OBJECT
-///     - ::ZE_RESULT_ERROR_INVALID_SIZE
-///         + `(nullptr == phWaitEvents) && (0 < numWaitEvents)`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeCommandListAppendImageCopyToMemoryExt(
-    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of command list
-    void* dstptr,                                                           ///< [in] pointer to destination memory to copy to
-    ze_image_handle_t hSrcImage,                                            ///< [in] handle of source image to copy from
-    const ze_image_region_t* pSrcRegion,                                    ///< [in][optional] source region descriptor
-    uint32_t destRowPitch,                                                  ///< [in] size in bytes of the 1D slice of the 2D region of a 2D or 3D
-                                                                            ///< image or each image of a 1D or 2D image array being written
-    uint32_t destSlicePitch,                                                ///< [in] size in bytes of the 2D slice of the 3D region of a 3D image or
-                                                                            ///< each image of a 1D or 2D image array being written
-    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
-    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before launching; must be 0
-                                                                            ///< if `nullptr == phWaitEvents`
-    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
-                                                                            ///< on before launching
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Copies to an image from device or shared memory.
-/// 
-/// @details
-///     - The application must ensure the memory pointed to by srcptr is
-///       accessible by the device on which the command list was created.
-///     - The implementation must not access the memory pointed to by srcptr as
-///       it is free to be modified by either the Host or device up until
-///       execution.
-///     - The application must ensure the image and events are accessible by the
-///       device on which the command list was created.
-///     - The application must ensure the image format descriptor for the
-///       destination image is a single-planar format.
-///     - The application must ensure that the rowPitch is set to 0 if image is
-///       a 1D image. Otherwise the rowPitch must be greater than or equal to
-///       the element size in bytes x width.
-///     - If rowPitch is set to 0, the appropriate row pitch is calculated based
-///       on the size of each element in bytes multiplied by width
-///     - The application must ensure that the slicePitch is set to 0 if image
-///       is a 1D or 2D image. Otherwise this value must be greater than or
-///       equal to rowPitch x height.
-///     - If slicePitch is set to 0, the appropriate slice pitch is calculated
-///       based on the rowPitch x height.
-///     - The application must ensure the command list, image and events were
-///       created, and the memory was allocated, on the same context.
-///     - The application must **not** call this function from simultaneous
-///       threads with the same command list handle.
-///     - The implementation of this function should be lock-free.
-/// 
-/// @remarks
-///   _Analogues_
-///     - clEnqueueWriteImage
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hCommandList`
-///         + `nullptr == hDstImage`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == srcptr`
-///     - ::ZE_RESULT_ERROR_INVALID_SYNCHRONIZATION_OBJECT
-///     - ::ZE_RESULT_ERROR_INVALID_SIZE
-///         + `(nullptr == phWaitEvents) && (0 < numWaitEvents)`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeCommandListAppendImageCopyFromMemoryExt(
-    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of command list
-    ze_image_handle_t hDstImage,                                            ///< [in] handle of destination image to copy to
-    const void* srcptr,                                                     ///< [in] pointer to source memory to copy from
-    const ze_image_region_t* pDstRegion,                                    ///< [in][optional] destination region descriptor
-    uint32_t srcRowPitch,                                                   ///< [in] size in bytes of the 1D slice of the 2D region of a 2D or 3D
-                                                                            ///< image or each image of a 1D or 2D image array being read
-    uint32_t srcSlicePitch,                                                 ///< [in] size in bytes of the 2D slice of the 3D region of a 3D image or
-                                                                            ///< each image of a 1D or 2D image array being read
-    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
-    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before launching; must be 0
-                                                                            ///< if `nullptr == phWaitEvents`
-    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
-                                                                            ///< on before launching
-    );
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for Querying Image Allocation Properties.
-#if !defined(__GNUC__)
-#pragma region imageQueryAllocProperties
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_NAME
-/// @brief Image Query Allocation Properties Extension Name
-#define ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_NAME  "ZE_extension_image_query_alloc_properties"
-#endif // ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image Query Allocation Properties Extension Version(s)
-typedef enum _ze_image_query_alloc_properties_ext_version_t
-{
-    ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),  ///< version 1.0
-    ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
-    ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_QUERY_ALLOC_PROPERTIES_EXT_VERSION_* ENUMs
-
-} ze_image_query_alloc_properties_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image allocation properties queried using
-///        ::zeImageGetAllocPropertiesExt
-typedef struct _ze_image_allocation_ext_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    uint64_t id;                                                            ///< [out] identifier for this allocation
-
-} ze_image_allocation_ext_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Retrieves attributes of an image allocation
-/// 
-/// @details
-///     - The application may call this function from simultaneous threads.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hContext`
-///         + `nullptr == hImage`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pImageAllocProperties`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeImageGetAllocPropertiesExt(
-    ze_context_handle_t hContext,                                           ///< [in] handle of the context object
-    ze_image_handle_t hImage,                                               ///< [in] handle of image object to query
-    ze_image_allocation_ext_properties_t* pImageAllocProperties             ///< [in,out] query result for image allocation properties
-    );
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Linkage Inspection
-#if !defined(__GNUC__)
-#pragma region linkageInspection
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_LINKAGE_INSPECTION_EXT_NAME
-/// @brief Linkage Inspection Extension Name
-#define ZE_LINKAGE_INSPECTION_EXT_NAME  "ZE_extension_linkage_inspection"
-#endif // ZE_LINKAGE_INSPECTION_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Linkage Inspection Extension Version(s)
-typedef enum _ze_linkage_inspection_ext_version_t
-{
-    ZE_LINKAGE_INSPECTION_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),        ///< version 1.0
-    ZE_LINKAGE_INSPECTION_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),    ///< latest known version
-    ZE_LINKAGE_INSPECTION_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_LINKAGE_INSPECTION_EXT_VERSION_* ENUMs
-
-} ze_linkage_inspection_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Supported module linkage inspection flags
-typedef uint32_t ze_linkage_inspection_ext_flags_t;
-typedef enum _ze_linkage_inspection_ext_flag_t
-{
-    ZE_LINKAGE_INSPECTION_EXT_FLAG_IMPORTS = ZE_BIT(0),                     ///< List all imports of modules
-    ZE_LINKAGE_INSPECTION_EXT_FLAG_UNRESOLVABLE_IMPORTS = ZE_BIT(1),        ///< List all imports of modules that do not have a corresponding export
-    ZE_LINKAGE_INSPECTION_EXT_FLAG_EXPORTS = ZE_BIT(2),                     ///< List all exports of modules
-    ZE_LINKAGE_INSPECTION_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_LINKAGE_INSPECTION_EXT_FLAG_* ENUMs
-
-} ze_linkage_inspection_ext_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Module linkage inspection descriptor
-/// 
-/// @details
-///     - This structure may be passed to ::zeModuleInspectLinkageExt.
-typedef struct _ze_linkage_inspection_ext_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_linkage_inspection_ext_flags_t flags;                                ///< [in] flags specifying module linkage inspection.
-                                                                            ///< must be 0 (default) or a valid combination of ::ze_linkage_inspection_ext_flag_t.
-
-} ze_linkage_inspection_ext_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief List Imports & Exports
-/// 
-/// @details
-///     - List all the import & unresolveable import dependencies & exports of a
-///       set of modules
-/// 
-/// @remarks
-///   _Analogues_
-///     - None
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pInspectDesc`
-///         + `nullptr == phModules`
-///         + `nullptr == phLog`
+///         + `nullptr == desc`
 ///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0x7 < pInspectDesc->flags`
+///         + `::ZE_COMMAND_QUEUE_QOS_EXT_ECO < desc->qos`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ZE_APIEXPORT ze_result_t ZE_APICALL
-zeModuleInspectLinkageExt(
-    ze_linkage_inspection_ext_desc_t* pInspectDesc,                         ///< [in] pointer to linkage inspection descriptor structure.
-    uint32_t numModules,                                                    ///< [in] number of modules to be inspected pointed to by phModules.
-    ze_module_handle_t* phModules,                                          ///< [in][range(0, numModules)] pointer to an array of modules to be
-                                                                            ///< inspected for import dependencies.
-    ze_module_build_log_handle_t* phLog                                     ///< [out] pointer to handle of linkage inspection log. Log object will
-                                                                            ///< contain separate lists of imports, un-resolvable imports, and exports.
-    );
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for supporting memory compression hints.
-#if !defined(__GNUC__)
-#pragma region memoryCompressionHints
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_MEMORY_COMPRESSION_HINTS_EXT_NAME
-/// @brief Memory Compression Hints Extension Name
-#define ZE_MEMORY_COMPRESSION_HINTS_EXT_NAME  "ZE_extension_memory_compression_hints"
-#endif // ZE_MEMORY_COMPRESSION_HINTS_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Memory Compression Hints Extension Version(s)
-typedef enum _ze_memory_compression_hints_ext_version_t
-{
-    ZE_MEMORY_COMPRESSION_HINTS_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),  ///< version 1.0
-    ZE_MEMORY_COMPRESSION_HINTS_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
-    ZE_MEMORY_COMPRESSION_HINTS_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MEMORY_COMPRESSION_HINTS_EXT_VERSION_* ENUMs
-
-} ze_memory_compression_hints_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Supported memory compression hints flags
-typedef uint32_t ze_memory_compression_hints_ext_flags_t;
-typedef enum _ze_memory_compression_hints_ext_flag_t
-{
-    ZE_MEMORY_COMPRESSION_HINTS_EXT_FLAG_COMPRESSED = ZE_BIT(0),            ///< Hint Driver implementation to make allocation compressible
-    ZE_MEMORY_COMPRESSION_HINTS_EXT_FLAG_UNCOMPRESSED = ZE_BIT(1),          ///< Hint Driver implementation to make allocation not compressible
-    ZE_MEMORY_COMPRESSION_HINTS_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MEMORY_COMPRESSION_HINTS_EXT_FLAG_* ENUMs
-
-} ze_memory_compression_hints_ext_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Compression hints memory allocation descriptor
-/// 
-/// @details
-///     - This structure may be passed to ::zeMemAllocShared or
-///       ::zeMemAllocDevice, via the `pNext` member of
-///       ::ze_device_mem_alloc_desc_t.
-///     - This structure may be passed to ::zeMemAllocHost, via the `pNext`
-///       member of ::ze_host_mem_alloc_desc_t.
-///     - This structure may be passed to ::zeImageCreate, via the `pNext`
-///       member of ::ze_image_desc_t.
-typedef struct _ze_memory_compression_hints_ext_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_memory_compression_hints_ext_flags_t flags;                          ///< [in] flags specifying if allocation should be compressible or not.
-                                                                            ///< Must be set to one of the ::ze_memory_compression_hints_ext_flag_t;
-
-} ze_memory_compression_hints_ext_desc_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Memory Free Policies
-#if !defined(__GNUC__)
-#pragma region memoryFreePolicies
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_MEMORY_FREE_POLICIES_EXT_NAME
-/// @brief Memory Free Policies Extension Name
-#define ZE_MEMORY_FREE_POLICIES_EXT_NAME  "ZE_extension_memory_free_policies"
-#endif // ZE_MEMORY_FREE_POLICIES_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Memory Free Policies Extension Version(s)
-typedef enum _ze_memory_free_policies_ext_version_t
-{
-    ZE_MEMORY_FREE_POLICIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),      ///< version 1.0
-    ZE_MEMORY_FREE_POLICIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
-    ZE_MEMORY_FREE_POLICIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MEMORY_FREE_POLICIES_EXT_VERSION_* ENUMs
-
-} ze_memory_free_policies_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Supported memory free policy capability flags
-typedef uint32_t ze_driver_memory_free_policy_ext_flags_t;
-typedef enum _ze_driver_memory_free_policy_ext_flag_t
-{
-    ZE_DRIVER_MEMORY_FREE_POLICY_EXT_FLAG_BLOCKING_FREE = ZE_BIT(0),        ///< Blocks until all commands using the memory are complete before
-                                                                            ///< scheduling memory to be freed. Does not guarantee memory is freed upon
-                                                                            ///< return, only that it is safe and is scheduled to be freed. Actual
-                                                                            ///< freeing of memory is specific to user mode driver and kernel mode
-                                                                            ///< driver implementation and may be done asynchronously.
-    ZE_DRIVER_MEMORY_FREE_POLICY_EXT_FLAG_DEFER_FREE = ZE_BIT(1),           ///< Immediately schedules the memory to be freed and returns without
-                                                                            ///< blocking. Memory may be freed after all commands using the memory are
-                                                                            ///< complete. Actual freeing of memory is specific to user mode driver and
-                                                                            ///< kernel mode driver implementation and may be done asynchronously.
-    ZE_DRIVER_MEMORY_FREE_POLICY_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DRIVER_MEMORY_FREE_POLICY_EXT_FLAG_* ENUMs
-
-} ze_driver_memory_free_policy_ext_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Driver memory free properties queried using ::zeDriverGetProperties
-/// 
-/// @details
-///     - All drivers must support an immediate free policy, which is the
-///       default free policy.
-///     - This structure may be returned from ::zeDriverGetProperties, via the
-///       `pNext` member of ::ze_driver_properties_t.
-typedef struct _ze_driver_memory_free_ext_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_driver_memory_free_policy_ext_flags_t freePolicies;                  ///< [out] Supported memory free policies.
-                                                                            ///< must be 0 or a combination of ::ze_driver_memory_free_policy_ext_flag_t.
-
-} ze_driver_memory_free_ext_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Memory free descriptor with free policy
-typedef struct _ze_memory_free_ext_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_driver_memory_free_policy_ext_flags_t freePolicy;                    ///< [in] flags specifying the memory free policy.
-                                                                            ///< must be 0 (default) or a supported ::ze_driver_memory_free_policy_ext_flag_t;
-                                                                            ///< default behavior is to free immediately.
-
-} ze_memory_free_ext_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Frees allocated host memory, device memory, or shared memory on the
-///        context using the specified free policy.
-/// 
-/// @details
-///     - Similar to zeMemFree, with added parameter to choose the free policy.
-///     - Does not gaurantee memory is freed upon return. See free policy
-///       descriptions for details.
-///     - The application must **not** call this function from simultaneous
-///       threads with the same pointer.
-///     - The implementation of this function must be thread-safe.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hContext`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pMemFreeDesc`
-///         + `nullptr == ptr`
-///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `0x3 < pMemFreeDesc->freePolicy`
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeMemFreeExt(
-    ze_context_handle_t hContext,                                           ///< [in] handle of the context object
-    const ze_memory_free_ext_desc_t* pMemFreeDesc,                          ///< [in] pointer to memory free descriptor
-    void* ptr                                                               ///< [in][release] pointer to memory to free
-    );
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Bandwidth
-#if !defined(__GNUC__)
-#pragma region bandwidth
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_BANDWIDTH_PROPERTIES_EXP_NAME
-/// @brief Bandwidth Extension Name
-#define ZE_BANDWIDTH_PROPERTIES_EXP_NAME  "ZE_experimental_bandwidth_properties"
-#endif // ZE_BANDWIDTH_PROPERTIES_EXP_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Bandwidth Extension Version(s)
-typedef enum _ze_bandwidth_properties_exp_version_t
-{
-    ZE_BANDWIDTH_PROPERTIES_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),      ///< version 1.0
-    ZE_BANDWIDTH_PROPERTIES_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
-    ZE_BANDWIDTH_PROPERTIES_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_BANDWIDTH_PROPERTIES_EXP_VERSION_* ENUMs
-
-} ze_bandwidth_properties_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief P2P Bandwidth Properties
-/// 
-/// @details
-///     - This structure may be passed to ::zeDeviceGetP2PProperties by having
-///       the pNext member of ::ze_device_p2p_properties_t point at this struct.
-typedef struct _ze_device_p2p_bandwidth_exp_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    uint32_t logicalBandwidth;                                              ///< [out] total logical design bandwidth for all links connecting the two
-                                                                            ///< devices
-    uint32_t physicalBandwidth;                                             ///< [out] total physical design bandwidth for all links connecting the two
-                                                                            ///< devices
-    ze_bandwidth_unit_t bandwidthUnit;                                      ///< [out] bandwidth unit
-    uint32_t logicalLatency;                                                ///< [out] average logical design latency for all links connecting the two
-                                                                            ///< devices
-    uint32_t physicalLatency;                                               ///< [out] average physical design latency for all links connecting the two
-                                                                            ///< devices
-    ze_latency_unit_t latencyUnit;                                          ///< [out] latency unit
-
-} ze_device_p2p_bandwidth_exp_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Copy Bandwidth Properties
-/// 
-/// @details
-///     - This structure may be passed to
-///       ::zeDeviceGetCommandQueueGroupProperties by having the pNext member of
-///       ::ze_command_queue_group_properties_t point at this struct.
-///     - [DEPRECATED]
-typedef struct _ze_copy_bandwidth_exp_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    uint32_t copyBandwidth;                                                 ///< [out] design bandwidth supported by this engine type for copy
-                                                                            ///< operations
-    ze_bandwidth_unit_t copyBandwidthUnit;                                  ///< [out] copy bandwidth unit
-
-} ze_copy_bandwidth_exp_properties_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Device Local Identifier (LUID)
-#if !defined(__GNUC__)
-#pragma region deviceLUID
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_DEVICE_LUID_EXT_NAME
-/// @brief Device Local Identifier (LUID) Extension Name
-#define ZE_DEVICE_LUID_EXT_NAME  "ZE_extension_device_luid"
-#endif // ZE_DEVICE_LUID_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Device Local Identifier (LUID) Extension Version(s)
-typedef enum _ze_device_luid_ext_version_t
-{
-    ZE_DEVICE_LUID_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),               ///< version 1.0
-    ZE_DEVICE_LUID_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),           ///< latest known version
-    ZE_DEVICE_LUID_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_LUID_EXT_VERSION_* ENUMs
-
-} ze_device_luid_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_MAX_DEVICE_LUID_SIZE_EXT
-/// @brief Maximum device local identifier (LUID) size in bytes
-#define ZE_MAX_DEVICE_LUID_SIZE_EXT  8
-#endif // ZE_MAX_DEVICE_LUID_SIZE_EXT
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Device local identifier (LUID)
-typedef struct _ze_device_luid_ext_t
-{
-    uint8_t id[ZE_MAX_DEVICE_LUID_SIZE_EXT];                                ///< [out] opaque data representing a device LUID
-
-} ze_device_luid_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Device LUID properties queried using ::zeDeviceGetProperties
-/// 
-/// @details
-///     - This structure may be returned from ::zeDeviceGetProperties, via the
-///       `pNext` member of ::ze_device_properties_t.
-typedef struct _ze_device_luid_ext_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_device_luid_ext_t luid;                                              ///< [out] locally unique identifier (LUID).
-                                                                            ///< The returned LUID can be cast to a LUID object and must be equal to
-                                                                            ///< the locally
-                                                                            ///< unique identifier of an IDXGIAdapter1 object that corresponds to the device.
-    uint32_t nodeMask;                                                      ///< [out] node mask.
-                                                                            ///< The returned node mask must contain exactly one bit.
-                                                                            ///< If the device is running on an operating system that supports the
-                                                                            ///< Direct3D 12 API
-                                                                            ///< and the device corresponds to an individual device in a linked device
-                                                                            ///< adapter, the
-                                                                            ///< returned node mask identifies the Direct3D 12 node corresponding to
-                                                                            ///< the device.
-                                                                            ///< Otherwise, the returned node mask must be 1.
-
-} ze_device_luid_ext_properties_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Fabric Topology Discovery
-#if !defined(__GNUC__)
-#pragma region fabric
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_FABRIC_EXP_NAME
-/// @brief Fabric Topology Discovery Extension Name
-#define ZE_FABRIC_EXP_NAME  "ZE_experimental_fabric"
-#endif // ZE_FABRIC_EXP_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Fabric Topology Discovery Extension Version(s)
-typedef enum _ze_fabric_exp_version_t
-{
-    ZE_FABRIC_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),                    ///< version 1.0
-    ZE_FABRIC_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),                ///< latest known version
-    ZE_FABRIC_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_FABRIC_EXP_VERSION_* ENUMs
-
-} ze_fabric_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_MAX_FABRIC_EDGE_MODEL_EXP_SIZE
-/// @brief Maximum fabric edge model string size
-#define ZE_MAX_FABRIC_EDGE_MODEL_EXP_SIZE  256
-#endif // ZE_MAX_FABRIC_EDGE_MODEL_EXP_SIZE
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Fabric Vertex types
-typedef enum _ze_fabric_vertex_exp_type_t
-{
-    ZE_FABRIC_VERTEX_EXP_TYPE_UNKNOWN = 0,                                  ///< Fabric vertex type is unknown
-    ZE_FABRIC_VERTEX_EXP_TYPE_DEVICE = 1,                                   ///< Fabric vertex represents a device
-    ZE_FABRIC_VERTEX_EXP_TYPE_SUBDEVICE = 2,                                ///< Fabric vertex represents a subdevice
-    ZE_FABRIC_VERTEX_EXP_TYPE_SWITCH = 3,                                   ///< Fabric vertex represents a switch
-    ZE_FABRIC_VERTEX_EXP_TYPE_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_FABRIC_VERTEX_EXP_TYPE_* ENUMs
-
-} ze_fabric_vertex_exp_type_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Fabric edge duplexity
-typedef enum _ze_fabric_edge_exp_duplexity_t
-{
-    ZE_FABRIC_EDGE_EXP_DUPLEXITY_UNKNOWN = 0,                               ///< Fabric edge duplexity is unknown
-    ZE_FABRIC_EDGE_EXP_DUPLEXITY_HALF_DUPLEX = 1,                           ///< Fabric edge is half duplex, i.e. stated bandwidth is obtained in only
-                                                                            ///< one direction at time
-    ZE_FABRIC_EDGE_EXP_DUPLEXITY_FULL_DUPLEX = 2,                           ///< Fabric edge is full duplex, i.e. stated bandwidth is supported in both
-                                                                            ///< directions simultaneously
-    ZE_FABRIC_EDGE_EXP_DUPLEXITY_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_FABRIC_EDGE_EXP_DUPLEXITY_* ENUMs
-
-} ze_fabric_edge_exp_duplexity_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief PCI address
-/// 
-/// @details
-///     - A PCI BDF address is the bus:device:function address of the device and
-///       is useful for locating the device in the PCI switch fabric.
-typedef struct _ze_fabric_vertex_pci_exp_address_t
-{
-    uint32_t domain;                                                        ///< [out] PCI domain number
-    uint32_t bus;                                                           ///< [out] PCI BDF bus number
-    uint32_t device;                                                        ///< [out] PCI BDF device number
-    uint32_t function;                                                      ///< [out] PCI BDF function number
-
-} ze_fabric_vertex_pci_exp_address_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Fabric Vertex properties
-typedef struct _ze_fabric_vertex_exp_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_uuid_t uuid;                                                         ///< [out] universal unique identifier. If the vertex is co-located with a
-                                                                            ///< device/subdevice, then this uuid will match that of the corresponding
-                                                                            ///< device/subdevice
-    ze_fabric_vertex_exp_type_t type;                                       ///< [out] does the fabric vertex represent a device, subdevice, or switch?
-    ze_bool_t remote;                                                       ///< [out] does the fabric vertex live on the local node or on a remote
-                                                                            ///< node?
-    ze_fabric_vertex_pci_exp_address_t address;                             ///< [out] B/D/F address of fabric vertex & associated device/subdevice if
-                                                                            ///< available
-
-} ze_fabric_vertex_exp_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Fabric Edge properties
-typedef struct _ze_fabric_edge_exp_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_uuid_t uuid;                                                         ///< [out] universal unique identifier.
-    char model[ZE_MAX_FABRIC_EDGE_MODEL_EXP_SIZE];                          ///< [out] Description of fabric edge technology. Will be set to the string
-                                                                            ///< "unkown" if this cannot be determined for this edge
-    uint32_t bandwidth;                                                     ///< [out] design bandwidth
-    ze_bandwidth_unit_t bandwidthUnit;                                      ///< [out] bandwidth unit
-    uint32_t latency;                                                       ///< [out] design latency
-    ze_latency_unit_t latencyUnit;                                          ///< [out] latency unit
-    ze_fabric_edge_exp_duplexity_t duplexity;                               ///< [out] Duplexity of the fabric edge
-
-} ze_fabric_edge_exp_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Retrieves fabric vertices within a driver
-/// 
-/// @details
-///     - A fabric vertex represents either a device or a switch connected to
-///       other fabric vertices.
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hDriver`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pCount`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeFabricVertexGetExp(
-    ze_driver_handle_t hDriver,                                             ///< [in] handle of the driver instance
-    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of fabric vertices.
-                                                                            ///< if count is zero, then the driver shall update the value with the
-                                                                            ///< total number of fabric vertices available.
-                                                                            ///< if count is greater than the number of fabric vertices available, then
-                                                                            ///< the driver shall update the value with the correct number of fabric
-                                                                            ///< vertices available.
-    ze_fabric_vertex_handle_t* phVertices                                   ///< [in,out][optional][range(0, *pCount)] array of handle of fabric vertices.
-                                                                            ///< if count is less than the number of fabric vertices available, then
-                                                                            ///< driver shall only retrieve that number of fabric vertices.
+zeCommandQueueSetQosExt(
+    ze_command_queue_handle_t hCommandQueue,                                ///< [in] handle of the command queue
+    const ze_command_queue_qos_ext_desc_t* desc                             ///< [in] pointer to QoS descriptor
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Retrieves a fabric sub-vertex from a fabric vertex
-/// 
-/// @details
-///     - Multiple calls to this function will return identical fabric vertex
-///       handles, in the same order.
-///     - The number of handles returned from this function is affected by the
-///       `ZE_AFFINITY_MASK` environment variable.
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function should be lock-free.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hVertex`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pCount`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeFabricVertexGetSubVerticesExp(
-    ze_fabric_vertex_handle_t hVertex,                                      ///< [in] handle of the fabric vertex object
-    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of sub-vertices.
-                                                                            ///< if count is zero, then the driver shall update the value with the
-                                                                            ///< total number of sub-vertices available.
-                                                                            ///< if count is greater than the number of sub-vertices available, then
-                                                                            ///< the driver shall update the value with the correct number of
-                                                                            ///< sub-vertices available.
-    ze_fabric_vertex_handle_t* phSubvertices                                ///< [in,out][optional][range(0, *pCount)] array of handle of sub-vertices.
-                                                                            ///< if count is less than the number of sub-vertices available, then
-                                                                            ///< driver shall only retrieve that number of sub-vertices.
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Retrieves properties of the fabric vertex.
+/// @brief Gets the effective Quality of Service level of a command queue.
 /// 
 /// @details
 ///     - The application may call this function from simultaneous threads.
 ///     - The implementation of this function should be lock-free.
+///     - Reports the effective QoS level after resolving any
+///       application-specified level against the driver/OS default, and whether
+///       that level was application-specified.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -13200,1822 +18937,124 @@ zeFabricVertexGetSubVerticesExp(
 ///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
 ///     - ::ZE_RESULT_ERROR_UNKNOWN
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hVertex`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pVertexProperties`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeFabricVertexGetPropertiesExp(
-    ze_fabric_vertex_handle_t hVertex,                                      ///< [in] handle of the fabric vertex
-    ze_fabric_vertex_exp_properties_t* pVertexProperties                    ///< [in,out] query result for fabric vertex properties
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Returns device handle from fabric vertex handle.
-/// 
-/// @details
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function should be lock-free.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hVertex`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == phDevice`
-///     - ::ZE_RESULT_EXP_ERROR_VERTEX_IS_NOT_DEVICE
-///         + Provided fabric vertex handle does not correspond to a device or subdevice.
-///     - ::ZE_RESULT_EXP_ERROR_REMOTE_DEVICE
-///         + Provided fabric vertex handle corresponds to remote device or subdevice.
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeFabricVertexGetDeviceExp(
-    ze_fabric_vertex_handle_t hVertex,                                      ///< [in] handle of the fabric vertex
-    ze_device_handle_t* phDevice                                            ///< [out] device handle corresponding to fabric vertex
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Returns fabric vertex handle from device handle.
-/// 
-/// @details
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function should be lock-free.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hDevice`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == phVertex`
-///     - ::ZE_RESULT_EXP_ERROR_DEVICE_IS_NOT_VERTEX
-///         + Provided device handle does not correspond to a fabric vertex.
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeDeviceGetFabricVertexExp(
-    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
-    ze_fabric_vertex_handle_t* phVertex                                     ///< [out] fabric vertex handle corresponding to device
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Retrieves all fabric edges between provided pair of fabric vertices
-/// 
-/// @details
-///     - A fabric edge represents one or more physical links between two fabric
-///       vertices.
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hVertexA`
-///         + `nullptr == hVertexB`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pCount`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeFabricEdgeGetExp(
-    ze_fabric_vertex_handle_t hVertexA,                                     ///< [in] handle of first fabric vertex instance
-    ze_fabric_vertex_handle_t hVertexB,                                     ///< [in] handle of second fabric vertex instance
-    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of fabric edges.
-                                                                            ///< if count is zero, then the driver shall update the value with the
-                                                                            ///< total number of fabric edges available.
-                                                                            ///< if count is greater than the number of fabric edges available, then
-                                                                            ///< the driver shall update the value with the correct number of fabric
-                                                                            ///< edges available.
-    ze_fabric_edge_handle_t* phEdges                                        ///< [in,out][optional][range(0, *pCount)] array of handle of fabric edges.
-                                                                            ///< if count is less than the number of fabric edges available, then
-                                                                            ///< driver shall only retrieve that number of fabric edges.
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Retrieves fabric vertices connected by a fabric edge
-/// 
-/// @details
-///     - A fabric vertex represents either a device or a switch connected to
-///       other fabric vertices via a fabric edge.
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hEdge`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == phVertexA`
-///         + `nullptr == phVertexB`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeFabricEdgeGetVerticesExp(
-    ze_fabric_edge_handle_t hEdge,                                          ///< [in] handle of the fabric edge instance
-    ze_fabric_vertex_handle_t* phVertexA,                                   ///< [out] fabric vertex connected to one end of the given fabric edge.
-    ze_fabric_vertex_handle_t* phVertexB                                    ///< [out] fabric vertex connected to other end of the given fabric edge.
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Retrieves properties of the fabric edge.
-/// 
-/// @details
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function should be lock-free.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hEdge`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pEdgeProperties`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeFabricEdgeGetPropertiesExp(
-    ze_fabric_edge_handle_t hEdge,                                          ///< [in] handle of the fabric edge
-    ze_fabric_edge_exp_properties_t* pEdgeProperties                        ///< [in,out] query result for fabric edge properties
-    );
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Device Memory Properties
-#if !defined(__GNUC__)
-#pragma region memoryProperties
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_DEVICE_MEMORY_PROPERTIES_EXT_NAME
-/// @brief Device Memory Properties Extension Name
-#define ZE_DEVICE_MEMORY_PROPERTIES_EXT_NAME  "ZE_extension_device_memory_properties"
-#endif // ZE_DEVICE_MEMORY_PROPERTIES_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Device Memory Properties Extension Version(s)
-typedef enum _ze_device_memory_properties_ext_version_t
-{
-    ZE_DEVICE_MEMORY_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),  ///< version 1.0
-    ZE_DEVICE_MEMORY_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
-    ZE_DEVICE_MEMORY_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_MEMORY_PROPERTIES_EXT_VERSION_* ENUMs
-
-} ze_device_memory_properties_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Memory module types
-typedef enum _ze_device_memory_ext_type_t
-{
-    ZE_DEVICE_MEMORY_EXT_TYPE_HBM = 0,                                      ///< HBM memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_HBM2 = 1,                                     ///< HBM2 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_DDR = 2,                                      ///< DDR memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_DDR2 = 3,                                     ///< DDR2 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_DDR3 = 4,                                     ///< DDR3 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_DDR4 = 5,                                     ///< DDR4 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_DDR5 = 6,                                     ///< DDR5 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_LPDDR = 7,                                    ///< LPDDR memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_LPDDR3 = 8,                                   ///< LPDDR3 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_LPDDR4 = 9,                                   ///< LPDDR4 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_LPDDR5 = 10,                                  ///< LPDDR5 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_SRAM = 11,                                    ///< SRAM memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_L1 = 12,                                      ///< L1 cache
-    ZE_DEVICE_MEMORY_EXT_TYPE_L3 = 13,                                      ///< L3 cache
-    ZE_DEVICE_MEMORY_EXT_TYPE_GRF = 14,                                     ///< Execution unit register file
-    ZE_DEVICE_MEMORY_EXT_TYPE_SLM = 15,                                     ///< Execution unit shared local memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR4 = 16,                                   ///< GDDR4 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR5 = 17,                                   ///< GDDR5 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR5X = 18,                                  ///< GDDR5X memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR6 = 19,                                   ///< GDDR6 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR6X = 20,                                  ///< GDDR6X memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_GDDR7 = 21,                                   ///< GDDR7 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_HBM2E = 22,                                   ///< HBM2E memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_HBM3 = 23,                                    ///< HBM3 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_HBM3E = 24,                                   ///< HBM3E memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_HBM4 = 25,                                    ///< HBM4 memory
-    ZE_DEVICE_MEMORY_EXT_TYPE_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_MEMORY_EXT_TYPE_* ENUMs
-
-} ze_device_memory_ext_type_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Memory properties
-/// 
-/// @details
-///     - This structure may be returned from ::zeDeviceGetMemoryProperties via
-///       the `pNext` member of ::ze_device_memory_properties_t
-typedef struct _ze_device_memory_ext_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_device_memory_ext_type_t type;                                       ///< [out] The memory type
-    uint64_t physicalSize;                                                  ///< [out] Physical memory size in bytes. A value of 0 indicates that this
-                                                                            ///< property is not known. However, a call to ::zesMemoryGetState() will
-                                                                            ///< correctly return the total size of usable memory.
-    uint32_t readBandwidth;                                                 ///< [out] Design bandwidth for reads
-    uint32_t writeBandwidth;                                                ///< [out] Design bandwidth for writes
-    ze_bandwidth_unit_t bandwidthUnit;                                      ///< [out] bandwidth unit
-
-} ze_device_memory_ext_properties_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Bfloat16 Conversions
-#if !defined(__GNUC__)
-#pragma region bfloat16conversions
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_BFLOAT16_CONVERSIONS_EXT_NAME
-/// @brief Bfloat16 Conversions Extension Name
-#define ZE_BFLOAT16_CONVERSIONS_EXT_NAME  "ZE_extension_bfloat16_conversions"
-#endif // ZE_BFLOAT16_CONVERSIONS_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Bfloat16 Conversions Extension Version(s)
-typedef enum _ze_bfloat16_conversions_ext_version_t
-{
-    ZE_BFLOAT16_CONVERSIONS_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),      ///< version 1.0
-    ZE_BFLOAT16_CONVERSIONS_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
-    ZE_BFLOAT16_CONVERSIONS_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_BFLOAT16_CONVERSIONS_EXT_VERSION_* ENUMs
-
-} ze_bfloat16_conversions_ext_version_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Device IP Version
-#if !defined(__GNUC__)
-#pragma region deviceipversion
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_DEVICE_IP_VERSION_EXT_NAME
-/// @brief Device IP Version Extension Name
-#define ZE_DEVICE_IP_VERSION_EXT_NAME  "ZE_extension_device_ip_version"
-#endif // ZE_DEVICE_IP_VERSION_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Device IP Version Extension Version(s)
-typedef enum _ze_device_ip_version_version_t
-{
-    ZE_DEVICE_IP_VERSION_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),             ///< version 1.0
-    ZE_DEVICE_IP_VERSION_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),         ///< latest known version
-    ZE_DEVICE_IP_VERSION_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_DEVICE_IP_VERSION_VERSION_* ENUMs
-
-} ze_device_ip_version_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Device IP version queried using ::zeDeviceGetProperties
-/// 
-/// @details
-///     - This structure may be returned from ::zeDeviceGetProperties via the
-///       `pNext` member of ::ze_device_properties_t
-typedef struct _ze_device_ip_version_ext_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    uint32_t ipVersion;                                                     ///< [out] Device IP version. The meaning of the device IP version is
-                                                                            ///< implementation-defined, but newer devices should have a higher
-                                                                            ///< version than older devices.
-
-} ze_device_ip_version_ext_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for querying kernel max group size properties.
-#if !defined(__GNUC__)
-#pragma region kernelMaxGroupSizeProperties
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_NAME
-/// @brief Kernel Max Group Size Properties Extension Name
-#define ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_NAME  "ZE_extension_kernel_max_group_size_properties"
-#endif // ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Kernel Max Group Size Properties Extension Version(s)
-typedef enum _ze_kernel_max_group_size_properties_ext_version_t
-{
-    ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),  ///< version 1.0
-    ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
-    ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_KERNEL_MAX_GROUP_SIZE_PROPERTIES_EXT_VERSION_* ENUMs
-
-} ze_kernel_max_group_size_properties_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Additional kernel max group size properties
-/// 
-/// @details
-///     - This structure may be passed to ::zeKernelGetProperties, via the
-///       `pNext` member of ::ze_kernel_properties_t, to query additional kernel
-///       max group size properties.
-typedef struct _ze_kernel_max_group_size_properties_ext_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    uint32_t maxGroupSize;                                                  ///< [out] maximum group size that can be used to execute the kernel. This
-                                                                            ///< value may be less than or equal to the `maxTotalGroupSize` member of
-                                                                            ///< ::ze_device_compute_properties_t.
-
-} ze_kernel_max_group_size_properties_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief compiler-independent type
-typedef ze_kernel_max_group_size_properties_ext_t ze_kernel_max_group_size_ext_properties_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for querying sub-allocations properties.
-#if !defined(__GNUC__)
-#pragma region subAllocationsProperties
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_SUB_ALLOCATIONS_EXP_NAME
-/// @brief Sub-Allocations Properties Extension Name
-#define ZE_SUB_ALLOCATIONS_EXP_NAME  "ZE_experimental_sub_allocations"
-#endif // ZE_SUB_ALLOCATIONS_EXP_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Sub-Allocations Properties Extension Version(s)
-typedef enum _ze_sub_allocations_exp_version_t
-{
-    ZE_SUB_ALLOCATIONS_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),           ///< version 1.0
-    ZE_SUB_ALLOCATIONS_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),       ///< latest known version
-    ZE_SUB_ALLOCATIONS_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_SUB_ALLOCATIONS_EXP_VERSION_* ENUMs
-
-} ze_sub_allocations_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Properties returned for a sub-allocation
-typedef struct _ze_sub_allocation_t
-{
-    void* base;                                                             ///< [in,out][optional] base address of the sub-allocation
-    size_t size;                                                            ///< [in,out][optional] size of the allocation
-
-} ze_sub_allocation_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Sub-Allocations Properties
-/// 
-/// @details
-///     - This structure may be passed to ::zeMemGetAllocProperties, via the
-///       `pNext` member of ::ze_memory_allocation_properties_t.
-typedef struct _ze_memory_sub_allocations_exp_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    uint32_t* pCount;                                                       ///< [in,out] pointer to the number of sub-allocations.
-                                                                            ///< if count is zero, then the driver shall update the value with the
-                                                                            ///< total number of sub-allocations on which the allocation has been divided.
-                                                                            ///< if count is greater than the number of sub-allocations, then the
-                                                                            ///< driver shall update the value with the correct number of sub-allocations.
-    ze_sub_allocation_t* pSubAllocations;                                   ///< [in,out][optional][range(0, *pCount)] array of properties for sub-allocations.
-                                                                            ///< if count is less than the number of sub-allocations available, then
-                                                                            ///< driver shall only retrieve properties for that number of sub-allocations.
-
-} ze_memory_sub_allocations_exp_properties_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for supporting the querying of synchronized event timestamps.
-#if !defined(__GNUC__)
-#pragma region eventQueryKernelTimestamps
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_NAME
-/// @brief Event Query Kernel Timestamps Extension Name
-#define ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_NAME  "ZE_extension_event_query_kernel_timestamps"
-#endif // ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Event Query Kernel Timestamps Extension Version(s)
-typedef enum _ze_event_query_kernel_timestamps_ext_version_t
-{
-    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ), ///< version 1.0
-    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ), ///< latest known version
-    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_VERSION_* ENUMs
-
-} ze_event_query_kernel_timestamps_ext_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Event query kernel timestamps flags
-typedef uint32_t ze_event_query_kernel_timestamps_ext_flags_t;
-typedef enum _ze_event_query_kernel_timestamps_ext_flag_t
-{
-    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_FLAG_KERNEL = ZE_BIT(0),           ///< Kernel timestamp results
-    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_FLAG_SYNCHRONIZED = ZE_BIT(1),     ///< Device event timestamps synchronized to the host time domain
-    ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_FLAG_* ENUMs
-
-} ze_event_query_kernel_timestamps_ext_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Event query kernel timestamps properties
-/// 
-/// @details
-///     - This structure may be returned from ::zeDeviceGetProperties, via the
-///       `pNext` member of ::ze_device_properties_t.
-typedef struct _ze_event_query_kernel_timestamps_ext_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_event_query_kernel_timestamps_ext_flags_t flags;                     ///< [out] 0 or some combination of
-                                                                            ///< ::ze_event_query_kernel_timestamps_ext_flag_t flags
-
-} ze_event_query_kernel_timestamps_ext_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Kernel timestamp clock data synchronized to the host time domain
-typedef struct _ze_synchronized_timestamp_data_ext_t
-{
-    uint64_t kernelStart;                                                   ///< [out] synchronized clock at start of kernel execution
-    uint64_t kernelEnd;                                                     ///< [out] synchronized clock at end of kernel execution
-
-} ze_synchronized_timestamp_data_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Synchronized kernel timestamp result
-typedef struct _ze_synchronized_timestamp_result_ext_t
-{
-    ze_synchronized_timestamp_data_ext_t global;                            ///< [out] wall-clock data
-    ze_synchronized_timestamp_data_ext_t context;                           ///< [out] context-active data; only includes clocks while device context
-                                                                            ///< was actively executing.
-
-} ze_synchronized_timestamp_result_ext_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Event query kernel timestamps results properties
-typedef struct _ze_event_query_kernel_timestamps_results_ext_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_kernel_timestamp_result_t* pKernelTimestampsBuffer;                  ///< [in,out][optional][range(0, *pCount)] pointer to destination buffer of
-                                                                            ///< kernel timestamp results
-    ze_synchronized_timestamp_result_ext_t* pSynchronizedTimestampsBuffer;  ///< [in,out][optional][range(0, *pCount)] pointer to destination buffer of
-                                                                            ///< synchronized timestamp results
-
-} ze_event_query_kernel_timestamps_results_ext_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Query an event's timestamp value on the host, with domain preference.
-/// 
-/// @details
-///     - For collecting *only* kernel timestamps, the application must ensure
-///       the event was created from an event pool that was created using
-///       ::ZE_EVENT_POOL_FLAG_KERNEL_TIMESTAMP flag.
-///     - For collecting synchronized timestamps, the application must ensure
-///       the event was created from an event pool that was created using
-///       ::ZE_EVENT_POOL_FLAG_KERNEL_MAPPED_TIMESTAMP flag. Kernel timestamps
-///       are also available from this type of event pool, but there is a
-///       performance cost.
-///     - The destination memory will be unmodified if the event has not been
-///       signaled.
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-///     - The implementation must support
-///       ::ZE_EVENT_QUERY_KERNEL_TIMESTAMPS_EXT_NAME extension.
-///     - The implementation must return all timestamps for the specified event
-///       and device pair.
-///     - The implementation must return all timestamps for all sub-devices when
-///       device handle is parent device.
-///     - The implementation may return all timestamps for sub-devices when
-///       device handle is sub-device or may return 0 for count.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hEvent`
-///         + `nullptr == hDevice`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pCount`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeEventQueryKernelTimestampsExt(
-    ze_event_handle_t hEvent,                                               ///< [in] handle of the event
-    ze_device_handle_t hDevice,                                             ///< [in] handle of the device to query
-    uint32_t* pCount,                                                       ///< [in,out] pointer to the number of event packets available.
-                                                                            ///<    - This value is implementation specific.
-                                                                            ///<    - if `*pCount` is zero, then the driver shall update the value with
-                                                                            ///< the total number of event packets available.
-                                                                            ///<    - if `*pCount` is greater than the number of event packets
-                                                                            ///< available, the driver shall update the value with the correct value.
-                                                                            ///<    - Buffer(s) for query results must be sized by the application to
-                                                                            ///< accommodate a minimum of `*pCount` elements.
-    ze_event_query_kernel_timestamps_results_ext_properties_t* pResults     ///< [in,out][optional][range(0, *pCount)] pointer to event query
-                                                                            ///< properties structure(s).
-                                                                            ///<    - This parameter may be null when `*pCount` is zero.
-                                                                            ///<    - if `*pCount` is less than the number of event packets available,
-                                                                            ///< the driver may only update `*pCount` elements, starting at element zero.
-                                                                            ///<    - if `*pCount` is greater than the number of event packets
-                                                                            ///< available, the driver may only update the valid elements.
-    );
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for supporting ray tracing acceleration structure builder.
-#if !defined(__GNUC__)
-#pragma region RTASBuilder
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_RTAS_BUILDER_EXP_NAME
-/// @brief Ray Tracing Acceleration Structure Builder Extension Name
-#define ZE_RTAS_BUILDER_EXP_NAME  "ZE_experimental_rtas_builder"
-#endif // ZE_RTAS_BUILDER_EXP_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray Tracing Acceleration Structure Builder Extension Version(s)
-typedef enum _ze_rtas_builder_exp_version_t
-{
-    ZE_RTAS_BUILDER_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),              ///< version 1.0
-    ZE_RTAS_BUILDER_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),          ///< latest known version
-    ZE_RTAS_BUILDER_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_EXP_VERSION_* ENUMs
-
-} ze_rtas_builder_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure device flags
-typedef uint32_t ze_rtas_device_exp_flags_t;
-typedef enum _ze_rtas_device_exp_flag_t
-{
-    ZE_RTAS_DEVICE_EXP_FLAG_RESERVED = ZE_BIT(0),                           ///< reserved for future use
-    ZE_RTAS_DEVICE_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_DEVICE_EXP_FLAG_* ENUMs
-
-} ze_rtas_device_exp_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure format
-/// 
-/// @details
-///     - This is an opaque ray tracing acceleration structure format
-///       identifier.
-typedef enum _ze_rtas_format_exp_t
-{
-    ZE_RTAS_FORMAT_EXP_INVALID = 0,                                         ///< Invalid acceleration structure format
-    ZE_RTAS_FORMAT_EXP_MAX = 0x7ffffffe,                                    ///< Maximum acceleration structure format code
-    ZE_RTAS_FORMAT_EXP_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_FORMAT_EXP_* ENUMs
-
-} ze_rtas_format_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder flags
-typedef uint32_t ze_rtas_builder_exp_flags_t;
-typedef enum _ze_rtas_builder_exp_flag_t
-{
-    ZE_RTAS_BUILDER_EXP_FLAG_RESERVED = ZE_BIT(0),                          ///< Reserved for future use
-    ZE_RTAS_BUILDER_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_EXP_FLAG_* ENUMs
-
-} ze_rtas_builder_exp_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder parallel operation flags
-typedef uint32_t ze_rtas_parallel_operation_exp_flags_t;
-typedef enum _ze_rtas_parallel_operation_exp_flag_t
-{
-    ZE_RTAS_PARALLEL_OPERATION_EXP_FLAG_RESERVED = ZE_BIT(0),               ///< Reserved for future use
-    ZE_RTAS_PARALLEL_OPERATION_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_PARALLEL_OPERATION_EXP_FLAG_* ENUMs
-
-} ze_rtas_parallel_operation_exp_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder geometry flags
-typedef uint32_t ze_rtas_builder_geometry_exp_flags_t;
-typedef enum _ze_rtas_builder_geometry_exp_flag_t
-{
-    ZE_RTAS_BUILDER_GEOMETRY_EXP_FLAG_NON_OPAQUE = ZE_BIT(0),               ///< non-opaque geometries invoke an any-hit shader
-    ZE_RTAS_BUILDER_GEOMETRY_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_GEOMETRY_EXP_FLAG_* ENUMs
-
-} ze_rtas_builder_geometry_exp_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Packed ray tracing acceleration structure builder geometry flags (see
-///        ::ze_rtas_builder_geometry_exp_flags_t)
-typedef uint8_t ze_rtas_builder_packed_geometry_exp_flags_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder instance flags
-typedef uint32_t ze_rtas_builder_instance_exp_flags_t;
-typedef enum _ze_rtas_builder_instance_exp_flag_t
-{
-    ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_TRIANGLE_CULL_DISABLE = ZE_BIT(0),    ///< disables culling of front-facing and back-facing triangles
-    ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_TRIANGLE_FRONT_COUNTERCLOCKWISE = ZE_BIT(1),  ///< reverses front and back face of triangles
-    ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_TRIANGLE_FORCE_OPAQUE = ZE_BIT(2),    ///< forces instanced geometry to be opaque, unless ray flag forces it to
-                                                                            ///< be non-opaque
-    ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_TRIANGLE_FORCE_NON_OPAQUE = ZE_BIT(3),///< forces instanced geometry to be non-opaque, unless ray flag forces it
-                                                                            ///< to be opaque
-    ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_INSTANCE_EXP_FLAG_* ENUMs
-
-} ze_rtas_builder_instance_exp_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Packed ray tracing acceleration structure builder instance flags (see
-///        ::ze_rtas_builder_instance_exp_flags_t)
-typedef uint8_t ze_rtas_builder_packed_instance_exp_flags_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder build operation flags
-/// 
-/// @details
-///     - These flags allow the application to tune the acceleration structure
-///       build operation.
-///     - The acceleration structure builder implementation might choose to use
-///       spatial splitting to split large or long primitives into smaller
-///       pieces. This may result in any-hit shaders being invoked multiple
-///       times for non-opaque primitives, unless
-///       ::ZE_RTAS_BUILDER_BUILD_OP_EXP_FLAG_NO_DUPLICATE_ANYHIT_INVOCATION is specified.
-///     - Usage of any of these flags may reduce ray tracing performance.
-typedef uint32_t ze_rtas_builder_build_op_exp_flags_t;
-typedef enum _ze_rtas_builder_build_op_exp_flag_t
-{
-    ZE_RTAS_BUILDER_BUILD_OP_EXP_FLAG_COMPACT = ZE_BIT(0),                  ///< build more compact acceleration structure
-    ZE_RTAS_BUILDER_BUILD_OP_EXP_FLAG_NO_DUPLICATE_ANYHIT_INVOCATION = ZE_BIT(1),   ///< guarantees single any-hit shader invocation per primitive
-    ZE_RTAS_BUILDER_BUILD_OP_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_BUILD_OP_EXP_FLAG_* ENUMs
-
-} ze_rtas_builder_build_op_exp_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder build quality hint
-/// 
-/// @details
-///     - Depending on use case different quality modes for acceleration
-///       structure build are supported.
-///     - A low-quality build builds an acceleration structure fast, but at the
-///       cost of some reduction in ray tracing performance. This mode is
-///       recommended for dynamic content, such as animated characters.
-///     - A medium-quality build uses a compromise between build quality and ray
-///       tracing performance. This mode should be used by default.
-///     - Higher ray tracing performance can be achieved by using a high-quality
-///       build, but acceleration structure build performance might be
-///       significantly reduced.
-typedef enum _ze_rtas_builder_build_quality_hint_exp_t
-{
-    ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_LOW = 0,                         ///< build low-quality acceleration structure (fast)
-    ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_MEDIUM = 1,                      ///< build medium-quality acceleration structure (slower)
-    ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_HIGH = 2,                        ///< build high-quality acceleration structure (slow)
-    ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_* ENUMs
-
-} ze_rtas_builder_build_quality_hint_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder geometry type
-typedef enum _ze_rtas_builder_geometry_type_exp_t
-{
-    ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_TRIANGLES = 0,                        ///< triangle mesh geometry type
-    ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_QUADS = 1,                            ///< quad mesh geometry type
-    ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_PROCEDURAL = 2,                       ///< procedural geometry type
-    ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_INSTANCE = 3,                         ///< instance geometry type
-    ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_* ENUMs
-
-} ze_rtas_builder_geometry_type_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Packed ray tracing acceleration structure builder geometry type (see
-///        ::ze_rtas_builder_geometry_type_exp_t)
-typedef uint8_t ze_rtas_builder_packed_geometry_type_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure data buffer element format
-/// 
-/// @details
-///     - Specifies the format of data buffer elements.
-///     - Data buffers may contain instancing transform matrices, triangle/quad
-///       vertex indices, etc...
-typedef enum _ze_rtas_builder_input_data_format_exp_t
-{
-    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3 = 0,                       ///< 3-component float vector (see ::ze_rtas_float3_exp_t)
-    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3X4_COLUMN_MAJOR = 1,        ///< 3x4 affine transformation in column-major format (see
-                                                                            ///< ::ze_rtas_transform_float3x4_column_major_exp_t)
-    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3X4_ALIGNED_COLUMN_MAJOR = 2,///< 3x4 affine transformation in column-major format (see
-                                                                            ///< ::ze_rtas_transform_float3x4_aligned_column_major_exp_t)
-    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3X4_ROW_MAJOR = 3,           ///< 3x4 affine transformation in row-major format (see
-                                                                            ///< ::ze_rtas_transform_float3x4_row_major_exp_t)
-    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_AABB = 4,                         ///< 3-dimensional axis-aligned bounding-box (see ::ze_rtas_aabb_exp_t)
-    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_TRIANGLE_INDICES_UINT32 = 5,      ///< Unsigned 32-bit triangle indices (see
-                                                                            ///< ::ze_rtas_triangle_indices_uint32_exp_t)
-    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_QUAD_INDICES_UINT32 = 6,          ///< Unsigned 32-bit quad indices (see ::ze_rtas_quad_indices_uint32_exp_t)
-    ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_* ENUMs
-
-} ze_rtas_builder_input_data_format_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Packed ray tracing acceleration structure data buffer element format
-///        (see ::ze_rtas_builder_input_data_format_exp_t)
-typedef uint8_t ze_rtas_builder_packed_input_data_format_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Handle of ray tracing acceleration structure builder object
-typedef struct _ze_rtas_builder_exp_handle_t *ze_rtas_builder_exp_handle_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Handle of ray tracing acceleration structure builder parallel
-///        operation object
-typedef struct _ze_rtas_parallel_operation_exp_handle_t *ze_rtas_parallel_operation_exp_handle_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder descriptor
-typedef struct _ze_rtas_builder_exp_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_rtas_builder_exp_version_t builderVersion;                           ///< [in] ray tracing acceleration structure builder version
-
-} ze_rtas_builder_exp_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder properties
-typedef struct _ze_rtas_builder_exp_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_rtas_builder_exp_flags_t flags;                                      ///< [out] ray tracing acceleration structure builder flags
-    size_t rtasBufferSizeBytesExpected;                                     ///< [out] expected size (in bytes) required for acceleration structure buffer
-                                                                            ///<    - When using an acceleration structure buffer of this size, the
-                                                                            ///< build is expected to succeed; however, it is possible that the build
-                                                                            ///< may fail with ::ZE_RESULT_EXP_RTAS_BUILD_RETRY
-    size_t rtasBufferSizeBytesMaxRequired;                                  ///< [out] worst-case size (in bytes) required for acceleration structure buffer
-                                                                            ///<    - When using an acceleration structure buffer of this size, the
-                                                                            ///< build is guaranteed to not run out of memory.
-    size_t scratchBufferSizeBytes;                                          ///< [out] scratch buffer size (in bytes) required for acceleration
-                                                                            ///< structure build.
-
-} ze_rtas_builder_exp_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder parallel operation
-///        properties
-typedef struct _ze_rtas_parallel_operation_exp_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_rtas_parallel_operation_exp_flags_t flags;                           ///< [out] ray tracing acceleration structure builder parallel operation
-                                                                            ///< flags
-    uint32_t maxConcurrency;                                                ///< [out] maximum number of threads that may join the parallel operation
-
-} ze_rtas_parallel_operation_exp_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure device properties
-/// 
-/// @details
-///     - This structure may be passed to ::zeDeviceGetProperties, via `pNext`
-///       member of ::ze_device_properties_t.
-///     - The implementation shall populate `format` with a value other than
-///       ::ZE_RTAS_FORMAT_EXP_INVALID when the device supports ray tracing.
-typedef struct _ze_rtas_device_exp_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_rtas_device_exp_flags_t flags;                                       ///< [out] ray tracing acceleration structure device flags
-    ze_rtas_format_exp_t rtasFormat;                                        ///< [out] ray tracing acceleration structure format
-    uint32_t rtasBufferAlignment;                                           ///< [out] required alignment of acceleration structure buffer
-
-} ze_rtas_device_exp_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief A 3-component vector type
-typedef struct _ze_rtas_float3_exp_t
-{
-    float x;                                                                ///< [in] x-coordinate of float3 vector
-    float y;                                                                ///< [in] y-coordinate of float3 vector
-    float z;                                                                ///< [in] z-coordinate of float3 vector
-
-} ze_rtas_float3_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief 3x4 affine transformation in column-major layout
-/// 
-/// @details
-///     - A 3x4 affine transformation in column major layout, consisting of vectors
-///          - vx=(vx_x, vx_y, vx_z),
-///          - vy=(vy_x, vy_y, vy_z),
-///          - vz=(vz_x, vz_y, vz_z), and
-///          - p=(p_x, p_y, p_z)
-///     - The transformation transforms a point (x, y, z) to: `x*vx + y*vy +
-///       z*vz + p`.
-typedef struct _ze_rtas_transform_float3x4_column_major_exp_t
-{
-    float vx_x;                                                             ///< [in] element 0 of column 0 of 3x4 matrix
-    float vx_y;                                                             ///< [in] element 1 of column 0 of 3x4 matrix
-    float vx_z;                                                             ///< [in] element 2 of column 0 of 3x4 matrix
-    float vy_x;                                                             ///< [in] element 0 of column 1 of 3x4 matrix
-    float vy_y;                                                             ///< [in] element 1 of column 1 of 3x4 matrix
-    float vy_z;                                                             ///< [in] element 2 of column 1 of 3x4 matrix
-    float vz_x;                                                             ///< [in] element 0 of column 2 of 3x4 matrix
-    float vz_y;                                                             ///< [in] element 1 of column 2 of 3x4 matrix
-    float vz_z;                                                             ///< [in] element 2 of column 2 of 3x4 matrix
-    float p_x;                                                              ///< [in] element 0 of column 3 of 3x4 matrix
-    float p_y;                                                              ///< [in] element 1 of column 3 of 3x4 matrix
-    float p_z;                                                              ///< [in] element 2 of column 3 of 3x4 matrix
-
-} ze_rtas_transform_float3x4_column_major_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief 3x4 affine transformation in column-major layout with aligned column
-///        vectors
-/// 
-/// @details
-///     - A 3x4 affine transformation in column major layout, consisting of vectors
-///        - vx=(vx_x, vx_y, vx_z),
-///        - vy=(vy_x, vy_y, vy_z),
-///        - vz=(vz_x, vz_y, vz_z), and
-///        - p=(p_x, p_y, p_z)
-///     - The transformation transforms a point (x, y, z) to: `x*vx + y*vy +
-///       z*vz + p`.
-///     - The column vectors are aligned to 16-bytes and pad members are
-///       ignored.
-typedef struct _ze_rtas_transform_float3x4_aligned_column_major_exp_t
-{
-    float vx_x;                                                             ///< [in] element 0 of column 0 of 3x4 matrix
-    float vx_y;                                                             ///< [in] element 1 of column 0 of 3x4 matrix
-    float vx_z;                                                             ///< [in] element 2 of column 0 of 3x4 matrix
-    float pad0;                                                             ///< [in] ignored padding
-    float vy_x;                                                             ///< [in] element 0 of column 1 of 3x4 matrix
-    float vy_y;                                                             ///< [in] element 1 of column 1 of 3x4 matrix
-    float vy_z;                                                             ///< [in] element 2 of column 1 of 3x4 matrix
-    float pad1;                                                             ///< [in] ignored padding
-    float vz_x;                                                             ///< [in] element 0 of column 2 of 3x4 matrix
-    float vz_y;                                                             ///< [in] element 1 of column 2 of 3x4 matrix
-    float vz_z;                                                             ///< [in] element 2 of column 2 of 3x4 matrix
-    float pad2;                                                             ///< [in] ignored padding
-    float p_x;                                                              ///< [in] element 0 of column 3 of 3x4 matrix
-    float p_y;                                                              ///< [in] element 1 of column 3 of 3x4 matrix
-    float p_z;                                                              ///< [in] element 2 of column 3 of 3x4 matrix
-    float pad3;                                                             ///< [in] ignored padding
-
-} ze_rtas_transform_float3x4_aligned_column_major_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief 3x4 affine transformation in row-major layout
-/// 
-/// @details
-///     - A 3x4 affine transformation in row-major layout, consisting of vectors
-///          - vx=(vx_x, vx_y, vx_z),
-///          - vy=(vy_x, vy_y, vy_z),
-///          - vz=(vz_x, vz_y, vz_z), and
-///          - p=(p_x, p_y, p_z)
-///     - The transformation transforms a point (x, y, z) to: `x*vx + y*vy +
-///       z*vz + p`.
-typedef struct _ze_rtas_transform_float3x4_row_major_exp_t
-{
-    float vx_x;                                                             ///< [in] element 0 of row 0 of 3x4 matrix
-    float vy_x;                                                             ///< [in] element 1 of row 0 of 3x4 matrix
-    float vz_x;                                                             ///< [in] element 2 of row 0 of 3x4 matrix
-    float p_x;                                                              ///< [in] element 3 of row 0 of 3x4 matrix
-    float vx_y;                                                             ///< [in] element 0 of row 1 of 3x4 matrix
-    float vy_y;                                                             ///< [in] element 1 of row 1 of 3x4 matrix
-    float vz_y;                                                             ///< [in] element 2 of row 1 of 3x4 matrix
-    float p_y;                                                              ///< [in] element 3 of row 1 of 3x4 matrix
-    float vx_z;                                                             ///< [in] element 0 of row 2 of 3x4 matrix
-    float vy_z;                                                             ///< [in] element 1 of row 2 of 3x4 matrix
-    float vz_z;                                                             ///< [in] element 2 of row 2 of 3x4 matrix
-    float p_z;                                                              ///< [in] element 3 of row 2 of 3x4 matrix
-
-} ze_rtas_transform_float3x4_row_major_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief A 3-dimensional axis-aligned bounding-box with lower and upper bounds
-///        in each dimension
-typedef struct _ze_rtas_aabb_exp_t
-{
-    ze_rtas_float3_exp_t lower;                                             ///< [in] lower bounds of AABB
-    ze_rtas_float3_exp_t upper;                                             ///< [in] upper bounds of AABB
-
-} ze_rtas_aabb_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Triangle represented using 3 vertex indices
-/// 
-/// @details
-///     - Represents a triangle using 3 vertex indices that index into a vertex
-///       array that needs to be provided together with the index array.
-///     - The linear barycentric u/v parametrization of the triangle is defined as:
-///          - (u=0, v=0) at v0,
-///          - (u=1, v=0) at v1, and
-///          - (u=0, v=1) at v2
-typedef struct _ze_rtas_triangle_indices_uint32_exp_t
-{
-    uint32_t v0;                                                            ///< [in] first index pointing to the first triangle vertex in vertex array
-    uint32_t v1;                                                            ///< [in] second index pointing to the second triangle vertex in vertex
-                                                                            ///< array
-    uint32_t v2;                                                            ///< [in] third index pointing to the third triangle vertex in vertex array
-
-} ze_rtas_triangle_indices_uint32_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Quad represented using 4 vertex indices
-/// 
-/// @details
-///     - Represents a quad composed of 4 indices that index into a vertex array
-///       that needs to be provided together with the index array.
-///     - A quad is a triangle pair represented using 4 vertex indices v0, v1,
-///       v2, v3.
-///       The first triangle is made out of indices v0, v1, v3 and the second triangle
-///       from indices v2, v3, v1. The piecewise linear barycentric u/v parametrization
-///       of the quad is defined as:
-///          - (u=0, v=0) at v0,
-///          - (u=1, v=0) at v1,
-///          - (u=0, v=1) at v3, and
-///          - (u=1, v=1) at v2
-///       This is achieved by correcting the u'/v' coordinates of the second
-///       triangle by
-///       *u = 1-u'* and *v = 1-v'*, yielding a piecewise linear parametrization.
-typedef struct _ze_rtas_quad_indices_uint32_exp_t
-{
-    uint32_t v0;                                                            ///< [in] first index pointing to the first quad vertex in vertex array
-    uint32_t v1;                                                            ///< [in] second index pointing to the second quad vertex in vertex array
-    uint32_t v2;                                                            ///< [in] third index pointing to the third quad vertex in vertex array
-    uint32_t v3;                                                            ///< [in] fourth index pointing to the fourth quad vertex in vertex array
-
-} ze_rtas_quad_indices_uint32_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder geometry info
-typedef struct _ze_rtas_builder_geometry_info_exp_t
-{
-    ze_rtas_builder_packed_geometry_type_exp_t geometryType;                ///< [in] geometry type
-
-} ze_rtas_builder_geometry_info_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder triangle mesh geometry info
-/// 
-/// @details
-///     - The linear barycentric u/v parametrization of the triangle is defined as:
-///          - (u=0, v=0) at v0,
-///          - (u=1, v=0) at v1, and
-///          - (u=0, v=1) at v2
-typedef struct _ze_rtas_builder_triangles_geometry_info_exp_t
-{
-    ze_rtas_builder_packed_geometry_type_exp_t geometryType;                ///< [in] geometry type, must be
-                                                                            ///< ::ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_TRIANGLES
-    ze_rtas_builder_packed_geometry_exp_flags_t geometryFlags;              ///< [in] 0 or some combination of ::ze_rtas_builder_geometry_exp_flag_t
-                                                                            ///< bits representing the geometry flags for all primitives of this
-                                                                            ///< geometry
-    uint8_t geometryMask;                                                   ///< [in] 8-bit geometry mask for ray masking
-    ze_rtas_builder_packed_input_data_format_exp_t triangleFormat;          ///< [in] format of triangle buffer data, must be
-                                                                            ///< ::ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_TRIANGLE_INDICES_UINT32
-    ze_rtas_builder_packed_input_data_format_exp_t vertexFormat;            ///< [in] format of vertex buffer data, must be
-                                                                            ///< ::ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3
-    uint32_t triangleCount;                                                 ///< [in] number of triangles in triangle buffer
-    uint32_t vertexCount;                                                   ///< [in] number of vertices in vertex buffer
-    uint32_t triangleStride;                                                ///< [in] stride (in bytes) of triangles in triangle buffer
-    uint32_t vertexStride;                                                  ///< [in] stride (in bytes) of vertices in vertex buffer
-    void* pTriangleBuffer;                                                  ///< [in] pointer to array of triangle indices in specified format
-    void* pVertexBuffer;                                                    ///< [in] pointer to array of triangle vertices in specified format
-
-} ze_rtas_builder_triangles_geometry_info_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder quad mesh geometry info
-/// 
-/// @details
-///     - A quad is a triangle pair represented using 4 vertex indices v0, v1,
-///       v2, v3.
-///       The first triangle is made out of indices v0, v1, v3 and the second triangle
-///       from indices v2, v3, v1. The piecewise linear barycentric u/v parametrization
-///       of the quad is defined as:
-///          - (u=0, v=0) at v0,
-///          - (u=1, v=0) at v1,
-///          - (u=0, v=1) at v3, and
-///          - (u=1, v=1) at v2
-///       This is achieved by correcting the u'/v' coordinates of the second
-///       triangle by
-///       *u = 1-u'* and *v = 1-v'*, yielding a piecewise linear parametrization.
-typedef struct _ze_rtas_builder_quads_geometry_info_exp_t
-{
-    ze_rtas_builder_packed_geometry_type_exp_t geometryType;                ///< [in] geometry type, must be ::ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_QUADS
-    ze_rtas_builder_packed_geometry_exp_flags_t geometryFlags;              ///< [in] 0 or some combination of ::ze_rtas_builder_geometry_exp_flag_t
-                                                                            ///< bits representing the geometry flags for all primitives of this
-                                                                            ///< geometry
-    uint8_t geometryMask;                                                   ///< [in] 8-bit geometry mask for ray masking
-    ze_rtas_builder_packed_input_data_format_exp_t quadFormat;              ///< [in] format of quad buffer data, must be
-                                                                            ///< ::ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_QUAD_INDICES_UINT32
-    ze_rtas_builder_packed_input_data_format_exp_t vertexFormat;            ///< [in] format of vertex buffer data, must be
-                                                                            ///< ::ZE_RTAS_BUILDER_INPUT_DATA_FORMAT_EXP_FLOAT3
-    uint32_t quadCount;                                                     ///< [in] number of quads in quad buffer
-    uint32_t vertexCount;                                                   ///< [in] number of vertices in vertex buffer
-    uint32_t quadStride;                                                    ///< [in] stride (in bytes) of quads in quad buffer
-    uint32_t vertexStride;                                                  ///< [in] stride (in bytes) of vertices in vertex buffer
-    void* pQuadBuffer;                                                      ///< [in] pointer to array of quad indices in specified format
-    void* pVertexBuffer;                                                    ///< [in] pointer to array of quad vertices in specified format
-
-} ze_rtas_builder_quads_geometry_info_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief AABB callback function parameters
-typedef struct _ze_rtas_geometry_aabbs_exp_cb_params_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    uint32_t primID;                                                        ///< [in] first primitive to return bounds for
-    uint32_t primIDCount;                                                   ///< [in] number of primitives to return bounds for
-    void* pGeomUserPtr;                                                     ///< [in] pointer provided through geometry descriptor
-    void* pBuildUserPtr;                                                    ///< [in] pointer provided through ::zeRTASBuilderBuildExp function
-    ze_rtas_aabb_exp_t* pBoundsOut;                                         ///< [out] destination buffer to write AABB bounds to
-
-} ze_rtas_geometry_aabbs_exp_cb_params_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Callback function pointer type to return AABBs for a range of
-///        procedural primitives
-typedef void (*ze_rtas_geometry_aabbs_cb_exp_t)(
-        ze_rtas_geometry_aabbs_exp_cb_params_t* params                          ///< [in] callback function parameters structure
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder procedural primitives
-///        geometry info
-/// 
-/// @details
-///     - A host-side bounds callback function is invoked by the acceleration
-///       structure builder to query the bounds of procedural primitives on
-///       demand. The callback is passed some `pGeomUserPtr` that can point to
-///       an application-side representation of the procedural primitives.
-///       Further, a second `pBuildUserPtr`, which is set by a parameter to
-///       ::zeRTASBuilderBuildExp, is passed to the callback. This allows the
-///       build to change the bounds of the procedural geometry, for example, to
-///       build a BVH only over a short time range to implement multi-segment
-///       motion blur.
-typedef struct _ze_rtas_builder_procedural_geometry_info_exp_t
-{
-    ze_rtas_builder_packed_geometry_type_exp_t geometryType;                ///< [in] geometry type, must be
-                                                                            ///< ::ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_PROCEDURAL
-    ze_rtas_builder_packed_geometry_exp_flags_t geometryFlags;              ///< [in] 0 or some combination of ::ze_rtas_builder_geometry_exp_flag_t
-                                                                            ///< bits representing the geometry flags for all primitives of this
-                                                                            ///< geometry
-    uint8_t geometryMask;                                                   ///< [in] 8-bit geometry mask for ray masking
-    uint8_t reserved;                                                       ///< [in] reserved for future use
-    uint32_t primCount;                                                     ///< [in] number of primitives in geometry
-    ze_rtas_geometry_aabbs_cb_exp_t pfnGetBoundsCb;                         ///< [in] pointer to callback function to get the axis-aligned bounding-box
-                                                                            ///< for a range of primitives
-    void* pGeomUserPtr;                                                     ///< [in] user data pointer passed to callback
-
-} ze_rtas_builder_procedural_geometry_info_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Ray tracing acceleration structure builder instance geometry info
-typedef struct _ze_rtas_builder_instance_geometry_info_exp_t
-{
-    ze_rtas_builder_packed_geometry_type_exp_t geometryType;                ///< [in] geometry type, must be
-                                                                            ///< ::ZE_RTAS_BUILDER_GEOMETRY_TYPE_EXP_INSTANCE
-    ze_rtas_builder_packed_instance_exp_flags_t instanceFlags;              ///< [in] 0 or some combination of ::ze_rtas_builder_geometry_exp_flag_t
-                                                                            ///< bits representing the geometry flags for all primitives of this
-                                                                            ///< geometry
-    uint8_t geometryMask;                                                   ///< [in] 8-bit geometry mask for ray masking
-    ze_rtas_builder_packed_input_data_format_exp_t transformFormat;         ///< [in] format of the specified transformation
-    uint32_t instanceUserID;                                                ///< [in] user-specified identifier for the instance
-    void* pTransform;                                                       ///< [in] object-to-world instance transformation in specified format
-    ze_rtas_aabb_exp_t* pBounds;                                            ///< [in] object-space axis-aligned bounding-box of the instanced
-                                                                            ///< acceleration structure
-    void* pAccelerationStructure;                                           ///< [in] pointer to acceleration structure to instantiate
-
-} ze_rtas_builder_instance_geometry_info_exp_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief 
-typedef struct _ze_rtas_builder_build_op_exp_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_rtas_format_exp_t rtasFormat;                                        ///< [in] ray tracing acceleration structure format
-    ze_rtas_builder_build_quality_hint_exp_t buildQuality;                  ///< [in] acceleration structure build quality hint
-    ze_rtas_builder_build_op_exp_flags_t buildFlags;                        ///< [in] 0 or some combination of ::ze_rtas_builder_build_op_exp_flag_t
-                                                                            ///< flags
-    const ze_rtas_builder_geometry_info_exp_t** ppGeometries;               ///< [in][optional][range(0, `numGeometries`)] NULL or a valid array of
-                                                                            ///< pointers to geometry infos
-    uint32_t numGeometries;                                                 ///< [in] number of geometries in geometry infos array, can be zero when
-                                                                            ///< `ppGeometries` is NULL
-
-} ze_rtas_builder_build_op_exp_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Creates a ray tracing acceleration structure builder object
-/// 
-/// @details
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-///     - The implementation must support ::ZE_RTAS_BUILDER_EXP_NAME extension.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hDriver`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pDescriptor`
-///         + `nullptr == phBuilder`
-///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `::ZE_RTAS_BUILDER_EXP_VERSION_CURRENT < pDescriptor->builderVersion`
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeRTASBuilderCreateExp(
-    ze_driver_handle_t hDriver,                                             ///< [in] handle of driver object
-    const ze_rtas_builder_exp_desc_t* pDescriptor,                          ///< [in] pointer to builder descriptor
-    ze_rtas_builder_exp_handle_t* phBuilder                                 ///< [out] handle of builder object
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Retrieves ray tracing acceleration structure builder properties
-/// 
-/// @details
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hBuilder`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pBuildOpDescriptor`
-///         + `nullptr == pProperties`
-///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `::ZE_RTAS_FORMAT_EXP_MAX < pBuildOpDescriptor->rtasFormat`
-///         + `::ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_HIGH < pBuildOpDescriptor->buildQuality`
-///         + `0x3 < pBuildOpDescriptor->buildFlags`
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeRTASBuilderGetBuildPropertiesExp(
-    ze_rtas_builder_exp_handle_t hBuilder,                                  ///< [in] handle of builder object
-    const ze_rtas_builder_build_op_exp_desc_t* pBuildOpDescriptor,          ///< [in] pointer to build operation descriptor
-    ze_rtas_builder_exp_properties_t* pProperties                           ///< [in,out] query result for builder properties
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Checks ray tracing acceleration structure format compatibility
-/// 
-/// @details
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-/// 
-/// @returns
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hDriver`
-///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `::ZE_RTAS_FORMAT_EXP_MAX < rtasFormatA`
-///         + `::ZE_RTAS_FORMAT_EXP_MAX < rtasFormatB`
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
-///     - ::ZE_RESULT_SUCCESS
-///         + An acceleration structure built with `rtasFormatA` is compatible with devices that report `rtasFormatB`.
-///     - ::ZE_RESULT_EXP_ERROR_OPERANDS_INCOMPATIBLE
-///         + An acceleration structure built with `rtasFormatA` is **not** compatible with devices that report `rtasFormatB`.
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeDriverRTASFormatCompatibilityCheckExp(
-    ze_driver_handle_t hDriver,                                             ///< [in] handle of driver object
-    ze_rtas_format_exp_t rtasFormatA,                                       ///< [in] operand A
-    ze_rtas_format_exp_t rtasFormatB                                        ///< [in] operand B
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Build ray tracing acceleration structure
-/// 
-/// @details
-///     - This function builds an acceleration structure of the scene consisting
-///       of the specified geometry information and writes the acceleration
-///       structure to the provided destination buffer. All types of geometries
-///       can get freely mixed inside a scene.
-///     - It is the user's responsibility to manage the acceleration structure
-///       buffer allocation, de-allocation, and potential prefetching to the
-///       device memory. The required size of the acceleration structure buffer
-///       can be queried with the ::zeRTASBuilderGetBuildPropertiesExp function.
-///       The acceleration structure buffer must be a shared USM allocation and
-///       should be present on the host at build time. The referenced scene data
-///       (index- and vertex- buffers) can be standard host allocations, and
-///       will not be referenced into by the build acceleration structure.
-///     - Before an acceleration structure can be built, the user must allocate
-///       the memory for the acceleration structure buffer and scratch buffer
-///       using sizes based on a query for the estimated size properties.
-///     - When using the "worst-case" size for the acceleration structure
-///       buffer, the acceleration structure construction will never fail with ::ZE_RESULT_EXP_RTAS_BUILD_RETRY.
-///     - When using the "expected" size for the acceleration structure buffer,
-///       the acceleration structure construction may fail with
-///       ::ZE_RESULT_EXP_RTAS_BUILD_RETRY. If this happens, the user may resize
-///       their acceleration structure buffer using the returned
-///       `*pRtasBufferSizeBytes` value, which will be updated with an improved
-///       size estimate that will likely result in a successful build.
-///     - The acceleration structure construction is run on the host and is
-///       synchronous, thus after the function returns with a successful result,
-///       the acceleration structure may be used.
-///     - All provided data buffers must be host-accessible.
-///     - The acceleration structure buffer must be a USM allocation.
-///     - A successfully constructed acceleration structure is entirely
-///       self-contained. There is no requirement for input data to persist
-///       beyond build completion.
-///     - A successfully constructed acceleration structure is non-copyable.
-///     - Acceleration structure construction may be parallelized by passing a
-///       valid handle to a parallel operation object and joining that parallel
-///       operation using ::zeRTASParallelOperationJoinExp with user-provided
-///       worker threads.
-///     - **Additional Notes**
-///        - "The geometry infos array, geometry infos, and scratch buffer must
-///       all be standard host memory allocations."
-///        - "A pointer to a geometry info can be a null pointer, in which case
-///       the geometry is treated as empty."
-///        - "If no parallel operation handle is provided, the build is run
-///       sequentially on the current thread."
-///        - "A parallel operation object may only be associated with a single
-///       acceleration structure build at a time."
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hBuilder`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pBuildOpDescriptor`
-///         + `nullptr == pScratchBuffer`
-///         + `nullptr == pRtasBuffer`
-///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
-///         + `::ZE_RTAS_FORMAT_EXP_MAX < pBuildOpDescriptor->rtasFormat`
-///         + `::ZE_RTAS_BUILDER_BUILD_QUALITY_HINT_EXP_HIGH < pBuildOpDescriptor->buildQuality`
-///         + `0x3 < pBuildOpDescriptor->buildFlags`
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
-///     - ::ZE_RESULT_EXP_RTAS_BUILD_DEFERRED
-///         + Acceleration structure build completion is deferred to parallel operation join.
-///     - ::ZE_RESULT_EXP_RTAS_BUILD_RETRY
-///         + Acceleration structure build failed due to insufficient resources, retry the build operation with a larger acceleration structure buffer allocation.
-///     - ::ZE_RESULT_ERROR_HANDLE_OBJECT_IN_USE
-///         + Acceleration structure build failed due to parallel operation object participation in another build operation.
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeRTASBuilderBuildExp(
-    ze_rtas_builder_exp_handle_t hBuilder,                                  ///< [in] handle of builder object
-    const ze_rtas_builder_build_op_exp_desc_t* pBuildOpDescriptor,          ///< [in] pointer to build operation descriptor
-    void* pScratchBuffer,                                                   ///< [in][range(0, `scratchBufferSizeBytes`)] scratch buffer to be used
-                                                                            ///< during acceleration structure construction
-    size_t scratchBufferSizeBytes,                                          ///< [in] size of scratch buffer, in bytes
-    void* pRtasBuffer,                                                      ///< [in] pointer to destination buffer
-    size_t rtasBufferSizeBytes,                                             ///< [in] destination buffer size, in bytes
-    ze_rtas_parallel_operation_exp_handle_t hParallelOperation,             ///< [in][optional] handle to parallel operation object
-    void* pBuildUserPtr,                                                    ///< [in][optional] pointer passed to callbacks
-    ze_rtas_aabb_exp_t* pBounds,                                            ///< [in,out][optional] pointer to destination address for acceleration
-                                                                            ///< structure bounds
-    size_t* pRtasBufferSizeBytes                                            ///< [out][optional] updated acceleration structure size requirement, in
-                                                                            ///< bytes
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Destroys a ray tracing acceleration structure builder object
-/// 
-/// @details
-///     - The implementation of this function may immediately release any
-///       internal Host and Device resources associated with this builder.
-///     - The application must **not** call this function from simultaneous
-///       threads with the same builder handle.
-///     - The implementation of this function must be thread-safe.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hBuilder`
-///     - ::ZE_RESULT_ERROR_HANDLE_OBJECT_IN_USE
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeRTASBuilderDestroyExp(
-    ze_rtas_builder_exp_handle_t hBuilder                                   ///< [in][release] handle of builder object to destroy
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Creates a ray tracing acceleration structure builder parallel
-///        operation object
-/// 
-/// @details
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-///     - The implementation must support ::ZE_RTAS_BUILDER_EXP_NAME extension.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hDriver`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == phParallelOperation`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeRTASParallelOperationCreateExp(
-    ze_driver_handle_t hDriver,                                             ///< [in] handle of driver object
-    ze_rtas_parallel_operation_exp_handle_t* phParallelOperation            ///< [out] handle of parallel operation object
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Retrieves ray tracing acceleration structure builder parallel
-///        operation properties
-/// 
-/// @details
-///     - The application must first bind the parallel operation object to a
-///       build operation before it may query the parallel operation properties.
-///       In other words, the application must first call
-///       ::zeRTASBuilderBuildExp with **hParallelOperation** before calling
-///       this function.
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hParallelOperation`
+///         + `nullptr == hCommandQueue`
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
 ///         + `nullptr == pProperties`
 ZE_APIEXPORT ze_result_t ZE_APICALL
-zeRTASParallelOperationGetPropertiesExp(
-    ze_rtas_parallel_operation_exp_handle_t hParallelOperation,             ///< [in] handle of parallel operation object
-    ze_rtas_parallel_operation_exp_properties_t* pProperties                ///< [in,out] query result for parallel operation properties
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Joins a parallel build operation
-/// 
-/// @details
-///     - All worker threads return the same error code for the parallel build
-///       operation upon build completion
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hParallelOperation`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeRTASParallelOperationJoinExp(
-    ze_rtas_parallel_operation_exp_handle_t hParallelOperation              ///< [in] handle of parallel operation object
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Destroys a ray tracing acceleration structure builder parallel
-///        operation object
-/// 
-/// @details
-///     - The implementation of this function may immediately release any
-///       internal Host and Device resources associated with this parallel
-///       operation.
-///     - The application must **not** call this function from simultaneous
-///       threads with the same parallel operation handle.
-///     - The implementation of this function must be thread-safe.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hParallelOperation`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeRTASParallelOperationDestroyExp(
-    ze_rtas_parallel_operation_exp_handle_t hParallelOperation              ///< [in][release] handle of parallel operation object to destroy
+zeCommandQueueGetQosExt(
+    ze_command_queue_handle_t hCommandQueue,                                ///< [in] handle of the command queue
+    ze_command_queue_qos_ext_properties_t* pProperties                      ///< [in,out] query result for QoS properties of the command queue
     );
 
 #if !defined(__GNUC__)
 #pragma endregion
 #endif
-// Intel 'oneAPI' Level-Zero Extension APIs for Counter-based Event Pools. @deprecated since 1.15
+// Intel 'oneAPI' Level-Zero Extension for visiting commands recorded in command lists and graphs.
 #if !defined(__GNUC__)
-#pragma region counterbasedeventpool
+#pragma region commandVisit
 #endif
 ///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_EVENT_POOL_COUNTER_BASED_EXP_NAME
-/// @brief Counter-based Event Pools Extension Name
-#define ZE_EVENT_POOL_COUNTER_BASED_EXP_NAME  "ZE_experimental_event_pool_counter_based"
-#endif // ZE_EVENT_POOL_COUNTER_BASED_EXP_NAME
+#ifndef ZE_COMMAND_VISIT_EXT_NAME
+/// @brief Command Visit Extension Name
+#define ZE_COMMAND_VISIT_EXT_NAME  "ZE_extension_command_visit"
+#endif // ZE_COMMAND_VISIT_EXT_NAME
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Counter-based Event Pools Extension Version(s)
-typedef enum _ze_event_pool_counter_based_exp_version_t
+/// @brief Command Visit Extension version(s)
+typedef enum _ze_command_visit_ext_version_t
 {
-    ZE_EVENT_POOL_COUNTER_BASED_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),  ///< version 1.0
-    ZE_EVENT_POOL_COUNTER_BASED_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
-    ZE_EVENT_POOL_COUNTER_BASED_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_POOL_COUNTER_BASED_EXP_VERSION_* ENUMs
+    ZE_COMMAND_VISIT_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),             ///< version 1.0
+    ZE_COMMAND_VISIT_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),         ///< latest known version
+    ZE_COMMAND_VISIT_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_COMMAND_VISIT_EXT_VERSION_* ENUMs
 
-} ze_event_pool_counter_based_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Supported event flags for defining counter-based event pools.
-typedef uint32_t ze_event_pool_counter_based_exp_flags_t;
-typedef enum _ze_event_pool_counter_based_exp_flag_t
-{
-    ZE_EVENT_POOL_COUNTER_BASED_EXP_FLAG_IMMEDIATE = ZE_BIT(0),             ///< Counter-based event pool is used for immediate command lists (default)
-    ZE_EVENT_POOL_COUNTER_BASED_EXP_FLAG_NON_IMMEDIATE = ZE_BIT(1),         ///< Counter-based event pool is for non-immediate command lists
-    ZE_EVENT_POOL_COUNTER_BASED_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_EVENT_POOL_COUNTER_BASED_EXP_FLAG_* ENUMs
-
-} ze_event_pool_counter_based_exp_flag_t;
+} ze_command_visit_ext_version_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Event pool descriptor for counter-based events. This structure may be
-///        passed to ::zeEventPoolCreate as pNext member of
-///        ::ze_event_pool_desc_t. @deprecated since 1.15
-typedef struct _ze_event_pool_counter_based_exp_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_event_pool_counter_based_exp_flags_t flags;                          ///< [in] mode flags.
-                                                                            ///< must be 0 (default) or a valid value of ::ze_event_pool_counter_based_exp_flag_t
-                                                                            ///< default behavior is counter-based event pool is only used for
-                                                                            ///< immediate command lists.
-
-} ze_event_pool_counter_based_exp_desc_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for supporting bindless images.
-#if !defined(__GNUC__)
-#pragma region bindlessimages
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_BINDLESS_IMAGE_EXP_NAME
-/// @brief Image Memory Properties Extension Name
-#define ZE_BINDLESS_IMAGE_EXP_NAME  "ZE_experimental_bindless_image"
-#endif // ZE_BINDLESS_IMAGE_EXP_NAME
+#ifndef ZE_VISITOR_CCONV
+#if defined(_WIN32)
+/// @brief Calling convention for visit extension callbacks
+#define ZE_VISITOR_CCONV  __cdecl
+#else
+#define ZE_VISITOR_CCONV  
+#endif // defined(_WIN32)
+#endif // ZE_VISITOR_CCONV
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Bindless Image Extension Version(s)
-typedef enum _ze_bindless_image_exp_version_t
-{
-    ZE_BINDLESS_IMAGE_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),            ///< version 1.0
-    ZE_BINDLESS_IMAGE_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),        ///< latest known version
-    ZE_BINDLESS_IMAGE_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_BINDLESS_IMAGE_EXP_VERSION_* ENUMs
-
-} ze_bindless_image_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image flags for Bindless images
-typedef uint32_t ze_image_bindless_exp_flags_t;
-typedef enum _ze_image_bindless_exp_flag_t
-{
-    ZE_IMAGE_BINDLESS_EXP_FLAG_BINDLESS = ZE_BIT(0),                        ///< Bindless images are created with ::zeImageCreate. The image handle
-                                                                            ///< created with this flag is valid on both host and device.
-    ZE_IMAGE_BINDLESS_EXP_FLAG_SAMPLED_IMAGE = ZE_BIT(1),                   ///< Bindless sampled images are created with ::zeImageCreate by combining
-                                                                            ///< BINDLESS and SAMPLED_IMAGE.
-                                                                            ///< Create sampled image view from bindless unsampled image using SAMPLED_IMAGE.
-    ZE_IMAGE_BINDLESS_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMAGE_BINDLESS_EXP_FLAG_* ENUMs
-
-} ze_image_bindless_exp_flag_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image descriptor for bindless images. This structure may be passed to
-///        ::zeImageCreate via pNext member of ::ze_image_desc_t.
-typedef struct _ze_image_bindless_exp_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    ze_image_bindless_exp_flags_t flags;                                    ///< [in] image flags.
-                                                                            ///< must be 0 (default) or a valid value of ::ze_image_bindless_exp_flag_t
-                                                                            ///< default behavior is bindless images are not used when creating handles
-                                                                            ///< via ::zeImageCreate.
-                                                                            ///< When the flag is passed to ::zeImageCreate, then only the memory for
-                                                                            ///< the image is allocated.
-                                                                            ///< Additional image handles can be created with ::zeImageViewCreateExt.
-                                                                            ///< When ::ZE_IMAGE_BINDLESS_EXP_FLAG_SAMPLED_IMAGE flag is passed,
-                                                                            ///< ::ze_sampler_desc_t must be attached via pNext member of ::ze_image_bindless_exp_desc_t.
-
-} ze_image_bindless_exp_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Image descriptor for bindless images created from pitched allocations.
-///        This structure may be passed to ::zeImageCreate via pNext member of
-///        ::ze_image_desc_t.
-typedef struct _ze_image_pitched_exp_desc_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    void* ptr;                                                              ///< [in] pointer to pitched device allocation allocated using ::zeMemAllocDevice
-
-} ze_image_pitched_exp_desc_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Device specific properties for pitched allocations
-/// 
-/// @details
-///     - This structure may be passed to ::zeDeviceGetImageProperties via the
-///       pNext member of ::ze_device_image_properties_t.
-typedef struct _ze_device_pitched_alloc_exp_properties_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    size_t maxImageLinearWidth;                                             ///< [out] Maximum image linear width.
-    size_t maxImageLinearHeight;                                            ///< [out] Maximum image linear height.
-
-} ze_device_pitched_alloc_exp_properties_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Pitch information for 2-dimensional linear pitched allocations
-/// 
-/// @details
-///     - This structure may be passed to ::zeDeviceGetImageProperties in
-///       conjunction with the ::ze_device_pitched_alloc_exp_properties_t via
-///       its pNext member
-typedef struct _ze_pitched_alloc_2dimage_linear_pitch_exp_info_t
-{
-    ze_structure_type_t stype;                                              ///< [in] type of this structure
-    void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
-                                                                            ///< structure (i.e. contains stype and pNext).
-    size_t pitchAlign;                                                      ///< [out] Required pitch Aligment in Bytes.
-    size_t maxSupportedPitch;                                               ///< [out] Maximum allowed pitch in Bytes.
-
-} ze_pitched_alloc_2dimage_linear_pitch_exp_info_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Retrieves pitch information that can be used to allocate USM memory
-///        for a given image.
-/// 
-/// @details
-///     - Retrieves pitch for 2D image given the width, height and size in bytes
-///     - The memory is then allocated using ::zeMemAllocDevice by providing
-///       input size calculated as the returned pitch value multiplied by image height
-///     - The application may call this function from simultaneous threads
-///     - The implementation of this function must be thread-safe.
-///     - The implementation of this function should be lock-free.
-///     - The implementation must support ::ZE_BINDLESS_IMAGE_EXP_NAME extension.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hContext`
-///         + `nullptr == hDevice`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeMemGetPitchFor2dImage(
-    ze_context_handle_t hContext,                                           ///< [in] handle of the context object
-    ze_device_handle_t hDevice,                                             ///< [in] handle of the device
-    size_t imageWidth,                                                      ///< [in] imageWidth
-    size_t imageHeight,                                                     ///< [in] imageHeight
-    unsigned int elementSizeInBytes,                                        ///< [in] Element size in bytes
-    size_t * rowPitch                                                       ///< [out] rowPitch
+/// @brief Callback function pointer type for hooks executed before and after the
+///        default operation during command visit.
+typedef void (ZE_VISITOR_CCONV *ze_command_visit_ext_default_op_callback_t)(
+        const char* fname,                                                      ///< [in] function name of the visited API command
+        void* userData,                                                         ///< [in] user-defined data passed from ::ze_command_visit_ext_desc_t
+        uint32_t* pNumWaitEvents,                                               ///< [in,out] pointer to wait event count for the current command
+        ze_event_handle_t** pphWaitEvents,                                      ///< [in,out] pointer to wait event list for the current command
+        ze_event_handle_t* phSignalEvent                                        ///< [in,out] pointer to command signal event handle
     );
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Get bindless device offset for image
+/// @brief Defines specialized command visit behavior for a specific Level Zero
+///        API function.
 /// 
 /// @details
-///     - The application may call this function from simultaneous threads
-///     - The implementation of this function must be thread-safe.
-///     - The implementation of this function should be lock-free.
-///     - The implementation must support ::ZE_BINDLESS_IMAGE_EXP_NAME
-///       extension.
-/// 
-/// @returns
-///     - ::ZE_RESULT_SUCCESS
-///     - ::ZE_RESULT_ERROR_UNINITIALIZED
-///     - ::ZE_RESULT_ERROR_DEVICE_LOST
-///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
-///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
-///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
-///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
-///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
-///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
-///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
-///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
-///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
-///     - ::ZE_RESULT_ERROR_UNKNOWN
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hImage`
-///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == pDeviceOffset`
-ZE_APIEXPORT ze_result_t ZE_APICALL
-zeImageGetDeviceOffsetExp(
-    ze_image_handle_t hImage,                                               ///< [in] handle of the image
-    uint64_t* pDeviceOffset                                                 ///< [out] bindless device offset for image
-    );
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Specify user defined pitch for pitched linear image allocations. This
-///        structure may be passed to ::zeImageCreate in conjunction with
-///        ::ze_image_pitched_exp_desc_t via its pNext member
-typedef struct _ze_custom_pitch_exp_desc_t
+///     - This structure may be passed to ::zeCommandListVisitExt or
+///       ::zeGraphVisitExt via the `pNext` member of
+///       ::ze_command_visit_ext_desc_t.
+///     - Concrete visitors for multiple API functions may be provided by
+///       chaining multiple instances of this structure.
+///     - Each instance in the chain must specify a unique `fname`.
+typedef struct _ze_concrete_visitor_ext_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
-    size_t rowPitch;                                                        ///< [in] user programmed aligned pitch for pitched linear image
-                                                                            ///< allocations. This pitch should satisfy the pitchAlign requirement in
-                                                                            ///< ::ze_pitched_alloc_2dimage_linear_pitch_exp_info_t 
-    size_t slicePitch;                                                      ///< [in] user programmed slice pitch , must be multiple of rowPitch.  For
-                                                                            ///< 2D image arrary or a slice of a 3D image array - this pitch should be
-                                                                            ///< >= rowPitch * image_height . For 1D iamge array >= rowPitch.
+    const char* fname;                                                      ///< [in] Level Zero API function name for which callback behavior is
+                                                                            ///< defined
+    void* callback;                                                         ///< [in] callback function pointer; must have the same return type and
+                                                                            ///< parameter list as the visited API function named by `fname`, followed
+                                                                            ///< by one additional trailing `void*` parameter that receives `userData`
+                                                                            ///< from ::ze_command_visit_ext_desc_t, and must use the
+                                                                            ///< ::ZE_VISITOR_CCONV calling convention
 
-} ze_custom_pitch_exp_desc_t;
-
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for supporting compute graphs.
-#if !defined(__GNUC__)
-#pragma region commandListClone
-#endif
-///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_COMMAND_LIST_CLONE_EXP_NAME
-/// @brief Command List Clone Extension Name
-#define ZE_COMMAND_LIST_CLONE_EXP_NAME  "ZE_experimental_command_list_clone"
-#endif // ZE_COMMAND_LIST_CLONE_EXP_NAME
+} ze_concrete_visitor_ext_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Command List Clone Extension Version(s)
-typedef enum _ze_command_list_clone_exp_version_t
+/// @brief Defines default operation for command visit.
+typedef enum _ze_command_visit_ext_default_op_t
 {
-    ZE_COMMAND_LIST_CLONE_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),        ///< version 1.0
-    ZE_COMMAND_LIST_CLONE_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),    ///< latest known version
-    ZE_COMMAND_LIST_CLONE_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_COMMAND_LIST_CLONE_EXP_VERSION_* ENUMs
+    ZE_COMMAND_VISIT_EXT_DEFAULT_OP_IGNORE = 0,                             ///< ignore command if concrete callback is not provided
+    ZE_COMMAND_VISIT_EXT_DEFAULT_OP_REAPPEND = 1,                           ///< re-append command if concrete callback is not provided
+    ZE_COMMAND_VISIT_EXT_DEFAULT_OP_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_COMMAND_VISIT_EXT_DEFAULT_OP_* ENUMs
 
-} ze_command_list_clone_exp_version_t;
+} ze_command_visit_ext_default_op_t;
 
 ///////////////////////////////////////////////////////////////////////////////
-/// @brief Creates a command list as the clone of another command list.
+/// @brief Defines behavior of command visit.
+typedef struct _ze_command_visit_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    void* userData;                                                         ///< [in][optional] user-defined data passed to callbacks
+    ze_command_list_handle_t hReappendTargetCommandList;                    ///< [in][optional] target command list handle used for default re-append
+                                                                            ///< operation; must not be null if `defaultOp` is
+                                                                            ///< ::ZE_COMMAND_VISIT_EXT_DEFAULT_OP_REAPPEND
+    ze_command_visit_ext_default_op_callback_t beforeDefaultOpClb;          ///< [in][optional] callback invoked before `defaultOp` for each command
+                                                                            ///< that has no concrete visitor
+    ze_command_visit_ext_default_op_t defaultOp;                            ///< [in] default operation to execute for a given command when no concrete
+                                                                            ///< callback is provided for it (via ::ze_concrete_visitor_ext_desc_t)
+    ze_command_visit_ext_default_op_callback_t afterDefaultOpClb;           ///< [in][optional] callback invoked after `defaultOp` for each command
+                                                                            ///< that has no concrete visitor
+
+} ze_command_visit_ext_desc_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Visits all commands in a command list in recorded order.
 /// 
 /// @details
-///     - The source command list must be created with the
-///       ::ZE_COMMAND_LIST_FLAG_EXP_CLONEABLE flag.
-///     - The source command list must be closed prior to cloning.
-///     - The source command list may be cloned while it is running on the
-///       device.
-///     - The cloned command list inherits all properties of the source command
-///       list.
-///     - The cloned command list must be destroyed prior to the source command
-///       list.
-///     - The application must only use the command list for the device, or its
-///       sub-devices, which was provided during creation.
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function must be thread-safe.
+///     - The implementation must support ::ZE_COMMAND_VISIT_EXT_NAME extension.
+///     - Only command lists created with
+///       ::ZE_COMMAND_LIST_FLAG_ENABLE_COMMAND_VISIT flag can be visited.
+///     - Commands are visited in the same order as they were originally
+///       recorded.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -15033,48 +19072,27 @@ typedef enum _ze_command_list_clone_exp_version_t
 ///     - ::ZE_RESULT_ERROR_UNKNOWN
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
 ///         + `nullptr == hCommandList`
+///         + `(::ZE_COMMAND_VISIT_EXT_DEFAULT_OP_REAPPEND == pDesc->defaultOp) && (nullptr == pDesc->hReappendTargetCommandList)`
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == phClonedCommandList`
+///         + `nullptr == pDesc`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `::ZE_COMMAND_VISIT_EXT_DEFAULT_OP_REAPPEND < pDesc->defaultOp`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ZE_APIEXPORT ze_result_t ZE_APICALL
-zeCommandListCreateCloneExp(
-    ze_command_list_handle_t hCommandList,                                  ///< [in] handle to source command list (the command list to clone)
-    ze_command_list_handle_t* phClonedCommandList                           ///< [out] pointer to handle of the cloned command list
+zeCommandListVisitExt(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of command list to visit
+    const ze_command_visit_ext_desc_t* pDesc                                ///< [in] pointer to command visit descriptor
     );
 
-#if !defined(__GNUC__)
-#pragma endregion
-#endif
-// Intel 'oneAPI' Level-Zero Extension for supporting compute graphs.
-#if !defined(__GNUC__)
-#pragma region immediateCommandListAppend
-#endif
 ///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_NAME
-/// @brief Immediate Command List Append Extension Name
-#define ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_NAME  "ZE_experimental_immediate_command_list_append"
-#endif // ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_NAME
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Immediate Command List Append Extension Version(s)
-typedef enum _ze_immediate_command_list_append_exp_version_t
-{
-    ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ), ///< version 1.0
-    ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ), ///< latest known version
-    ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_IMMEDIATE_COMMAND_LIST_APPEND_EXP_VERSION_* ENUMs
-
-} ze_immediate_command_list_append_exp_version_t;
-
-///////////////////////////////////////////////////////////////////////////////
-/// @brief Appends command lists to dispatch from an immediate command list.
+/// @brief Visits all commands in a graph in recorded order.
 /// 
 /// @details
-///     - The application must call this function only with command lists
-///       created with ::zeCommandListCreateImmediate.
-///     - The command lists passed to this function in the `phCommandLists`
-///       argument must be regular command lists (i.e. not immediate command
-///       lists).
-///     - The application may call this function from simultaneous threads.
-///     - The implementation of this function should be lock-free.
+///     - The implementation must support ::ZE_COMMAND_VISIT_EXT_NAME extension.
+///     - Graphs can always be visited; no explicit opt-in flag is required at
+///       graph creation.
+///     - Commands are visited in the same order as they were originally
+///       recorded.
 /// 
 /// @returns
 ///     - ::ZE_RESULT_SUCCESS
@@ -15091,129 +19109,221 @@ typedef enum _ze_immediate_command_list_append_exp_version_t
 ///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
 ///     - ::ZE_RESULT_ERROR_UNKNOWN
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
-///         + `nullptr == hCommandListImmediate`
+///         + `nullptr == hGraph`
+///         + `(::ZE_COMMAND_VISIT_EXT_DEFAULT_OP_REAPPEND == pDesc->defaultOp) && (nullptr == pDesc->hReappendTargetCommandList)`
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
-///         + `nullptr == phCommandLists`
+///         + `nullptr == pDesc`
+///     - ::ZE_RESULT_ERROR_INVALID_ENUMERATION
+///         + `::ZE_COMMAND_VISIT_EXT_DEFAULT_OP_REAPPEND < pDesc->defaultOp`
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ZE_APIEXPORT ze_result_t ZE_APICALL
-zeCommandListImmediateAppendCommandListsExp(
-    ze_command_list_handle_t hCommandListImmediate,                         ///< [in] handle of the immediate command list
-    uint32_t numCommandLists,                                               ///< [in] number of command lists
-    ze_command_list_handle_t* phCommandLists,                               ///< [in][range(0, numCommandLists)] handles of command lists
-    ze_event_handle_t hSignalEvent,                                         ///< [in][optional] handle of the event to signal on completion
-                                                                            ///<    - if not null, this event is signaled after the completion of all
-                                                                            ///< appended command lists
-    uint32_t numWaitEvents,                                                 ///< [in][optional] number of events to wait on before executing appended
-                                                                            ///< command lists; must be 0 if nullptr == phWaitEvents
-    ze_event_handle_t* phWaitEvents                                         ///< [in][optional][range(0, numWaitEvents)] handle of the events to wait
-                                                                            ///< on before executing appended command lists.
-                                                                            ///<    - if not null, all wait events must be satisfied prior to the start
-                                                                            ///< of any appended command list(s)
+zeGraphVisitExt(
+    ze_graph_handle_t hGraph,                                               ///< [in] handle of graph to visit
+    const ze_command_visit_ext_desc_t* pDesc                                ///< [in] pointer to command visit descriptor
     );
 
 #if !defined(__GNUC__)
 #pragma endregion
 #endif
-// Intel 'oneAPI' Level-Zero Extension for supporting compute graphs with dynamic properties.
+// Intel 'oneAPI' Level-Zero Extension APIs for declaring driver-wide properties at initialization
 #if !defined(__GNUC__)
-#pragma region mutableCommandList
+#pragma region initDriverProperties
 #endif
 ///////////////////////////////////////////////////////////////////////////////
-#ifndef ZE_MUTABLE_COMMAND_LIST_EXP_NAME
-/// @brief Mutable Command List Extension Name
-#define ZE_MUTABLE_COMMAND_LIST_EXP_NAME  "ZE_experimental_mutable_command_list"
-#endif // ZE_MUTABLE_COMMAND_LIST_EXP_NAME
+#ifndef ZE_INIT_DRIVER_PROPERTIES_EXT_NAME
+/// @brief Init Driver Properties Extension Name
+#define ZE_INIT_DRIVER_PROPERTIES_EXT_NAME  "ZE_extension_init_driver_properties"
+#endif // ZE_INIT_DRIVER_PROPERTIES_EXT_NAME
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Init Driver Properties Extension Version(s)
+typedef enum _ze_init_driver_properties_ext_version_t
+{
+    ZE_INIT_DRIVER_PROPERTIES_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),    ///< version 1.0
+    ZE_INIT_DRIVER_PROPERTIES_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),///< latest known version
+    ZE_INIT_DRIVER_PROPERTIES_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_INIT_DRIVER_PROPERTIES_EXT_VERSION_* ENUMs
+
+} ze_init_driver_properties_ext_version_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Supported init-time driver property flags
+typedef uint32_t ze_init_driver_properties_ext_flags_t;
+typedef enum _ze_init_driver_properties_ext_flag_t
+{
+    ZE_INIT_DRIVER_PROPERTIES_EXT_FLAG_OPTIMIZE_MEMORY = ZE_BIT(0),         ///< Reduce memory footprint for the driver(s) being initialized; may trade
+                                                                            ///< performance for lower memory usage. mirrors
+                                                                            ///< ::ZE_CONTEXT_FLAG_OPTIMIZE_MEMORY, applied driver-wide at
+                                                                            ///< initialization instead of per-context. mutually exclusive with
+                                                                            ///< OPTIMIZE_PERFORMANCE. if neither this nor OPTIMIZE_PERFORMANCE is set,
+                                                                            ///< the memory/performance trade-off is driver implementation specific
+    ZE_INIT_DRIVER_PROPERTIES_EXT_FLAG_OPTIMIZE_PERFORMANCE = ZE_BIT(1),    ///< Explicitly optimize for performance for the driver(s) being
+                                                                            ///< initialized; may trade memory footprint for higher performance.
+                                                                            ///< mirrors ::ZE_CONTEXT_FLAG_OPTIMIZE_PERFORMANCE, applied driver-wide at
+                                                                            ///< initialization instead of per-context. mutually exclusive with
+                                                                            ///< OPTIMIZE_MEMORY. if neither this nor OPTIMIZE_MEMORY is set, the
+                                                                            ///< memory/performance trade-off is driver implementation specific
+    ZE_INIT_DRIVER_PROPERTIES_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_INIT_DRIVER_PROPERTIES_EXT_FLAG_* ENUMs
+
+} ze_init_driver_properties_ext_flag_t;
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Init Driver Properties descriptor
+/// 
+/// @details
+///     - This structure may be passed to ::zeInitDrivers, via the `pNext`
+///       member of ::ze_init_driver_type_desc_t, to declare driver-wide
+///       properties for the driver(s) being initialized. It is a
+///       general-purpose extension point; additional flags may be added to
+///       ::ze_init_driver_properties_ext_flags_t in the future without
+///       requiring a new structure or a new ::ze_structure_type_t value.
+///     - OPTIMIZE_MEMORY requests that the driver(s) being initialized reduce
+///       their memory footprint, mirroring ::ZE_CONTEXT_FLAG_OPTIMIZE_MEMORY
+///       but applied at driver initialization instead of per-context. When set,
+///       it establishes the default memory-optimization behavior for the
+///       driver(s) initialized by this call; contexts subsequently created via
+///       ::zeContextCreate or ::zeContextCreateEx without an explicit
+///       ::ZE_CONTEXT_FLAG_OPTIMIZE_MEMORY or
+///       ::ZE_CONTEXT_FLAG_OPTIMIZE_PERFORMANCE flag inherit this default. A
+///       context that explicitly sets its own ::ze_context_flags_t flags
+///       overrides the driver-level default for that context.
+///     - OPTIMIZE_PERFORMANCE explicitly requests that the driver(s) being
+///       initialized optimize for performance, mirroring
+///       ::ZE_CONTEXT_FLAG_OPTIMIZE_PERFORMANCE but applied at driver
+///       initialization instead of per-context. When set, it establishes the
+///       default performance-optimization behavior for the driver(s)
+///       initialized by this call in the same way that setting OPTIMIZE_MEMORY
+///       establishes the opposite default. OPTIMIZE_MEMORY and
+///       OPTIMIZE_PERFORMANCE are mutually exclusive; if both are set,
+///       ::zeInitDrivers returns ::ZE_RESULT_ERROR_INVALID_ARGUMENT.
+///     - If neither OPTIMIZE_MEMORY nor OPTIMIZE_PERFORMANCE is set, the
+///       memory/performance trade-off for the driver(s) initialized by this
+///       call is driver implementation specific.
+///     - The default context returned by ::zeDriverGetDefaultContext is created
+///       by the driver itself, not via ::zeContextCreate or
+///       ::zeContextCreateEx, so the application cannot supply
+///       ::ze_context_flags_t for it. The default context follows the
+///       driver-level default established by this structure, if one was
+///       established; otherwise its memory/performance trade-off is driver
+///       implementation specific.
+///     - If this structure is not provided, the driver must assume no
+///       driver-wide properties were requested and fall back to its standard
+///       default behavior for each unset flag.
+///     - This structure has no effect on drivers already initialized by a prior
+///       call to ::zeInitDrivers or ::zeInit; those drivers keep whatever
+///       behavior was in effect when they were first initialized.
+typedef struct _ze_init_driver_properties_ext_desc_t
+{
+    ze_structure_type_t stype;                                              ///< [in] type of this structure
+    const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
+                                                                            ///< structure (i.e. contains stype and pNext).
+    ze_init_driver_properties_ext_flags_t flags;                            ///< [in] driver property flags.
+                                                                            ///< must be 0 (default) or a valid combination of ::ze_init_driver_properties_ext_flag_t.
+
+} ze_init_driver_properties_ext_desc_t;
+
+#if !defined(__GNUC__)
+#pragma endregion
+#endif
+// Intel 'oneAPI' Level-Zero Core Extension for supporting compute graphs with dynamic properties.
+#if !defined(__GNUC__)
+#pragma region mutableCommandListExt
+#endif
+///////////////////////////////////////////////////////////////////////////////
+#ifndef ZE_MUTABLE_COMMAND_LIST_EXT_NAME
+/// @brief Mutable Command List Core Extension Name
+#define ZE_MUTABLE_COMMAND_LIST_EXT_NAME  "ZE_extension_mutable_command_list"
+#endif // ZE_MUTABLE_COMMAND_LIST_EXT_NAME
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable Command List Extension Version(s)
-typedef enum _ze_mutable_command_list_exp_version_t
+typedef enum _ze_mutable_command_list_ext_version_t
 {
-    ZE_MUTABLE_COMMAND_LIST_EXP_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),      ///< version 1.0
-    ZE_MUTABLE_COMMAND_LIST_EXP_VERSION_1_1 = ZE_MAKE_VERSION( 1, 1 ),      ///< version 1.1
-    ZE_MUTABLE_COMMAND_LIST_EXP_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 1 ),  ///< latest known version
-    ZE_MUTABLE_COMMAND_LIST_EXP_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MUTABLE_COMMAND_LIST_EXP_VERSION_* ENUMs
+    ZE_MUTABLE_COMMAND_LIST_EXT_VERSION_1_0 = ZE_MAKE_VERSION( 1, 0 ),      ///< version 1.0
+    ZE_MUTABLE_COMMAND_LIST_EXT_VERSION_CURRENT = ZE_MAKE_VERSION( 1, 0 ),  ///< latest known version
+    ZE_MUTABLE_COMMAND_LIST_EXT_VERSION_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MUTABLE_COMMAND_LIST_EXT_VERSION_* ENUMs
 
-} ze_mutable_command_list_exp_version_t;
+} ze_mutable_command_list_ext_version_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable command flags
-typedef uint32_t ze_mutable_command_exp_flags_t;
-typedef enum _ze_mutable_command_exp_flag_t
+typedef uint32_t ze_mutable_command_ext_flags_t;
+typedef enum _ze_mutable_command_ext_flag_t
 {
-    ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_ARGUMENTS = ZE_BIT(0),               ///< kernel arguments
-    ZE_MUTABLE_COMMAND_EXP_FLAG_GROUP_COUNT = ZE_BIT(1),                    ///< kernel group count
-    ZE_MUTABLE_COMMAND_EXP_FLAG_GROUP_SIZE = ZE_BIT(2),                     ///< kernel group size
-    ZE_MUTABLE_COMMAND_EXP_FLAG_GLOBAL_OFFSET = ZE_BIT(3),                  ///< kernel global offset
-    ZE_MUTABLE_COMMAND_EXP_FLAG_SIGNAL_EVENT = ZE_BIT(4),                   ///< command signal event
-    ZE_MUTABLE_COMMAND_EXP_FLAG_WAIT_EVENTS = ZE_BIT(5),                    ///< command wait events
-    ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_INSTRUCTION = ZE_BIT(6),             ///< command kernel
-    ZE_MUTABLE_COMMAND_EXP_FLAG_GRAPH_ARGUMENTS = ZE_BIT(7),                ///< graph arguments
-    ZE_MUTABLE_COMMAND_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MUTABLE_COMMAND_EXP_FLAG_* ENUMs
+    ZE_MUTABLE_COMMAND_EXT_FLAG_KERNEL_ARGUMENTS = ZE_BIT(0),               ///< kernel arguments
+    ZE_MUTABLE_COMMAND_EXT_FLAG_GROUP_COUNT = ZE_BIT(1),                    ///< kernel group count
+    ZE_MUTABLE_COMMAND_EXT_FLAG_GROUP_SIZE = ZE_BIT(2),                     ///< kernel group size
+    ZE_MUTABLE_COMMAND_EXT_FLAG_GLOBAL_OFFSET = ZE_BIT(3),                  ///< kernel global offset
+    ZE_MUTABLE_COMMAND_EXT_FLAG_SIGNAL_EVENT = ZE_BIT(4),                   ///< command signal event
+    ZE_MUTABLE_COMMAND_EXT_FLAG_WAIT_EVENTS = ZE_BIT(5),                    ///< command wait events
+    ZE_MUTABLE_COMMAND_EXT_FLAG_KERNEL_INSTRUCTION = ZE_BIT(6),             ///< command kernel
+    ZE_MUTABLE_COMMAND_EXT_FLAG_GRAPH_ARGUMENTS = ZE_BIT(7),                ///< graph arguments
+    ZE_MUTABLE_COMMAND_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MUTABLE_COMMAND_EXT_FLAG_* ENUMs
 
-} ze_mutable_command_exp_flag_t;
+} ze_mutable_command_ext_flag_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable command identifier descriptor
-typedef struct _ze_mutable_command_id_exp_desc_t
+typedef struct _ze_mutable_command_id_ext_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
-    ze_mutable_command_exp_flags_t flags;                                   ///< [in] mutable command flags.
+    ze_mutable_command_ext_flags_t flags;                                   ///< [in] mutable command flags.
                                                                             ///<  - must be 0 (default, equivalent to setting all flags bar kernel
-                                                                            ///< instruction), or a valid combination of ::ze_mutable_command_exp_flag_t
+                                                                            ///< instruction), or a valid combination of ::ze_mutable_command_ext_flag_t
                                                                             ///<  - in order to include kernel instruction mutation,
-                                                                            ///< ::ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_INSTRUCTION must be explictly included
+                                                                            ///< ::ZE_MUTABLE_COMMAND_EXT_FLAG_KERNEL_INSTRUCTION must be explicitly included
 
-} ze_mutable_command_id_exp_desc_t;
+} ze_mutable_command_id_ext_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable command list flags
-typedef uint32_t ze_mutable_command_list_exp_flags_t;
-typedef enum _ze_mutable_command_list_exp_flag_t
+typedef uint32_t ze_mutable_command_list_ext_flags_t;
+typedef enum _ze_mutable_command_list_ext_flag_t
 {
-    ZE_MUTABLE_COMMAND_LIST_EXP_FLAG_RESERVED = ZE_BIT(0),                  ///< reserved
-    ZE_MUTABLE_COMMAND_LIST_EXP_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MUTABLE_COMMAND_LIST_EXP_FLAG_* ENUMs
+    ZE_MUTABLE_COMMAND_LIST_EXT_FLAG_RESERVED = ZE_BIT(0),                  ///< reserved
+    ZE_MUTABLE_COMMAND_LIST_EXT_FLAG_FORCE_UINT32 = 0x7fffffff ///< Value marking end of ZE_MUTABLE_COMMAND_LIST_EXT_FLAG_* ENUMs
 
-} ze_mutable_command_list_exp_flag_t;
+} ze_mutable_command_list_ext_flag_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable command list properties
-typedef struct _ze_mutable_command_list_exp_properties_t
+typedef struct _ze_mutable_command_list_ext_properties_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     void* pNext;                                                            ///< [in,out][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
-    ze_mutable_command_list_exp_flags_t mutableCommandListFlags;            ///< [out] mutable command list flags
-    ze_mutable_command_exp_flags_t mutableCommandFlags;                     ///< [out] mutable command flags
+    ze_mutable_command_list_ext_flags_t mutableCommandListFlags;            ///< [out] mutable command list flags
+    ze_mutable_command_ext_flags_t mutableCommandFlags;                     ///< [out] mutable command flags
 
-} ze_mutable_command_list_exp_properties_t;
+} ze_mutable_command_list_ext_properties_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable command list descriptor
-typedef struct _ze_mutable_command_list_exp_desc_t
+typedef struct _ze_mutable_command_list_ext_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
-    ze_mutable_command_list_exp_flags_t flags;                              ///< [in] mutable command list flags.
-                                                                            ///<  - must be 0 (default) or a valid combination of ::ze_mutable_command_list_exp_flag_t
+    ze_mutable_command_list_ext_flags_t flags;                              ///< [in] mutable command list flags.
+                                                                            ///<  - must be 0 (default) or a valid combination of ::ze_mutable_command_list_ext_flag_t
 
-} ze_mutable_command_list_exp_desc_t;
+} ze_mutable_command_list_ext_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable commands descriptor
-typedef struct _ze_mutable_commands_exp_desc_t
+typedef struct _ze_mutable_commands_ext_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
                                                                             ///< structure (i.e. contains stype and pNext).
     uint32_t flags;                                                         ///< [in] must be 0, this field is reserved for future use
 
-} ze_mutable_commands_exp_desc_t;
+} ze_mutable_commands_ext_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable kernel argument descriptor
-typedef struct _ze_mutable_kernel_argument_exp_desc_t
+typedef struct _ze_mutable_kernel_argument_ext_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
@@ -15223,11 +19333,11 @@ typedef struct _ze_mutable_kernel_argument_exp_desc_t
     size_t argSize;                                                         ///< [in] kernel argument size
     const void* pArgValue;                                                  ///< [in] pointer to kernel argument value
 
-} ze_mutable_kernel_argument_exp_desc_t;
+} ze_mutable_kernel_argument_ext_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable kernel group count descriptor
-typedef struct _ze_mutable_group_count_exp_desc_t
+typedef struct _ze_mutable_group_count_ext_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
@@ -15235,11 +19345,11 @@ typedef struct _ze_mutable_group_count_exp_desc_t
     uint64_t commandId;                                                     ///< [in] command identifier
     const ze_group_count_t* pGroupCount;                                    ///< [in] pointer to group count
 
-} ze_mutable_group_count_exp_desc_t;
+} ze_mutable_group_count_ext_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable kernel group size descriptor
-typedef struct _ze_mutable_group_size_exp_desc_t
+typedef struct _ze_mutable_group_size_ext_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
@@ -15249,11 +19359,11 @@ typedef struct _ze_mutable_group_size_exp_desc_t
     uint32_t groupSizeY;                                                    ///< [in] group size for Y dimension to use for the kernel
     uint32_t groupSizeZ;                                                    ///< [in] group size for Z dimension to use for the kernel
 
-} ze_mutable_group_size_exp_desc_t;
+} ze_mutable_group_size_ext_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable kernel global offset descriptor
-typedef struct _ze_mutable_global_offset_exp_desc_t
+typedef struct _ze_mutable_global_offset_ext_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
@@ -15263,11 +19373,11 @@ typedef struct _ze_mutable_global_offset_exp_desc_t
     uint32_t offsetY;                                                       ///< [in] global offset for Y dimension to use for this kernel
     uint32_t offsetZ;                                                       ///< [in] global offset for Z dimension to use for this kernel
 
-} ze_mutable_global_offset_exp_desc_t;
+} ze_mutable_global_offset_ext_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Mutable graph argument descriptor
-typedef struct _ze_mutable_graph_argument_exp_desc_t
+typedef struct _ze_mutable_graph_argument_ext_desc_t
 {
     ze_structure_type_t stype;                                              ///< [in] type of this structure
     const void* pNext;                                                      ///< [in][optional] must be null or a pointer to an extension-specific
@@ -15276,7 +19386,7 @@ typedef struct _ze_mutable_graph_argument_exp_desc_t
     uint32_t argIndex;                                                      ///< [in] graph argument index
     const void* pArgValue;                                                  ///< [in] pointer to graph argument value
 
-} ze_mutable_graph_argument_exp_desc_t;
+} ze_mutable_graph_argument_ext_desc_t;
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Returns a unique command identifier for the next command to be
@@ -15312,16 +19422,16 @@ typedef struct _ze_mutable_graph_argument_exp_desc_t
 ///         + `0xff < desc->flags`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ZE_APIEXPORT ze_result_t ZE_APICALL
-zeCommandListGetNextCommandIdExp(
+zeCommandListGetNextCommandIdExt(
     ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
-    const ze_mutable_command_id_exp_desc_t* desc,                           ///< [in] pointer to mutable command identifier descriptor
+    const ze_mutable_command_id_ext_desc_t* desc,                           ///< [in] pointer to mutable command identifier descriptor
     uint64_t* pCommandId                                                    ///< [out] pointer to mutable command identifier to be written
     );
 
 ///////////////////////////////////////////////////////////////////////////////
 /// @brief Returns a unique command identifier for the next command to be
 ///        appended to a command list. Provides possible kernel handles for
-///        kernel mutation when ::ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_INSTRUCTION
+///        kernel mutation when ::ZE_MUTABLE_COMMAND_EXT_FLAG_KERNEL_INSTRUCTION
 ///        flag is present.
 /// 
 /// @details
@@ -15354,12 +19464,12 @@ zeCommandListGetNextCommandIdExp(
 ///         + `0xff < desc->flags`
 ///     - ::ZE_RESULT_ERROR_UNSUPPORTED_ENUMERATION
 ZE_APIEXPORT ze_result_t ZE_APICALL
-zeCommandListGetNextCommandIdWithKernelsExp(
+zeCommandListGetNextCommandIdWithKernelsExt(
     ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
-    const ze_mutable_command_id_exp_desc_t* desc,                           ///< [in][out] pointer to mutable command identifier descriptor
+    const ze_mutable_command_id_ext_desc_t* desc,                           ///< [in][out] pointer to mutable command identifier descriptor
     uint32_t numKernels,                                                    ///< [in][optional] number of entries on phKernels list
     ze_kernel_handle_t* phKernels,                                          ///< [in][optional][range(0, numKernels)] list of kernels that user can
-                                                                            ///< switch between using ::zeCommandListUpdateMutableCommandKernelsExp
+                                                                            ///< switch between using ::zeCommandListUpdateMutableCommandKernelsExt
                                                                             ///< call
     uint64_t* pCommandId                                                    ///< [out] pointer to mutable command identifier to be written
     );
@@ -15397,10 +19507,43 @@ zeCommandListGetNextCommandIdWithKernelsExp(
 ///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
 ///         + Invalid kernel argument or not matching update descriptor provided
 ZE_APIEXPORT ze_result_t ZE_APICALL
-zeCommandListUpdateMutableCommandsExp(
+zeCommandListUpdateMutableCommandsExt(
     ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
-    const ze_mutable_commands_exp_desc_t* desc                              ///< [in] pointer to mutable commands descriptor; multiple descriptors may
+    const ze_mutable_commands_ext_desc_t* desc                              ///< [in] pointer to mutable commands descriptor; multiple descriptors may
                                                                             ///< be chained via `pNext` member
+    );
+
+///////////////////////////////////////////////////////////////////////////////
+/// @brief Query whether a command list was created with the mutable command list
+///        extension.
+/// 
+/// @details
+///     - The application may call this function from simultaneous threads.
+///     - The implementation of this function should be lock-free.
+/// 
+/// @returns
+///     - ::ZE_RESULT_SUCCESS
+///     - ::ZE_RESULT_ERROR_UNINITIALIZED
+///     - ::ZE_RESULT_ERROR_DEVICE_LOST
+///     - ::ZE_RESULT_ERROR_OUT_OF_HOST_MEMORY
+///     - ::ZE_RESULT_ERROR_OUT_OF_DEVICE_MEMORY
+///     - ::ZE_RESULT_ERROR_INVALID_ARGUMENT
+///     - ::ZE_RESULT_ERROR_UNSUPPORTED_FEATURE
+///     - ::ZE_RESULT_ERROR_DEPENDENCY_UNAVAILABLE
+///     - ::ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS
+///     - ::ZE_RESULT_ERROR_NOT_AVAILABLE
+///     - ::ZE_RESULT_ERROR_DEVICE_REQUIRES_RESET
+///     - ::ZE_RESULT_ERROR_DEVICE_IN_LOW_POWER_STATE
+///     - ::ZE_RESULT_ERROR_UNKNOWN
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
+///         + `nullptr == hCommandList`
+///     - ::ZE_RESULT_ERROR_INVALID_NULL_POINTER
+///         + `nullptr == pIsMutable`
+ZE_APIEXPORT ze_result_t ZE_APICALL
+zeCommandListIsMutableExt(
+    ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
+    ze_bool_t* pIsMutable                                                   ///< [out] pointer bool determining whether command list was created with
+                                                                            ///< mutable extension
     );
 
 ///////////////////////////////////////////////////////////////////////////////
@@ -15436,7 +19579,7 @@ zeCommandListUpdateMutableCommandsExp(
 ///     - ::ZE_RESULT_ERROR_INVALID_NULL_HANDLE
 ///         + `nullptr == hCommandList`
 ZE_APIEXPORT ze_result_t ZE_APICALL
-zeCommandListUpdateMutableCommandSignalEventExp(
+zeCommandListUpdateMutableCommandSignalEventExt(
     ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
     uint64_t commandId,                                                     ///< [in] command identifier
     ze_event_handle_t hSignalEvent                                          ///< [in][optional] handle of the event to signal on completion
@@ -15482,7 +19625,7 @@ zeCommandListUpdateMutableCommandSignalEventExp(
 ///     - ::ZE_RESULT_ERROR_INVALID_SIZE
 ///         + The `numWaitEvents` parameter does not match that of the original command.
 ZE_APIEXPORT ze_result_t ZE_APICALL
-zeCommandListUpdateMutableCommandWaitEventsExp(
+zeCommandListUpdateMutableCommandWaitEventsExt(
     ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
     uint64_t commandId,                                                     ///< [in] command identifier
     uint32_t numWaitEvents,                                                 ///< [in][optional] the number of wait events
@@ -15528,7 +19671,7 @@ zeCommandListUpdateMutableCommandWaitEventsExp(
 ///     - ::ZE_RESULT_ERROR_INVALID_KERNEL_HANDLE
 ///         + Invalid kernel handle provided for the mutation kernel instruction operation.
 ZE_APIEXPORT ze_result_t ZE_APICALL
-zeCommandListUpdateMutableCommandKernelsExp(
+zeCommandListUpdateMutableCommandKernelsExt(
     ze_command_list_handle_t hCommandList,                                  ///< [in] handle of the command list
     uint32_t numKernels,                                                    ///< [in] the number of kernels to update
     uint64_t* pCommandId,                                                   ///< [in][range(0, numKernels)] command identifier
