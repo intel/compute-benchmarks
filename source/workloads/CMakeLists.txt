@@ -1,5 +1,5 @@
 #
-# Copyright (C) 2022-2025 Intel Corporation
+# Copyright (C) 2022-2026 Intel Corporation
 #
 # SPDX-License-Identifier: MIT
 #
@@ -32,6 +32,7 @@ if (BUILD_L0)
     add_subdirectory(single_queue_workload_shared_buffer_l0)
     add_subdirectory(immediate_cmdlist_copy_workload_l0)
     add_subdirectory(immediate_cmdlist_walker_submission_workload_l0)
+    add_subdirectory(p2p_ipc_copy_workload_l0)
     if(MPI_FOUND)
         add_subdirectory(mpi_workload_l0)
     endif()
