@@ -20,7 +20,9 @@
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <iostream>
+#include <optional>
 #include <string>
+#include <vector>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
@@ -284,6 +286,34 @@ int BenchmarkMain::setupEnvironment() {
         }
     }
 
+    return pinToNumaNode();
+}
+
+int BenchmarkMain::pinToNumaNode() {
+    const NumaNodeArgument &numaNode = Configuration::get().numaNode;
+    if (numaNode.isAuto() && !Configuration::get().noHeaders) {
+        std::cout << "numaNode=auto: Level Zero tests pinned to the NUMA node of their device" << std::endl;
+    }
+    const std::optional<uint32_t> node = numaNode.getNode();
+    if (!node.has_value()) {
+        return 0;
+    }
+    if (!NumaHelper::isNodeOnline(*node)) {
+        std::cerr << "ERROR: numaNode: NUMA node " << *node << " is not online on this system" << std::endl;
+        return 1;
+    }
+
+    const std::vector<uint32_t> cpus = NumaHelper::getCpusOfNode(*node);
+    if (!cpus.empty()) {
+        this->numaNodeAffinity = std::make_unique<NumaHelper::ScopedCpuAffinity>(cpus);
+        if (!this->numaNodeAffinity->isPinned()) {
+            std::cerr << "ERROR: failed to pin to the CPUs of NUMA node " << *node << ": " << this->numaNodeAffinity->getErrorMessage() << std::endl;
+            return 1;
+        }
+    }
+    if (!Configuration::get().noHeaders) {
+        std::cout << "numaNode=" << *node << ": " << (cpus.empty() ? std::string("the node has no CPUs, not pinned") : "pinned to " + std::to_string(this->numaNodeAffinity->getPinnedCpus().size()) + " CPUs") << std::endl;
+    }
     return 0;
 }
 

@@ -19,6 +19,7 @@
 #include <optional>
 #include <sstream>
 #include <string>
+#include <vector>
 
 // CPU affinity mask (bit i = CPU i), limited to 64 CPUs. On Windows, bit i is
 // the i-th CPU in the process's current processor group, not global CPU i.
@@ -124,54 +125,16 @@ struct CpuAffinityMaskArgument : Argument {
     }
 
     bool parseCpuList(const std::string &valueToParse) {
+        std::vector<uint32_t> cpus{};
+        if (!::parseCpuList(valueToParse, maxCpuCount, cpus)) {
+            return false;
+        }
+
         uint64_t mask = 0u;
-        for (size_t tokenStart = 0u; tokenStart <= valueToParse.size();) {
-            const size_t commaPosition = valueToParse.find(',', tokenStart);
-            const std::string token = valueToParse.substr(tokenStart, commaPosition - tokenStart);
-            const size_t dashPosition = token.find('-');
-
-            uint64_t firstCpu = 0u;
-            uint64_t lastCpu = 0u;
-            if (dashPosition == std::string::npos) {
-                if (!parseCpuIndex(token, firstCpu)) {
-                    return false;
-                }
-                lastCpu = firstCpu;
-            } else {
-                if (!parseCpuIndex(token.substr(0, dashPosition), firstCpu) ||
-                    !parseCpuIndex(token.substr(dashPosition + 1), lastCpu) ||
-                    firstCpu > lastCpu) {
-                    return false;
-                }
-            }
-
-            for (uint64_t cpu = firstCpu; cpu <= lastCpu; cpu++) {
-                mask |= 1ull << cpu;
-            }
-
-            if (commaPosition == std::string::npos) {
-                break;
-            }
-            tokenStart = commaPosition + 1;
+        for (const uint32_t cpu : cpus) {
+            mask |= 1ull << cpu;
         }
-
         this->value = mask;
-        return true;
-    }
-
-    static bool parseCpuIndex(const std::string &token, uint64_t &outCpu) {
-        const auto isNotDigit = [](char c) { return c < '0' || c > '9'; };
-        if (token.empty() || std::any_of(token.begin(), token.end(), isNotDigit)) {
-            return false;
-        }
-
-        errno = 0;
-        const unsigned long long parsedCpu = std::strtoull(token.c_str(), nullptr, 10);
-        if (errno == ERANGE || parsedCpu >= maxCpuCount) {
-            return false;
-        }
-
-        outCpu = static_cast<uint64_t>(parsedCpu);
         return true;
     }
 

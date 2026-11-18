@@ -15,6 +15,10 @@ TestResult loadModule(LevelZero &levelzero, const std::string &filePath, ze_modu
 }
 
 TestResult loadModule(LevelZero &levelzero, ze_device_handle_t device, const std::string &filePath, ze_module_handle_t *module, const char *pBuildFlags) {
+    return loadModule(levelzero.context, device, filePath, module, pBuildFlags);
+}
+
+TestResult loadModule(ze_context_handle_t context, ze_device_handle_t device, const std::string &filePath, ze_module_handle_t *module, const char *pBuildFlags) {
     auto sourceFile = FileHelper::loadTextFile(filePath);
     if (sourceFile.size() == 0) {
         return TestResult::KernelNotFound;
@@ -31,7 +35,7 @@ TestResult loadModule(LevelZero &levelzero, ze_device_handle_t device, const std
     moduleDesc.inputSize = sourceFile.size();
     moduleDesc.pBuildFlags = pBuildFlags;
     ze_module_build_log_handle_t buildLog = nullptr;
-    auto status = zeModuleCreate(levelzero.context, device, &moduleDesc, module, &buildLog);
+    auto status = zeModuleCreate(context, device, &moduleDesc, module, &buildLog);
 
     if (status != ZE_RESULT_SUCCESS) {
         std::string errorMessage = "zeModuleCreate failed with error code " + std::string(l0ErrorToString(status));
@@ -63,7 +67,12 @@ TestResult loadKernel(LevelZero &levelzero, const std::string &filePath, const s
 
 TestResult loadKernel(LevelZero &levelzero, ze_device_handle_t device, const std::string &filePath, const std::string &kernelName, ze_kernel_handle_t *kernel,
                       ze_module_handle_t *module, const char *pBuildFlags, ze_kernel_flags_t kernelFlags) {
-    if (auto result = loadModule(levelzero, device, filePath, module, pBuildFlags); result != TestResult::Success) {
+    return loadKernel(levelzero.context, device, filePath, kernelName, kernel, module, pBuildFlags, kernelFlags);
+}
+
+TestResult loadKernel(ze_context_handle_t context, ze_device_handle_t device, const std::string &filePath, const std::string &kernelName, ze_kernel_handle_t *kernel,
+                      ze_module_handle_t *module, const char *pBuildFlags, ze_kernel_flags_t kernelFlags) {
+    if (auto result = loadModule(context, device, filePath, module, pBuildFlags); result != TestResult::Success) {
         return result;
     }
 

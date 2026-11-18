@@ -10,6 +10,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <vector>
 
 enum class CpuCoreType {
     Performance,
@@ -28,6 +29,10 @@ enum class CoreTypeLookupResult {
 // Briefly pins the calling thread to every CPU this process may run on to read its core type, then restores
 // the original affinity.
 CoreTypeLookupResult getCpuMaskForCoreType(CpuCoreType coreType, uint64_t &outMask, std::string &errorMessage);
+
+// Parses a list of CPU indices and ranges, for example 0,2,4-7, the format of the Linux cpulist files. Every index
+// has to be below cpuCount.
+bool parseCpuList(const std::string &cpuList, uint32_t cpuCount, std::vector<uint32_t> &outCpus);
 
 namespace CpuTopologyDetail {
 

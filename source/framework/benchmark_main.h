@@ -8,7 +8,9 @@
 #pragma once
 
 #include "framework/utility/command_line_argument.h"
+#include "framework/utility/numa_helper.h"
 
+#include <memory>
 #include <string>
 
 class BenchmarkMain {
@@ -21,8 +23,10 @@ class BenchmarkMain {
     char **argv;
     const std::string benchmarkVersion;
     CommandLineArguments commandLineArguments = {};
+    std::unique_ptr<NumaHelper::ScopedCpuAffinity> numaNodeAffinity{};
 
     int setupEnvironment();
+    int pinToNumaNode();
 
     int printVersion(bool enableWarning, const char *prefix);
     void printHelp();

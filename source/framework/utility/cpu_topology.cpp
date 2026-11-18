@@ -7,8 +7,61 @@
 
 #include "framework/utility/cpu_topology.h"
 
+#include <algorithm>
+#include <cerrno>
+#include <cstdlib>
+
 std::string toString(CpuCoreType coreType) {
     return coreType == CpuCoreType::Performance ? "P-core" : "E-core";
+}
+
+namespace {
+bool parseCpuIndex(const std::string &token, uint32_t cpuCount, uint32_t &outCpu) {
+    const auto isNotDigit = [](char c) { return c < '0' || c > '9'; };
+    if (token.empty() || std::any_of(token.begin(), token.end(), isNotDigit)) {
+        return false;
+    }
+
+    errno = 0;
+    const unsigned long long parsedCpu = std::strtoull(token.c_str(), nullptr, 10);
+    if (errno == ERANGE || parsedCpu >= cpuCount) {
+        return false;
+    }
+    outCpu = static_cast<uint32_t>(parsedCpu);
+    return true;
+}
+} // namespace
+
+bool parseCpuList(const std::string &cpuList, uint32_t cpuCount, std::vector<uint32_t> &outCpus) {
+    outCpus.clear();
+    for (size_t tokenStart = 0u; tokenStart <= cpuList.size();) {
+        const size_t commaPosition = cpuList.find(',', tokenStart);
+        const std::string token = cpuList.substr(tokenStart, commaPosition - tokenStart);
+        const size_t dashPosition = token.find('-');
+
+        uint32_t firstCpu = 0u;
+        uint32_t lastCpu = 0u;
+        if (dashPosition == std::string::npos) {
+            if (!parseCpuIndex(token, cpuCount, firstCpu)) {
+                return false;
+            }
+            lastCpu = firstCpu;
+        } else if (!parseCpuIndex(token.substr(0, dashPosition), cpuCount, firstCpu) ||
+                   !parseCpuIndex(token.substr(dashPosition + 1), cpuCount, lastCpu) ||
+                   firstCpu > lastCpu) {
+            return false;
+        }
+
+        for (uint32_t cpu = firstCpu; cpu <= lastCpu; cpu++) {
+            outCpus.push_back(cpu);
+        }
+
+        if (commaPosition == std::string::npos) {
+            break;
+        }
+        tokenStart = commaPosition + 1;
+    }
+    return true;
 }
 
 namespace CpuTopologyDetail {

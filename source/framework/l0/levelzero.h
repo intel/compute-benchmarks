@@ -22,7 +22,12 @@
 #include <level_zero/ze_api.h>
 #include <level_zero/ze_stypes.h>
 #include <limits>
+#include <memory>
 #include <ratio>
+
+namespace NumaHelper {
+class ScopedCpuAffinity;
+}
 
 #define ZE_MODULE_FORMAT_OCLC static_cast<ze_module_format_t>(3U)
 #define ZE_RESULT_ERROR_INCOMPATIBLE_RESOURCE EXTENDED_ENUM(ze_result_t, 0x7fff0003)
@@ -255,6 +260,7 @@ struct LevelZero {
     std::vector<ze_device_handle_t> rootDevices{};
 
   private:
+    std::unique_ptr<NumaHelper::ScopedCpuAffinity> numaNodeAffinity{};
     ze_device_handle_t rootDevice{};
     std::vector<ze_device_handle_t> subDevices{};
     std::vector<ze_command_queue_handle_t> commandQueues{};

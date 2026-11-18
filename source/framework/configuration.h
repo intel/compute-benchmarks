@@ -15,6 +15,7 @@
 #include "framework/argument/enum/device_selection_argument.h"
 #include "framework/argument/enum/profiler_type_argument.h"
 #include "framework/argument/enum/verification_mode_argument.h"
+#include "framework/argument/numa_node_argument.h"
 #include "framework/argument/string_argument.h"
 #include "framework/argument/string_list_argument.h"
 #include "framework/utility/command_line_argument.h"
@@ -77,6 +78,7 @@ struct Configuration : ArgumentContainer {
     NonNegativeIntegerArgument trimOutliers;
     IntegerArgument sleepFor;
     CpuAffinityMaskArgument cpuAffinityMask;
+    NumaNodeArgument numaNode;
     ApiArgument selectedApi;
     BooleanFlagArgument noIntelExtensions;
     BooleanFlagArgument dumpCommandLines;

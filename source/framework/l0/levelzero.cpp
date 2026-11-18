@@ -7,6 +7,7 @@
 
 #include "levelzero.h"
 
+#include "framework/l0/utility/device_numa_helper_l0.h"
 #include "framework/l0/utility/queue_families_helper.h"
 
 namespace L0 {
@@ -33,6 +34,10 @@ LevelZero::LevelZero(const QueueProperties &queueProperties, const ContextProper
     rootDevices.resize(deviceCount);
     EXPECT_ZE_RESULT_SUCCESS(zeDeviceGet(driver, &deviceCount, rootDevices.data()));
     this->rootDevice = rootDevices[rootDeviceIndex];
+    this->numaNodeAffinity = DeviceNumaHelper::pinToNumaNodeIfRequested(this->rootDevice);
+
+    FATAL_ERROR_IF(contextProperties.rootDeviceIndex.has_value() && *contextProperties.rootDeviceIndex != rootDeviceIndex && queueProperties.createQueue,
+                   "The queue is created on root device ", rootDeviceIndex, ", which is not in the context of root device ", *contextProperties.rootDeviceIndex);
 
     if (DeviceSelectionHelper::hasAnySubDevice(contextProperties.deviceSelection)) {
         this->createSubDevices(contextProperties.requireCreationSuccess, contextProperties.fakeSubDeviceAllowed);
@@ -104,8 +109,15 @@ ze_context_handle_t LevelZero::createContext(const ContextProperties &contextPro
     }
 
     const ze_context_desc_t contextDesc{ZE_STRUCTURE_TYPE_CONTEXT_DESC};
-    ze_context_handle_t contextHandle;
-    EXPECT_ZE_RESULT_SUCCESS(zeContextCreate(driver, &contextDesc, &contextHandle));
+    ze_context_handle_t contextHandle{};
+    if (contextProperties.rootDeviceIndex.has_value()) {
+        FATAL_ERROR_IF(*contextProperties.rootDeviceIndex >= rootDevices.size(), "Invalid root device index for the context. rootDeviceIndex=",
+                       *contextProperties.rootDeviceIndex, " deviceCount=", rootDevices.size());
+        ze_device_handle_t contextDevice = rootDevices[*contextProperties.rootDeviceIndex];
+        EXPECT_ZE_RESULT_SUCCESS(zeContextCreateEx(driver, &contextDesc, 1u, &contextDevice, &contextHandle));
+    } else {
+        EXPECT_ZE_RESULT_SUCCESS(zeContextCreate(driver, &contextDesc, &contextHandle));
+    }
     return contextHandle;
 }
 

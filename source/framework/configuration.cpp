@@ -38,6 +38,7 @@ Configuration::Configuration()
       trimOutliers(*this, "trimOutliers", "percentage of samples to trim from each end before computing statistics (0-49)"),
       sleepFor(*this, "sleepFor", "sleep for specified amount of time after running each test, in milliseconds"),
       cpuAffinityMask(*this, "cpuAffinityMask", "pin the benchmark to the given logical CPUs (up to 64, bit i = CPU i), as a bitmask - decimal or 0x-prefixed hex (e.g. 5 or 0x5 = CPU0+CPU2), a CPU list (e.g. 0,2,4-7), or a core-type keyword on Intel hybrid CPUs: p-cores / e-cores for every CPU of that type. Core types are detected via CPUID and intersected with the CPUs this process may run on; on a non-hybrid CPU a core-type keyword is a no-op rather than an error. Threads and child processes inherit the mask; 0 (default) leaves CPU affinity untouched, so use 1 to pin to CPU0 alone"),
+      numaNode(*this, "numaNode", "run the benchmark on the CPUs of a NUMA node (Linux only). auto pins each Level Zero test to the node of the device selected by --l0DeviceIndex. Tests that measure one of several devices (UsmHostCopyAllDevices) pin to the node of the measured device instead. A node index pins the whole benchmark to that node at startup, and tests that place their host buffers take them from that node. Host buffers of other allocations keep the placement of the driver: in a context of several devices, the node of the device closest to the node of the benchmark thread when its CPUs or memory policy name one node, else the node of the first device of the context. not given (default) changes nothing"),
       selectedApi(*this, "api", "Compute API to be used"),
       noIntelExtensions(*this, "no-intel-extensions", "do not run benchmark requiring Intel specific extensions"),
       dumpCommandLines(*this, "dumpCommandLines", "output commandline arguments to run the each test"),
@@ -94,6 +95,7 @@ Configuration::Configuration()
     iterations = 100;
     sleepFor = 20;
     cpuAffinityMask = 0;
+    numaNode = NumaNodeArgument::Mode::None;
     selectedApi = Api::All;
     noIntelExtensions = false;
     dumpCommandLines = false;
