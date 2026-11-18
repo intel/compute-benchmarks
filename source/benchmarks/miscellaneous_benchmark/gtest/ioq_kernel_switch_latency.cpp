@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022-2025 Intel Corporation
+ * Copyright (C) 2022-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -39,6 +39,6 @@ INSTANTIATE_TEST_SUITE_P(
     IoqKernelSwitchLatencyTestLIMITED,
     IoqKernelSwitchLatencyTest,
     ::testing::Combine(
-        ::testing::Values(Api::OpenCL),
+        ::testing::Values(Api::OpenCL, Api::L0),
         ::testing::Values(32),
         ::testing::Values(true)));

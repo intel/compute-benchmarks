@@ -8,6 +8,7 @@
 #include "framework/ocl/opencl.h"
 #include "framework/ocl/utility/profiling_helper.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/file_helper.h"
 #include "framework/utility/timer.h"
 
 #include "definitions/reduction2.h"
@@ -26,25 +27,13 @@ TestResult run(const ReductionArguments2 &arguments, Statistics &statistics) {
     Opencl opencl(queueProperties);
     cl_int retVal;
 
-    std::string kernelSource = R"(
-       __kernel void reduction(__global uint4 *results) {
-            uint4 values = results[get_global_id(0)];
-            uint value = values.x + values.y + values.z + values.w;
-            local uint localSums[256u];
-            localSums[get_local_id(0)] = value;
-            barrier(CLK_LOCAL_MEM_FENCE);
-            if(get_local_id(0)==0){
-                uint sum = 0u;
-                for(int i = 0 ; i < 256u ; i++ ){
-                    sum += localSums[i];
-                }
-                atomic_add(&(((global uint*)results)[get_global_size(0)*4]), sum);
-            }
-       }
-    )";
-    const char *pKernelSource = kernelSource.c_str();
-    const size_t kernelSizes = kernelSource.size();
-    cl_program program = clCreateProgramWithSource(opencl.context, 1, &pKernelSource, &kernelSizes, &retVal);
+    const std::vector<uint8_t> kernelSource = FileHelper::loadTextFile("miscellaneous_benchmark_reduction2.cl");
+    if (kernelSource.size() == 0) {
+        return TestResult::KernelNotFound;
+    }
+    const char *source = reinterpret_cast<const char *>(kernelSource.data());
+    const size_t sourceLength = kernelSource.size();
+    cl_program program = clCreateProgramWithSource(opencl.context, 1, &source, &sourceLength, &retVal);
     ASSERT_CL_SUCCESS(retVal);
     retVal = clBuildProgram(program, 1, &opencl.device, nullptr, nullptr, nullptr);
 

@@ -8,6 +8,7 @@
 #include "framework/ocl/opencl.h"
 #include "framework/ocl/utility/profiling_helper.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/file_helper.h"
 #include "framework/utility/timer.h"
 
 #include "definitions/matrix_multiply.h"
@@ -26,16 +27,13 @@ static TestResult run(const MatrixMultiplyArguments &arguments, Statistics &stat
     Opencl opencl(queueProperties);
     cl_int retVal;
 
-    std::string kernelSource = R"(
-       __kernel void sum(__global uint *results , __global uint * vectorA , __global uint* vectorB) {
-            const int index = get_global_id(2) * get_global_size(0)  * get_global_size(1) + get_global_id(1) * get_global_size(0) + get_global_id(0);
-            results[index] = vectorA[index] + vectorB[index];
-       }
-    )";
-
-    const char *pKernelSource = kernelSource.c_str();
-    const size_t kernelSizes = kernelSource.size();
-    cl_program program = clCreateProgramWithSource(opencl.context, 1, &pKernelSource, &kernelSizes, &retVal);
+    const std::vector<uint8_t> kernelSource = FileHelper::loadTextFile("miscellaneous_benchmark_vector_sum.cl");
+    if (kernelSource.size() == 0) {
+        return TestResult::KernelNotFound;
+    }
+    const char *source = reinterpret_cast<const char *>(kernelSource.data());
+    const size_t sourceLength = kernelSource.size();
+    cl_program program = clCreateProgramWithSource(opencl.context, 1, &source, &sourceLength, &retVal);
     ASSERT_CL_SUCCESS(retVal);
     ASSERT_CL_SUCCESS(clBuildProgram(program, 1, &opencl.device, nullptr, nullptr, nullptr));
     cl_kernel kernel = clCreateKernel(program, "sum", &retVal);
