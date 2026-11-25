@@ -20,6 +20,7 @@ using PeerCopyBlittersArgument = BitmaskArgument<EngineHelper::maxNumberOfCopyEn
 struct PeerCopyArguments : TestCaseArgumentContainer {
     static constexpr size_t reduceCopyElementSize = 16u;
     static constexpr uint32_t reduceCopyWorkGroupSize = 64u;
+    static constexpr uint32_t gridStrideCopyWorkGroupSize = 512u;
     static constexpr size_t statelessBufferSize = 4ull * 1024 * 1024 * 1024;
 
     NonNegativeIntegerArgument localDeviceId;
@@ -42,10 +43,14 @@ struct PeerCopyArguments : TestCaseArgumentContainer {
         return group == EngineGroup::Compute || group == EngineGroup::RenderCompute;
     }
 
-    bool isValidReduceCopySize(size_t chunkSize) const {
+    static bool isValidReduceCopySize(size_t size, size_t chunkSize) {
         return size % reduceCopyElementSize == 0 &&
                chunkSize % reduceCopyElementSize == 0 &&
                chunkSize / reduceCopyElementSize / reduceCopyWorkGroupSize < std::numeric_limits<uint32_t>::max();
+    }
+
+    bool isValidReduceCopySize(size_t chunkSize) const {
+        return isValidReduceCopySize(this->size, chunkSize);
     }
 
     bool isValidThrottle(size_t throttledWorkItems) const {

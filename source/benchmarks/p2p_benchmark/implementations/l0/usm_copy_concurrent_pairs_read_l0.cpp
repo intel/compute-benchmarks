@@ -11,7 +11,7 @@
 #include "utility/l0/peer_copy_pairs_utility_l0.h"
 
 static TestResult run(const UsmCopyConcurrentPairsReadArguments &arguments, Statistics &statistics) {
-    return measurePeerCopyPairs(arguments, PeerCopyDirection::Read, statistics);
+    return measurePeerCopyPairs(arguments, PeerCopyDirection::Read, PeerCopyKernel::None, statistics);
 }
 
 static RegisterTestCaseImplementation<UsmCopyConcurrentPairsRead> registerTestCase(run, Api::L0);

@@ -48,6 +48,8 @@ struct PeerCopy {
     ze_command_list_handle_t cmdList{};
     ze_module_handle_t module{};
     ze_kernel_handle_t kernel{};
+    uint32_t kernelGroupSize = PeerCopyArguments::reduceCopyWorkGroupSize;
+    uint32_t kernelGroupCount = 0;
     void *source{};
     void *destination{};
     void *reduceInput{};
@@ -82,6 +84,7 @@ struct PeerCopy {
 enum class PeerCopyKernel {
     None,
     Copy,
+    GridStrideCopy,
     ThrottledCopy,
     ReduceCopy,
     ThrottledReduceCopy,
@@ -121,6 +124,8 @@ inline PeerCopyKernelSource getPeerCopyKernelSource(PeerCopyKernel kernel) {
     switch (kernel) {
     case PeerCopyKernel::Copy:
         return {"p2p_benchmark_reduce_copy.cl", "copy", "-cl-std=CL3.0"};
+    case PeerCopyKernel::GridStrideCopy:
+        return {"p2p_benchmark_reduce_copy.cl", "copy_grid_stride", "-cl-std=CL3.0"};
     case PeerCopyKernel::ThrottledCopy:
         return {"p2p_benchmark_copy_throttled.cl", "copy_throttled", nullptr};
     case PeerCopyKernel::ReduceCopy:
@@ -140,7 +145,11 @@ inline TestResult appendPeerCopy(const PeerCopy &copy, const PeerCopyOptions &op
     }
     const uint64_t elementCount = copySize / PeerCopyArguments::reduceCopyElementSize;
     const uint64_t workItems = isThrottledKernel(options.kernel) ? options.throttledWorkItems : elementCount;
-    const ze_group_count_t dispatch{static_cast<uint32_t>((workItems + PeerCopyArguments::reduceCopyWorkGroupSize - 1) / PeerCopyArguments::reduceCopyWorkGroupSize), 1u, 1u};
+    uint64_t groupCount = (workItems + copy.kernelGroupSize - 1) / copy.kernelGroupSize;
+    if (options.kernel == PeerCopyKernel::GridStrideCopy) {
+        groupCount = std::max<uint64_t>(1u, std::min<uint64_t>(groupCount, copy.kernelGroupCount));
+    }
+    const ze_group_count_t dispatch{static_cast<uint32_t>(groupCount), 1u, 1u};
     uint32_t argumentIndex = 0;
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetArgumentValue(copy.kernel, argumentIndex++, sizeof(source), &source));
     if (isReduceCopyKernel(options.kernel)) {
@@ -212,7 +221,15 @@ inline TestResult measurePeerCopiesBetweenDevices(const TestCaseArgumentContaine
             }
             ASSERT_TEST_RESULT_SUCCESS(L0::KernelHelper::loadKernel(levelzero, copy.submittingDevice, kernelSource.file, kernelSource.name,
                                                                     &copy.kernel, &copy.module, buildFlags.c_str(), 0));
-            ASSERT_ZE_RESULT_SUCCESS(zeKernelSetGroupSize(copy.kernel, PeerCopyArguments::reduceCopyWorkGroupSize, 1u, 1u));
+            if (options.kernel == PeerCopyKernel::GridStrideCopy) {
+                ze_device_properties_t deviceProperties{ZE_STRUCTURE_TYPE_DEVICE_PROPERTIES};
+                ASSERT_ZE_RESULT_SUCCESS(zeDeviceGetProperties(copy.submittingDevice, &deviceProperties));
+                ze_device_compute_properties_t computeProperties{ZE_STRUCTURE_TYPE_DEVICE_COMPUTE_PROPERTIES};
+                ASSERT_ZE_RESULT_SUCCESS(zeDeviceGetComputeProperties(copy.submittingDevice, &computeProperties));
+                copy.kernelGroupSize = std::min(PeerCopyArguments::gridStrideCopyWorkGroupSize, computeProperties.maxGroupSizeX);
+                copy.kernelGroupCount = std::max(1u, deviceProperties.numSlices * deviceProperties.numSubslicesPerSlice);
+            }
+            ASSERT_ZE_RESULT_SUCCESS(zeKernelSetGroupSize(copy.kernel, copy.kernelGroupSize, 1u, 1u));
         }
     }
 

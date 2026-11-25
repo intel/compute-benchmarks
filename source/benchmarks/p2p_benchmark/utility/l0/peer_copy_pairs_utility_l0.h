@@ -18,7 +18,7 @@ inline std::string getPeerCopyPairLabel(PeerCopyDirection direction, size_t subm
     return direction == PeerCopyDirection::Write ? "Write" + submitter + "To" + remote : "Read" + submitter + "From" + remote;
 }
 
-inline TestResult measurePeerCopyPairs(const PeerCopyPairsArguments &arguments, PeerCopyDirection direction, Statistics &statistics) {
+inline TestResult measurePeerCopyPairs(const PeerCopyPairsArguments &arguments, PeerCopyDirection direction, PeerCopyKernel kernel, Statistics &statistics) {
     const std::vector<Engine> engines = arguments.getEngines();
     std::map<size_t, size_t> copiesOfDevice;
     std::vector<PeerCopy> copies;
@@ -31,6 +31,7 @@ inline TestResult measurePeerCopyPairs(const PeerCopyPairsArguments &arguments, 
     }
     constexpr const char *totalLabelSortedBeforeCopyLabels = "AllPairs";
     PeerCopyOptions options{};
+    options.kernel = kernel;
     options.totalLabel = totalLabelSortedBeforeCopyLabels;
     return measurePeerCopiesBetweenDevices(arguments, arguments.size, arguments.useEvents, std::move(copies), options, statistics);
 }

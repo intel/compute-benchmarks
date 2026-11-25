@@ -13,6 +13,8 @@
 #include "framework/test_case/test_case_argument_container.h"
 #include "framework/utility/common_help_message.h"
 
+#include "definitions/peer_copy_arguments.h"
+
 #include <algorithm>
 #include <optional>
 #include <set>
@@ -31,11 +33,11 @@ struct PeerCopyPairsArguments : TestCaseArgumentContainer {
     StringArgument engines;
     BooleanArgument useEvents;
 
+    static constexpr const char *enginesHelp = "Engines of the device that submits the copies, separated by _, for example BCS0_BCS1_CCS0. The first copy of a device runs on the first engine, its second copy on the second engine, and so on, so a device needs one engine for every copy it submits. No engine given twice";
+    static constexpr const char *computeEnginesHelp = "Compute engines of the device that submits the copies, separated by _, for example CCS0_CCS1. The first copy of a device runs on the first engine, its second copy on the second engine, and so on, so a device needs one compute engine for every copy it submits. No engine given twice";
+
     PeerCopyPairsArguments()
-        : pairs(*this, "pairs", "Pairs of root devices as local:peer, separated by _, for example 0:1_0:2_0:3. The local device of every pair submits its copy. At least two device pairs, no pair given twice"),
-          size(*this, "size", "Size of each copy"),
-          engines(*this, "engines", "Engines of the device that submits the copies, separated by _, for example BCS0_BCS1_CCS0. The first copy of a device runs on the first engine, its second copy on the second engine, and so on, so a device needs one engine for every copy it submits. No engine given twice"),
-          useEvents(*this, "useEvents", CommonHelpMessage::useEvents()) {}
+        : PeerCopyPairsArguments(enginesHelp) {}
 
     bool validateArgumentsExtra() const override {
         const auto parsedPairs = parsePairs(this->pairs);
@@ -50,6 +52,13 @@ struct PeerCopyPairsArguments : TestCaseArgumentContainer {
             }
         }
         return true;
+    }
+
+    bool isValidKernelCopy() const {
+        const auto parsedEngines = parseEngines(this->engines);
+        return parsedEngines &&
+               std::all_of(parsedEngines->begin(), parsedEngines->end(), PeerCopyArguments::isComputeEngine) &&
+               PeerCopyArguments::isValidReduceCopySize(this->size, this->size);
     }
 
     std::vector<std::pair<size_t, size_t>> getPairs() const {
@@ -113,4 +122,11 @@ struct PeerCopyPairsArguments : TestCaseArgumentContainer {
         }
         return result;
     }
+
+  protected:
+    explicit PeerCopyPairsArguments(const char *enginesHelpText)
+        : pairs(*this, "pairs", "Pairs of root devices as local:peer, separated by _, for example 0:1_0:2_0:3. The local device of every pair submits its copy. At least two device pairs, no pair given twice"),
+          size(*this, "size", "Size of each copy"),
+          engines(*this, "engines", enginesHelpText),
+          useEvents(*this, "useEvents", CommonHelpMessage::useEvents()) {}
 };

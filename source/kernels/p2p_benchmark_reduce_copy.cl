@@ -31,6 +31,12 @@ __attribute__((intel_reqd_sub_group_size(16))) kernel void copy(global const flo
     }
 }
 
+kernel void copy_grid_stride(global const uint4 *src, global uint4 *dst, ulong count) {
+    for (ulong i = get_global_id(0); i < count; i += get_global_size(0)) {
+        dst[i] = src[i];
+    }
+}
+
 __attribute__((intel_reqd_sub_group_size(16))) kernel void p2p_barrier(global atomic_uint *sync, global uint *peerSync) {
     if (get_global_id(0) == 0) {
         const uint count = atomic_fetch_add_explicit(&sync[0], 1u, memory_order_relaxed, memory_scope_device) + 1u;
