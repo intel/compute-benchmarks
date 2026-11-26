@@ -23,7 +23,7 @@ inline TestResult measurePeerCopyPairs(const PeerCopyPairsArguments &arguments, 
     std::map<size_t, size_t> copiesOfDevice;
     std::vector<PeerCopy> copies;
     for (const auto &[localDeviceId, peerDeviceId] : arguments.getPairs()) {
-        PeerCopy localCopy{PeerCopySubmitter::Local, direction, engines[copiesOfDevice[localDeviceId]++]};
+        PeerCopy localCopy{PeerCopySubmitter::Local, direction, engines[copiesOfDevice[localDeviceId]++ % engines.size()]};
         localCopy.localDeviceId = localDeviceId;
         localCopy.peerDeviceId = peerDeviceId;
         localCopy.label = getPeerCopyPairLabel(direction, localDeviceId, peerDeviceId);

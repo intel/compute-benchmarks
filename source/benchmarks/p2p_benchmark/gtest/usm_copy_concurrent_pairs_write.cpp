@@ -49,3 +49,13 @@ INSTANTIATE_TEST_SUITE_P(
         ::testing::Values(256 * megaByte),
         ::testing::Values("BCS0_BCS1"),
         ::testing::Values(true)));
+
+INSTANTIATE_TEST_SUITE_P(
+    UsmCopyConcurrentPairsWriteOneToAllTest,
+    UsmCopyConcurrentPairsWriteTest,
+    ::testing::Combine(
+        ::testing::Values(Api::L0),
+        ::testing::Values("0:1_0:2_0:3"),
+        ::testing::Values(256 * megaByte),
+        ::testing::Values("BCS0"),
+        ::testing::Values(true)));

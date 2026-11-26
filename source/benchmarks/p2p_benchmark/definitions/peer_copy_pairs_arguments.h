@@ -33,13 +33,17 @@ struct PeerCopyPairsArguments : TestCaseArgumentContainer {
     StringArgument engines;
     BooleanArgument useEvents;
 
-    static constexpr const char *enginesHelp = "Engines of the device that submits the copies, separated by _, for example BCS0_BCS1_CCS0. The first copy of a device runs on the first engine, its second copy on the second engine, and so on, so a device needs one engine for every copy it submits. No engine given twice";
+    static constexpr const char *enginesHelp = "Engines of the device that submits the copies, separated by _, for example BCS0_BCS1_CCS0. The first copy of a device runs on the first engine, its second copy on the second engine, and so on. When a device submits more copies than engines are given, its next copy starts again from the first engine, so copies may share an engine. No engine given twice";
     static constexpr const char *computeEnginesHelp = "Compute engines of the device that submits the copies, separated by _, for example CCS0_CCS1. The first copy of a device runs on the first engine, its second copy on the second engine, and so on, so a device needs one compute engine for every copy it submits. No engine given twice";
 
     PeerCopyPairsArguments()
         : PeerCopyPairsArguments(enginesHelp) {}
 
     bool validateArgumentsExtra() const override {
+        return parsePairs(this->pairs).has_value() && parseEngines(this->engines).has_value();
+    }
+
+    bool hasEngineForEveryCopy() const {
         const auto parsedPairs = parsePairs(this->pairs);
         const auto parsedEngines = parseEngines(this->engines);
         if (!parsedPairs || !parsedEngines) {

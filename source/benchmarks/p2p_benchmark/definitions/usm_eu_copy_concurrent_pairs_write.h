@@ -18,7 +18,7 @@ struct UsmEuCopyConcurrentPairsWriteArguments : PeerCopyPairsArguments {
         : PeerCopyPairsArguments(computeEnginesHelp) {}
 
     bool validateArgumentsExtra() const override {
-        return PeerCopyPairsArguments::validateArgumentsExtra() && isValidKernelCopy();
+        return PeerCopyPairsArguments::validateArgumentsExtra() && isValidKernelCopy() && hasEngineForEveryCopy();
     }
 };
 
