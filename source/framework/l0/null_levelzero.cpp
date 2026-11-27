@@ -362,6 +362,8 @@ ZE_MOCK_SUCCESS(zeDeviceImportExternalSemaphoreExt, ze_device_handle_t, const ze
 ZE_MOCK_SUCCESS(zeDeviceReleaseExternalSemaphoreExt, ze_external_semaphore_ext_handle_t)
 ZE_MOCK_SUCCESS(zeCommandListAppendSignalExternalSemaphoreExt, ze_command_list_handle_t, uint32_t, ze_external_semaphore_ext_handle_t *, ze_external_semaphore_signal_params_ext_t *, ze_event_handle_t, uint32_t, ze_event_handle_t *)
 ZE_MOCK_SUCCESS(zeCommandListAppendWaitExternalSemaphoreExt, ze_command_list_handle_t, uint32_t, ze_external_semaphore_ext_handle_t *, ze_external_semaphore_wait_params_ext_t *, ze_event_handle_t, uint32_t, ze_event_handle_t *)
+ZE_MOCK_SUCCESS(zetDeviceEnableMetricsExp, zet_device_handle_t)
+ZE_MOCK_SUCCESS(zetDeviceDisableMetricsExp, zet_device_handle_t)
 ZE_MOCK_SUCCESS(zetMetricGroupGet, zet_device_handle_t, uint32_t *, zet_metric_group_handle_t *)
 ZE_MOCK_SUCCESS(zetMetricGroupGetProperties, zet_metric_group_handle_t, zet_metric_group_properties_t *)
 ZE_MOCK_SUCCESS(zetContextActivateMetricGroups, zet_context_handle_t, zet_device_handle_t, uint32_t, zet_metric_group_handle_t *)

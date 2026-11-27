@@ -26,6 +26,7 @@ static TestResult run(const AppendMarkerExpArguments &arguments, Statistics &sta
 
     LevelZero levelzero;
     Timer timer;
+    MetricsEnableGuard metricsEnableGuard(levelzero.device);
 
     zet_metric_group_handle_t metricGroup{};
     for (zet_metric_group_handle_t candidateGroup : getMarkerMetricGroups(levelzero.device)) {

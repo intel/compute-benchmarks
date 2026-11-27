@@ -27,6 +27,6 @@ struct AppendMetricStreamerMarker : TestCase<AppendMetricStreamerMarkerArguments
     std::string getHelp() const override {
         return "measures time spent in zetCommandListAppendMetricStreamerMarker on CPU. "
                "The metric streamer is opened on the first time based metric group of the device that accepts a streamer marker. "
-               "Requires ZET_ENABLE_METRICS=1 and access to the device performance counters.";
+               "Requires access to the device performance counters.";
     }
 };

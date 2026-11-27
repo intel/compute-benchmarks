@@ -31,6 +31,7 @@ static TestResult run(const AppendMetricStreamerMarkerArguments &arguments, Stat
         return TestResult::DeviceNotCapable;
     }
 
+    MetricsEnableGuard metricsEnableGuard(levelzero.device);
     constexpr uint32_t samplingPeriodNs = 1'000'000u;
     constexpr uint32_t notifyEveryNReports = 32'768u;
     zet_metric_group_handle_t metricGroup{};

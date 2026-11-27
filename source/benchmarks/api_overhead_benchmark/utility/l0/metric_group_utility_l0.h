@@ -13,9 +13,27 @@
 #include <vector>
 
 #if defined(__linux__)
+#include <cstdint>
 #include <fstream>
-#include <unistd.h>
+#include <string>
 #endif
+
+// Drivers without the runtime enable extension fail the enable call but still have metric groups
+// when ZET_ENABLE_METRICS=1 is set, so a failed enable does not end the test case.
+struct MetricsEnableGuard {
+    explicit MetricsEnableGuard(ze_device_handle_t device)
+        : device(device), enabled(zetDeviceEnableMetricsExp(device) == ZE_RESULT_SUCCESS) {}
+    MetricsEnableGuard(const MetricsEnableGuard &) = delete;
+    MetricsEnableGuard &operator=(const MetricsEnableGuard &) = delete;
+    ~MetricsEnableGuard() {
+        if (this->enabled) {
+            zetDeviceDisableMetricsExp(this->device);
+        }
+    }
+
+    const ze_device_handle_t device;
+    const bool enabled;
+};
 
 template <typename IsMatchingGroup>
 std::vector<zet_metric_group_handle_t> getMetricGroupsIf(ze_device_handle_t device, const IsMatchingGroup &isMatchingGroup) {
@@ -61,9 +79,25 @@ inline zet_metric_group_handle_t findMetricGroup(ze_device_handle_t device, zet_
 // Without access to the performance counter stream, the xe driver fails zetMetricStreamerOpen with
 // ZE_RESULT_ERROR_UNKNOWN and zetMetricQueryPoolCreate with ZE_RESULT_ERROR_INVALID_ARGUMENT,
 // not with ZE_RESULT_ERROR_INSUFFICIENT_PERMISSIONS, so the restriction is read from the kernel setting.
+// The kernel lets a process with CAP_PERFMON or CAP_SYS_ADMIN open the stream regardless of that setting.
+#if defined(__linux__)
+inline bool hasPerformanceMonitoringCapability() {
+    constexpr uint64_t capSysAdmin = 1ull << 21;
+    constexpr uint64_t capPerfmon = 1ull << 38;
+    std::ifstream status("/proc/self/status");
+    for (std::string line; std::getline(status, line);) {
+        if (line.rfind("CapEff:", 0) == 0) {
+            const uint64_t effectiveCapabilities = std::stoull(line.substr(7), nullptr, 16);
+            return (effectiveCapabilities & (capSysAdmin | capPerfmon)) != 0;
+        }
+    }
+    return false;
+}
+#endif
+
 inline bool isPerformanceCounterStreamRestricted() {
 #if defined(__linux__)
-    if (geteuid() == 0) {
+    if (hasPerformanceMonitoringCapability()) {
         return false;
     }
     for (const char *paranoidSettingPath : {"/proc/sys/dev/xe/observation_paranoid", "/proc/sys/dev/i915/perf_stream_paranoid"}) {

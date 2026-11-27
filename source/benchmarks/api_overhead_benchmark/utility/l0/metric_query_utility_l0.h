@@ -40,6 +40,7 @@ inline TestResult measureMetricQueryAppend(const AppendMetricQueryArguments &arg
         return TestResult::DeviceNotCapable;
     }
 
+    MetricsEnableGuard metricsEnableGuard(levelzero.device);
     zet_metric_group_handle_t metricGroup = findMetricGroup(levelzero.device, ZET_METRIC_GROUP_SAMPLING_TYPE_FLAG_EVENT_BASED);
     if (metricGroup == nullptr) {
         return TestResult::DeviceNotCapable;

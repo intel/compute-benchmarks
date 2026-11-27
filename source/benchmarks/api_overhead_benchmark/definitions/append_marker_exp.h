@@ -26,7 +26,6 @@ struct AppendMarkerExp : TestCase<AppendMarkerExpArguments> {
 
     std::string getHelp() const override {
         return "measures time spent in zetCommandListAppendMarkerExp on CPU. "
-               "The first metric group of the device that can generate markers is activated. "
-               "Requires ZET_ENABLE_METRICS=1.";
+               "The first metric group of the device that can generate markers is activated.";
     }
 };

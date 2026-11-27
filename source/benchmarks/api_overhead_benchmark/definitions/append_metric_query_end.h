@@ -29,6 +29,6 @@ struct AppendMetricQueryEnd : TestCase<AppendMetricQueryEndArguments> {
     std::string getHelp() const override {
         return "measures time spent in zetCommandListAppendMetricQueryEnd on CPU. "
                "The metric query pool uses the first event based metric group of the device. "
-               "Requires ZET_ENABLE_METRICS=1 and access to the device performance counters.";
+               "Requires access to the device performance counters.";
     }
 };

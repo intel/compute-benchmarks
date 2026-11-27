@@ -27,6 +27,6 @@ struct AppendMetricMemoryBarrier : TestCase<AppendMetricMemoryBarrierArguments> 
     std::string getHelp() const override {
         return "measures time spent in zetCommandListAppendMetricMemoryBarrier on CPU. "
                "The barriers are appended between the begin and the end of a metric query from the first event based metric group of the device. "
-               "Requires ZET_ENABLE_METRICS=1 and access to the device performance counters.";
+               "Requires access to the device performance counters.";
     }
 };
