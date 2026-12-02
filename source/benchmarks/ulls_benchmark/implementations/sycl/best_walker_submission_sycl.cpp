@@ -26,7 +26,7 @@ static TestResult run(const BestWalkerSubmissionArguments &arguments, Statistics
     auto size = 1u;
 
     auto buffer = sycl::malloc_host<uint32_t>(size, sycl.queue);
-    volatile auto volatileBuffer = buffer;
+    volatile uint32_t *const volatileBuffer = buffer;
 
     const auto writeOne = [buffer]() {
         *buffer = 1u;

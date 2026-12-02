@@ -34,7 +34,7 @@ static TestResult run(const BestWalkerSubmissionArguments &arguments, Statistics
     Timer timer;
 
     auto buffer = static_cast<uint32_t *>(omp_target_alloc_host(sizeof(uint32_t), deviceId));
-    volatile auto volatileBuffer = buffer;
+    volatile uint32_t *const volatileBuffer = buffer;
 
 #pragma omp parallel num_threads(2)
     {
