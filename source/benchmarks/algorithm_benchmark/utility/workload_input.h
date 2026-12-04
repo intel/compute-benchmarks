@@ -13,31 +13,28 @@
 #include <vector>
 
 namespace WorkloadInput {
-template <typename ValueType>
 struct BlackScholesOptions {
-    std::vector<ValueType> years;
-    std::vector<ValueType> strike;
-    std::vector<ValueType> stockPrice;
+    void *years = nullptr;
+    void *strike = nullptr;
+    void *stockPrice = nullptr;
 };
 
 template <typename ValueType>
-inline BlackScholesOptions<ValueType> generateBlackScholesOptions(size_t optionCount) {
+inline void generateBlackScholesOptions(const BlackScholesOptions &options, size_t optionCount) {
     constexpr uint32_t seed = 5347u;
     std::mt19937 generator(seed);
     std::uniform_real_distribution<ValueType> yearsDistribution(static_cast<ValueType>(0.25), static_cast<ValueType>(10.0));
     std::uniform_real_distribution<ValueType> strikeDistribution(static_cast<ValueType>(1.0), static_cast<ValueType>(100.0));
     std::uniform_real_distribution<ValueType> stockPriceDistribution(static_cast<ValueType>(5.0), static_cast<ValueType>(30.0));
 
-    BlackScholesOptions<ValueType> options{};
-    options.years.resize(optionCount);
-    options.strike.resize(optionCount);
-    options.stockPrice.resize(optionCount);
+    auto *const years = static_cast<ValueType *>(options.years);
+    auto *const strike = static_cast<ValueType *>(options.strike);
+    auto *const stockPrice = static_cast<ValueType *>(options.stockPrice);
     for (size_t i = 0; i < optionCount; i++) {
-        options.years[i] = yearsDistribution(generator);
-        options.strike[i] = strikeDistribution(generator);
-        options.stockPrice[i] = stockPriceDistribution(generator);
+        years[i] = yearsDistribution(generator);
+        strike[i] = strikeDistribution(generator);
+        stockPrice[i] = stockPriceDistribution(generator);
     }
-    return options;
 }
 
 inline std::vector<uint32_t> generateGrayscaleImage(uint32_t width, uint32_t height) {

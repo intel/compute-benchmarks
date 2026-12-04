@@ -7,12 +7,14 @@
 
 #include "framework/ocl/opencl.h"
 #include "framework/ocl/utility/program_helper_ocl.h"
+#include "framework/ocl/utility/usm_helper_ocl.h"
 #include "framework/test_case/register_test_case.h"
 #include "framework/utility/timer.h"
 
 #include "definitions/black_scholes.h"
 #include "utility/workload_input.h"
 
+#include <array>
 #include <type_traits>
 
 using namespace OCL;
@@ -33,12 +35,24 @@ static TestResult runWorkload(const BlackScholesArguments &arguments, Statistics
         }
     }
 
+    if (!opencl.getExtensions().isUsmSupported()) {
+        return TestResult::DeviceNotCapable;
+    }
+
     cl_int retVal{};
 
     const size_t bufferSize = BlackScholes::optionCount * sizeof(ValueType);
-    const auto options = WorkloadInput::generateBlackScholesOptions<ValueType>(BlackScholes::optionCount);
-    std::vector<ValueType> call(BlackScholes::optionCount);
-    std::vector<ValueType> put(BlackScholes::optionCount);
+    UsmHelperOcl::Alloc yearsAlloc{};
+    UsmHelperOcl::Alloc strikeAlloc{};
+    UsmHelperOcl::Alloc stockPriceAlloc{};
+    UsmHelperOcl::Alloc callAlloc{};
+    UsmHelperOcl::Alloc putAlloc{};
+    const std::array<UsmHelperOcl::Alloc *, 5> hostAllocs = {&yearsAlloc, &strikeAlloc, &stockPriceAlloc, &callAlloc, &putAlloc};
+    for (UsmHelperOcl::Alloc *alloc : hostAllocs) {
+        ASSERT_CL_SUCCESS(UsmHelperOcl::allocate(opencl, UsmMemoryPlacement::Host, bufferSize, *alloc));
+    }
+    const WorkloadInput::BlackScholesOptions options{yearsAlloc.ptr, strikeAlloc.ptr, stockPriceAlloc.ptr};
+    WorkloadInput::generateBlackScholesOptions<ValueType>(options, BlackScholes::optionCount);
 
     const char *buildOptions = std::is_same_v<ValueType, double> ? "-DDATA_TYPE_DOUBLE" : nullptr;
     cl_program program{};
@@ -74,20 +88,23 @@ static TestResult runWorkload(const BlackScholesArguments &arguments, Statistics
     Timer timer{};
     for (auto i = 0u; i < arguments.iterations; i++) {
         timer.measureStart();
-        ASSERT_CL_SUCCESS(clEnqueueWriteBuffer(opencl.commandQueue, yearsBuffer, CL_FALSE, 0, bufferSize, options.years.data(), 0, nullptr, nullptr));
-        ASSERT_CL_SUCCESS(clEnqueueWriteBuffer(opencl.commandQueue, strikeBuffer, CL_FALSE, 0, bufferSize, options.strike.data(), 0, nullptr, nullptr));
-        ASSERT_CL_SUCCESS(clEnqueueWriteBuffer(opencl.commandQueue, stockPriceBuffer, CL_FALSE, 0, bufferSize, options.stockPrice.data(), 0, nullptr, nullptr));
+        ASSERT_CL_SUCCESS(clEnqueueWriteBuffer(opencl.commandQueue, yearsBuffer, CL_FALSE, 0, bufferSize, options.years, 0, nullptr, nullptr));
+        ASSERT_CL_SUCCESS(clEnqueueWriteBuffer(opencl.commandQueue, strikeBuffer, CL_FALSE, 0, bufferSize, options.strike, 0, nullptr, nullptr));
+        ASSERT_CL_SUCCESS(clEnqueueWriteBuffer(opencl.commandQueue, stockPriceBuffer, CL_FALSE, 0, bufferSize, options.stockPrice, 0, nullptr, nullptr));
         for (auto launch = 0u; launch < BlackScholes::kernelLaunchCount; launch++) {
             ASSERT_CL_SUCCESS(clEnqueueNDRangeKernel(opencl.commandQueue, kernel, 1, nullptr, &globalSize, &localSize, 0, nullptr, nullptr));
         }
-        ASSERT_CL_SUCCESS(clEnqueueReadBuffer(opencl.commandQueue, callBuffer, CL_FALSE, 0, bufferSize, call.data(), 0, nullptr, nullptr));
-        ASSERT_CL_SUCCESS(clEnqueueReadBuffer(opencl.commandQueue, putBuffer, CL_TRUE, 0, bufferSize, put.data(), 0, nullptr, nullptr));
+        ASSERT_CL_SUCCESS(clEnqueueReadBuffer(opencl.commandQueue, callBuffer, CL_FALSE, 0, bufferSize, callAlloc.ptr, 0, nullptr, nullptr));
+        ASSERT_CL_SUCCESS(clEnqueueReadBuffer(opencl.commandQueue, putBuffer, CL_TRUE, 0, bufferSize, putAlloc.ptr, 0, nullptr, nullptr));
         timer.measureEnd();
         statistics.pushValue(timer.get(), typeSelector.getUnit(), typeSelector.getType());
     }
 
     for (cl_mem buffer : {yearsBuffer, strikeBuffer, stockPriceBuffer, callBuffer, putBuffer}) {
         ASSERT_CL_SUCCESS(clReleaseMemObject(buffer));
+    }
+    for (UsmHelperOcl::Alloc *alloc : hostAllocs) {
+        ASSERT_CL_SUCCESS(UsmHelperOcl::deallocate(*alloc));
     }
     ASSERT_CL_SUCCESS(clReleaseKernel(kernel));
     ASSERT_CL_SUCCESS(clReleaseProgram(program));

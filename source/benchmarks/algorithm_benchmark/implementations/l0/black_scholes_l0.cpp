@@ -7,6 +7,7 @@
 
 #include "framework/l0/levelzero.h"
 #include "framework/l0/utility/kernel_helper_l0.h"
+#include "framework/l0/utility/usm_helper.h"
 #include "framework/test_case/register_test_case.h"
 #include "framework/utility/timer.h"
 
@@ -38,9 +39,14 @@ static TestResult runWorkload(const BlackScholesArguments &arguments, Statistics
     }
 
     const size_t bufferSize = BlackScholes::optionCount * sizeof(ValueType);
-    const auto options = WorkloadInput::generateBlackScholesOptions<ValueType>(BlackScholes::optionCount);
-    std::vector<ValueType> call(BlackScholes::optionCount);
-    std::vector<ValueType> put(BlackScholes::optionCount);
+    WorkloadInput::BlackScholesOptions options{};
+    void *call{};
+    void *put{};
+    const std::array<void **, 5> hostBuffers = {&options.years, &options.strike, &options.stockPrice, &call, &put};
+    for (void **buffer : hostBuffers) {
+        ASSERT_ZE_RESULT_SUCCESS(UsmHelper::allocate(UsmMemoryPlacement::Host, levelzero, bufferSize, buffer));
+    }
+    WorkloadInput::generateBlackScholesOptions<ValueType>(options, BlackScholes::optionCount);
 
     const char *buildFlags = std::is_same_v<ValueType, double> ? "-DDATA_TYPE_DOUBLE" : nullptr;
     ze_module_handle_t module{};
@@ -81,14 +87,14 @@ static TestResult runWorkload(const BlackScholesArguments &arguments, Statistics
     Timer timer{};
     for (auto i = 0u; i < arguments.iterations; i++) {
         timer.measureStart();
-        ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendMemoryCopy(cmdList, yearsBuffer, options.years.data(), bufferSize, nullptr, 0, nullptr));
-        ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendMemoryCopy(cmdList, strikeBuffer, options.strike.data(), bufferSize, nullptr, 0, nullptr));
-        ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendMemoryCopy(cmdList, stockPriceBuffer, options.stockPrice.data(), bufferSize, nullptr, 0, nullptr));
+        ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendMemoryCopy(cmdList, yearsBuffer, options.years, bufferSize, nullptr, 0, nullptr));
+        ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendMemoryCopy(cmdList, strikeBuffer, options.strike, bufferSize, nullptr, 0, nullptr));
+        ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendMemoryCopy(cmdList, stockPriceBuffer, options.stockPrice, bufferSize, nullptr, 0, nullptr));
         for (auto launch = 0u; launch < BlackScholes::kernelLaunchCount; launch++) {
             ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendLaunchKernel(cmdList, kernel, &groupCount, nullptr, 0, nullptr));
         }
-        ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendMemoryCopy(cmdList, call.data(), callBuffer, bufferSize, nullptr, 0, nullptr));
-        ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendMemoryCopy(cmdList, put.data(), putBuffer, bufferSize, nullptr, 0, nullptr));
+        ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendMemoryCopy(cmdList, call, callBuffer, bufferSize, nullptr, 0, nullptr));
+        ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendMemoryCopy(cmdList, put, putBuffer, bufferSize, nullptr, 0, nullptr));
         ASSERT_ZE_RESULT_SUCCESS(zeCommandListHostSynchronize(cmdList, std::numeric_limits<uint64_t>::max()));
         timer.measureEnd();
         statistics.pushValue(timer.get(), typeSelector.getUnit(), typeSelector.getType());
@@ -97,6 +103,9 @@ static TestResult runWorkload(const BlackScholesArguments &arguments, Statistics
     ASSERT_ZE_RESULT_SUCCESS(zeCommandListDestroy(cmdList));
     for (void **buffer : buffers) {
         ASSERT_ZE_RESULT_SUCCESS(zeMemFree(levelzero.context, *buffer));
+    }
+    for (void **buffer : hostBuffers) {
+        ASSERT_ZE_RESULT_SUCCESS(UsmHelper::deallocate(UsmMemoryPlacement::Host, levelzero, *buffer));
     }
     ASSERT_ZE_RESULT_SUCCESS(zeKernelDestroy(kernel));
     ASSERT_ZE_RESULT_SUCCESS(zeModuleDestroy(module));
