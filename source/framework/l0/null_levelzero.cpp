@@ -610,6 +610,7 @@ ZE_APIEXPORT ze_result_t ZE_APICALL zeEventCounterBasedGetIpcHandle(ze_event_han
 ZE_MOCK_SUCCESS(zeEventCounterBasedOpenIpcHandle, ze_context_handle_t, ze_ipc_event_counter_based_handle_t, ze_event_handle_t *)
 ZE_MOCK_SUCCESS(zeEventCounterBasedCloseIpcHandle, ze_event_handle_t)
 ZE_MOCK_SUCCESS(zeDeviceGetAggregatedCopyOffloadIncrementValue, ze_device_handle_t, uint32_t *)
+ZE_MOCK_SUCCESS(zeCommandListAppendHostFunction, ze_command_list_handle_t, ze_host_function_callback_t, void *, const void *, ze_event_handle_t, uint32_t, ze_event_handle_t *)
 
 ze_result_t zerGetLastErrorDescription(const char **ppString) {
     static const char *errorString = "mock error string";

@@ -7,6 +7,7 @@
 
 #include "decoder2_impl_sycl.h"
 
+#include "framework/l0/utility/host_function_helper_l0.h"
 #include "framework/sycl/sycl.h"
 #include "framework/test_case/test_case.h"
 
@@ -48,19 +49,14 @@ TestResult Decoder2GraphSYCL::init() {
     }
 
     if ((useGraphs && useNativeRecording && useHostTasks)) {
-        // Get the L0 driver from the SYCL platform and load zeCommandListAppendHostFunction.
-        // This replaces SYCL host_task, which is unsupported in native recording mode.
-        ze_driver_handle_t driver = sycl::get_native<sycl::backend::ext_oneapi_level_zero>(queue->get_device().get_platform());
-        zeDriverGetExtensionFunctionAddress(driver, "zeCommandListAppendHostFunction",
-                                            reinterpret_cast<void **>(&zeCommandListAppendHostFunction));
-
+        // zeCommandListAppendHostFunction replaces SYCL host_task, which is unsupported in native recording mode.
         // Retrieve the native immediate command list for the in-order SYCL queue.
         // Must be obtained before begin_recording; the same handle is used during recording.
         auto nativeQ = sycl::get_native<sycl::backend::ext_oneapi_level_zero>(*queue);
         if (std::holds_alternative<ze_command_list_handle_t>(nativeQ)) {
             zeCommandList = std::get<ze_command_list_handle_t>(nativeQ);
         }
-        if (!zeCommandListAppendHostFunction || !zeCommandList) {
+        if (!zeCommandList) {
             return TestResult::ApiNotCapable;
         }
     }
@@ -109,7 +105,7 @@ TestResult Decoder2GraphSYCL::runAllLayersNative() {
     auto callback = [](void *userData) { static_cast<Decoder2GraphSYCL *>(userData)->gpuHostTask(); };
     for (uint32_t i = 0; i < LAYER_NUM; ++i) {
         runLayer();
-        zeCommandListAppendHostFunction(zeCommandList, reinterpret_cast<void *>(+callback), this, nullptr, nullptr, 0, nullptr);
+        ASSERT_TEST_RESULT_SUCCESS(L0::appendHostFunction(zeCommandList, callback, this));
     }
     return TestResult::Success;
 }
@@ -122,9 +118,10 @@ TestResult Decoder2GraphSYCL::recordGraph() {
         graph = sycl_ext::command_graph<sycl_ext::graph_state::modifiable>{queue->get_context(), queue->get_device(), graphProps};
 
         graph->begin_recording(*queue);
+        TestResult recordingResult = TestResult::Success;
         if (useHostTasks) {
             if (useNativeRecording) {
-                runAllLayersNative();
+                recordingResult = runAllLayersNative();
             } else {
                 runAllLayers();
             }
@@ -132,6 +129,7 @@ TestResult Decoder2GraphSYCL::recordGraph() {
             runLayer();
         }
         graph->end_recording();
+        ASSERT_TEST_RESULT_SUCCESS(recordingResult);
 
         execGraph = sycl_ext::command_graph<sycl_ext::graph_state::executable>(graph->finalize());
     }

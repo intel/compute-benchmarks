@@ -210,14 +210,6 @@ void LevelZero::initializeExtension(const ExtensionProperties &extensionProperti
         FATAL_ERROR_IF(this->graphExtension.executableGraphDestroy == nullptr, "zeExecutableGraphDestroyExp retrieved nullptr");
     }
 
-    if (extensionProperties.getHostFunctionFunctions) {
-        EXPECT_ZE_RESULT_SUCCESS(
-            zeDriverGetExtensionFunctionAddress(this->driver,
-                                                "zeCommandListAppendHostFunction",
-                                                reinterpret_cast<void **>(&this->commandListAppendHostFunction)));
-        FATAL_ERROR_IF(this->commandListAppendHostFunction == nullptr, "zeCommandListAppendHostFunction retrieved nullptr");
-    }
-
     if (extensionProperties.getMemMapDeviceMemToHostFunctions) {
         if (zeDriverGetExtensionFunctionAddress(this->driver,
                                                 "zeIntelMemMapDeviceMemToHost",

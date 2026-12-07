@@ -6,6 +6,7 @@
  */
 
 #include "framework/l0/levelzero.h"
+#include "framework/l0/utility/host_function_helper_l0.h"
 #include "framework/l0/utility/kernel_helper_l0.h"
 #include "framework/test_case/register_test_case.h"
 #include "framework/utility/timer.h"
@@ -26,9 +27,7 @@ static TestResult run(const HostFunctionCommandListRegularArguments &arguments, 
     }
 
     bool useKernels = arguments.useKernels;
-    ExtensionProperties extensionProperties = ExtensionProperties::create();
-    extensionProperties.setHostFunctionFunctions(true);
-    LevelZero levelzero(extensionProperties);
+    LevelZero levelzero;
 
     Timer timer;
     HostFunctions hostFunctions = getHostFunctions(arguments.useEmptyHostFunction);
@@ -83,13 +82,7 @@ static TestResult run(const HostFunctionCommandListRegularArguments &arguments, 
             ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendLaunchKernel(cmdList, kernel, &dispatchTraits, eventKernel1[callId], 0, nullptr));
         }
 
-        ASSERT_ZE_RESULT_SUCCESS(levelzero.commandListAppendHostFunction(cmdList,
-                                                                         hostFunctions.function,
-                                                                         hostFunctions.userData,
-                                                                         nullptr,
-                                                                         nullptr,
-                                                                         0,
-                                                                         nullptr));
+        ASSERT_TEST_RESULT_SUCCESS(appendHostFunction(cmdList, hostFunctions.function, hostFunctions.userData));
         if (useKernels) {
             ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendLaunchKernel(cmdList, kernel, &dispatchTraits, eventKernel2[callId], 1, &eventKernel1[callId]));
         }

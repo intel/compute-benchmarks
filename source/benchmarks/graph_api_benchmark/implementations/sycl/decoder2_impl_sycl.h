@@ -7,8 +7,6 @@
 
 #pragma once
 
-#include "framework/l0/extension_properties.h"
-
 #include "definitions/decoder2_graph_base.h"
 
 #include <level_zero/ze_api.h>
@@ -44,6 +42,5 @@ class Decoder2GraphSYCL : public Decoder2GraphBase<Decoder2GraphSYCL> {
     std::optional<sycl_ext::command_graph<sycl_ext::graph_state::modifiable>> graph;
     std::optional<sycl_ext::command_graph<sycl_ext::graph_state::executable>> execGraph;
 
-    L0::L0CommandListAppendHostFunction zeCommandListAppendHostFunction = nullptr;
     ze_command_list_handle_t zeCommandList = nullptr;
 };

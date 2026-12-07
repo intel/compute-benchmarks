@@ -5,7 +5,7 @@
  *
  */
 
-#include "framework/l0/extension_properties.h"
+#include "framework/l0/utility/host_function_helper_l0.h"
 #include "framework/test_case/register_test_case.h"
 #include "framework/utility/combo_profiler.h"
 
@@ -79,18 +79,14 @@ static TestResult run([[maybe_unused]] const SubmitGraphArguments &arguments, St
 
         // When native recording is combined with host tasks, replace SYCL host_task with
         // zeCommandListAppendHostFunction on the queue's native immediate command list.
-        // The handle and extension entrypoint must be obtained before begin_recording.
+        // The handle must be obtained before begin_recording.
         ze_command_list_handle_t zeCommandList = nullptr;
-        L0::L0CommandListAppendHostFunction zeCommandListAppendHostFunction = nullptr;
         if (useNativeRecording && arguments.useHostTasks) {
-            ze_driver_handle_t driver = sycl::get_native<sycl::backend::ext_oneapi_level_zero>(queue.get_device().get_platform());
-            zeDriverGetExtensionFunctionAddress(driver, "zeCommandListAppendHostFunction",
-                                                reinterpret_cast<void **>(&zeCommandListAppendHostFunction));
             auto nativeQueue = sycl::get_native<sycl::backend::ext_oneapi_level_zero>(queue);
             if (std::holds_alternative<ze_command_list_handle_t>(nativeQueue)) {
                 zeCommandList = std::get<ze_command_list_handle_t>(nativeQueue);
             }
-            if (!zeCommandListAppendHostFunction || !zeCommandList) {
+            if (!zeCommandList) {
                 return TestResult::ApiNotCapable;
             }
         }
@@ -123,8 +119,11 @@ static TestResult run([[maybe_unused]] const SubmitGraphArguments &arguments, St
                             }
                         }
                     };
-                    zeCommandListAppendHostFunction(zeCommandList, reinterpret_cast<void *>(+hostFunction),
-                                                    &kernelOperationsCount, nullptr, nullptr, 0, nullptr);
+                    const TestResult appendResult = L0::appendHostFunction(zeCommandList, hostFunction, &kernelOperationsCount);
+                    if (appendResult != TestResult::Success) {
+                        graph.end_recording();
+                        return appendResult;
+                    }
                 } else {
                     queue.submit([&](sycl::handler &cgh) {
                         cgh.host_task([=]() { eat_time(0); });

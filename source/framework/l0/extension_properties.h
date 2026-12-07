@@ -24,13 +24,6 @@ using L0CommandListInstantiateGraph = decltype(&zeCommandListInstantiateGraphExp
 using L0CommandListAppendGraph = decltype(&zeCommandListAppendGraphExp);
 using L0GraphDestroy = decltype(&zeGraphDestroyExp);
 using L0ExecutableGraphDestroy = decltype(&zeExecutableGraphDestroyExp);
-using L0CommandListAppendHostFunction = ze_result_t(ZE_APICALL *)(ze_command_list_handle_t hCommandList,
-                                                                  void *pHostFunction,
-                                                                  void *pUserData,
-                                                                  void *pNext,
-                                                                  ze_event_handle_t hSignalEvent,
-                                                                  uint32_t numWaitEvents,
-                                                                  ze_event_handle_t *phWaitEvents);
 
 using L0MemMapDeviceMemToHost = ze_result_t(ZE_APICALL *)(ze_context_handle_t hContext,
                                                           const void *ptr,
@@ -40,7 +33,6 @@ using L0MemMapDeviceMemToHost = ze_result_t(ZE_APICALL *)(ze_context_handle_t hC
 struct ExtensionProperties {
     bool getImportHostPointerFunctions = false;
     bool getGraphFunctions = false;
-    bool getHostFunctionFunctions = false;
     bool getMemMapDeviceMemToHostFunctions = false;
 
     static ExtensionProperties create() {
@@ -54,11 +46,6 @@ struct ExtensionProperties {
 
     ExtensionProperties &setGraphFunctions(bool value) {
         getGraphFunctions = value;
-        return *this;
-    }
-
-    ExtensionProperties &setHostFunctionFunctions(bool value) {
-        getHostFunctionFunctions = value;
         return *this;
     }
 

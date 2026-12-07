@@ -67,7 +67,6 @@ struct LevelZero {
     ImportHostPointerExtension importHostPointer{};
     GraphExtension graphExtension{};
     ze_api_version_t apiVersion{};
-    L0CommandListAppendHostFunction commandListAppendHostFunction = nullptr;
     L0MemMapDeviceMemToHost memMapDeviceMemToHost = nullptr;
 
     bool isCounterBasedEventsSupported() const { return apiVersion >= ZE_API_VERSION_1_15; }
