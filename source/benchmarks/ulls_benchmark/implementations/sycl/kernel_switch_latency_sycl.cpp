@@ -7,7 +7,6 @@
 
 #include "framework/sycl/sycl.h"
 #include "framework/test_case/register_test_case.h"
-#include "framework/utility/timer.h"
 
 #include "definitions/kernel_switch_latency.h"
 
@@ -16,14 +15,13 @@
 using namespace SYCL;
 
 static TestResult run(const KernelSwitchLatencyArguments &arguments, Statistics &statistics) {
-    const MeasurementFields typeSelector(MeasurementUnit::Microseconds, MeasurementType::Cpu);
+    const MeasurementFields typeSelector(MeasurementUnit::Microseconds, MeasurementType::Gpu);
 
     if (isNoopRun()) {
         statistics.pushUnitAndType(typeSelector.getUnit(), typeSelector.getType());
         return TestResult::Nooped;
     }
 
-    Timer timer;
     Sycl sycl{sycl::property::queue::enable_profiling{}};
     int operationsCount = static_cast<int>(arguments.kernelExecutionTime * 2);
 
@@ -38,13 +36,11 @@ static TestResult run(const KernelSwitchLatencyArguments &arguments, Statistics 
     std::vector<sycl::event> events(arguments.kernelCount);
 
     for (auto i = 0u; i < arguments.iterations; i++) {
-        timer.measureStart();
         events[0] = sycl.queue.single_task(kernel);
         for (auto j = 1u; j < arguments.kernelCount; j++) {
             events[j] = sycl.queue.single_task(events[j - 1], kernel);
         }
         events.back().wait();
-        timer.measureEnd();
 
         auto switchTime = std::chrono::nanoseconds(0u);
         for (auto j = 1u; j < arguments.kernelCount; j++) {
