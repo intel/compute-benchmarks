@@ -6,6 +6,7 @@
  */
 
 #include "framework/l0/levelzero.h"
+#include "framework/l0/utility/buffer_contents_helper_l0.h"
 #include "framework/l0/utility/queue_families_helper.h"
 #include "framework/l0/utility/usm_helper.h"
 #include "framework/test_case/register_test_case.h"
@@ -75,6 +76,9 @@ static TestResult run(const UsmConcurrentCopyContendedArguments &arguments, Stat
     ASSERT_ZE_RESULT_SUCCESS(UsmHelper::allocate(UsmMemoryPlacement::Device, levelzero, h2d.size, &h2d.destination));
     ASSERT_ZE_RESULT_SUCCESS(UsmHelper::allocate(UsmMemoryPlacement::Device, levelzero, d2h.size, &d2h.source));
     ASSERT_ZE_RESULT_SUCCESS(UsmHelper::allocate(UsmMemoryPlacement::Host, levelzero, d2h.size, &d2h.destination));
+    for (ContendedCopy *copy : {&h2d, &d2h}) {
+        ASSERT_ZE_RESULT_SUCCESS(BufferContentsHelperL0::fillBuffer(levelzero.device, levelzero.context, nullptr, 0, copy->source, copy->size, BufferContents::Random, true));
+    }
 
     ze_event_pool_desc_t eventPoolDesc{ZE_STRUCTURE_TYPE_EVENT_POOL_DESC};
     eventPoolDesc.flags = ZE_EVENT_POOL_FLAG_HOST_VISIBLE;

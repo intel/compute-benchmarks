@@ -56,11 +56,8 @@ TestResult allocateCopyBuffers(LevelZero &levelzero, const HostCopyDevice &devic
     }
     const ze_device_mem_alloc_desc_t deviceDesc{ZE_STRUCTURE_TYPE_DEVICE_MEM_ALLOC_DESC};
     ASSERT_ZE_RESULT_SUCCESS(zeMemAllocDevice(device.context, &deviceDesc, copy.size, 0u, device.device, &copy.deviceBuffer));
-    if (hostToDevice) {
-        BufferContentsHelper::fill(static_cast<uint8_t *>(copy.hostBuffer.pointer), copy.size, BufferContents::Random);
-    } else {
-        ASSERT_ZE_RESULT_SUCCESS(BufferContentsHelperL0::fillBuffer(device.device, device.context, nullptr, 0, copy.deviceBuffer, copy.size, BufferContents::Random, true));
-    }
+    void *source = hostToDevice ? copy.hostBuffer.pointer : copy.deviceBuffer;
+    ASSERT_ZE_RESULT_SUCCESS(BufferContentsHelperL0::fillBuffer(device.device, device.context, nullptr, 0, source, copy.size, BufferContents::Random, true));
     return TestResult::Success;
 }
 
