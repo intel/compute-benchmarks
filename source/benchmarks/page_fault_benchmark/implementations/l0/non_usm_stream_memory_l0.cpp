@@ -60,12 +60,8 @@ static TestResult run(const NonUsmStreamMemoryArguments &arguments, Statistics &
         return TestResult::DeviceNotCapable;
     }
 
-    if (isSharedSystemPointer(arguments.memoryPlacement)) {
-        ze_device_memory_access_properties_t memoryAccessCapabilities = {};
-        ASSERT_ZE_RESULT_SUCCESS(zeDeviceGetMemoryAccessProperties(levelzero.device, &memoryAccessCapabilities));
-        if (memoryAccessCapabilities.sharedSystemAllocCapabilities == 0) {
-            return TestResult::DeviceNotCapable;
-        }
+    if (isSharedSystemPointer(arguments.memoryPlacement) && !levelzero.isSharedSystemAllocSupported()) {
+        return TestResult::DeviceNotCapable;
     }
     Timer timer;
 

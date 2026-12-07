@@ -150,6 +150,11 @@ struct LevelZero {
         EXPECT_ZE_RESULT_SUCCESS(zeDeviceGetModuleProperties(this->device, &moduleProperties));
         return (moduleProperties.flags & ZE_DEVICE_MODULE_FLAG_INT64_ATOMICS) != 0;
     }
+    bool isSharedSystemAllocSupported() const {
+        ze_device_memory_access_properties_t memoryAccessProperties{ZE_STRUCTURE_TYPE_DEVICE_MEMORY_ACCESS_PROPERTIES};
+        EXPECT_ZE_RESULT_SUCCESS(zeDeviceGetMemoryAccessProperties(this->device, &memoryAccessProperties));
+        return memoryAccessProperties.sharedSystemAllocCapabilities != 0;
+    }
     bool isMclExtensionAvailable(uint32_t major, uint32_t minor) const;
 
     uint64_t getTimerResolution(DeviceSelection deviceSelection) const { return getDeviceProperties(deviceSelection).timerResolution; }
