@@ -10,6 +10,7 @@
 #include "framework/l0/utility/kernel_helper_l0.h"
 #include "framework/l0/utility/usm_helper.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/eat_time_constants.h"
 #include "framework/utility/timer.h"
 
 #include "definitions/usm_copy_immediate_after_kernels.h"
@@ -44,7 +45,7 @@ static TestResult run(const UsmCopyImmediateAfterKernelsArguments &arguments, St
         return kernelLoadResult;
     }
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetGroupSize(kernel, 1u, 1u, 1u));
-    int kernelOperationsCount = static_cast<int>(arguments.kernelTime * 4);
+    int kernelOperationsCount = static_cast<int>(arguments.kernelTime * KernelArgConstants::eatTimeCount);
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetArgumentValue(kernel, 0, sizeof(int), &kernelOperationsCount));
     const ze_group_count_t groupCount{1, 1, 1};
 

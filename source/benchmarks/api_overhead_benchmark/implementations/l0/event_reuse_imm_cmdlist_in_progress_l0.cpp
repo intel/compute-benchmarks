@@ -8,6 +8,7 @@
 #include "framework/l0/levelzero.h"
 #include "framework/l0/utility/kernel_helper_l0.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/eat_time_constants.h"
 #include "framework/utility/timer.h"
 
 #include "definitions/event_reuse_imm_cmdlist_in_progress.h"
@@ -60,8 +61,7 @@ static TestResult run(const EventReuseImmCmdlistInProgressArguments &arguments, 
     }
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetGroupSize(eatTimeKernel, 1u, 1u, 1u));
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetGroupSize(emptyKernel, 1u, 1u, 1u));
-    constexpr size_t approximateEatTimeOperationsPerMicrosecond = 4;
-    const int kernelOperationsCount = static_cast<int>(arguments.kernelExecutionTime * approximateEatTimeOperationsPerMicrosecond);
+    const int kernelOperationsCount = static_cast<int>(arguments.kernelExecutionTime * KernelArgConstants::eatTimeCount);
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetArgumentValue(eatTimeKernel, 0, sizeof(int), &kernelOperationsCount));
 
     const ze_group_count_t groupCount{1, 1, 1};

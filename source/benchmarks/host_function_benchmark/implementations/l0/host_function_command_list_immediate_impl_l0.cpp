@@ -9,6 +9,7 @@
 #include "framework/l0/utility/host_function_helper_l0.h"
 #include "framework/l0/utility/kernel_helper_l0.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/eat_time_constants.h"
 #include "framework/utility/timer.h"
 
 #include "definitions/host_function_command_list_immediate.h"
@@ -43,7 +44,7 @@ static TestResult run(const HostFunctionCommandListImmediateArguments &arguments
     }
 
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetGroupSize(kernel, 1u, 1u, 1u));
-    int kernelOperationsCount = static_cast<int>(arguments.kernelExecutionTime * 4);
+    int kernelOperationsCount = static_cast<int>(arguments.kernelExecutionTime * KernelArgConstants::eatTimeCount);
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetArgumentValue(kernel, 0, sizeof(int), &kernelOperationsCount));
 
     ze_event_counter_based_flags_t cbFlags = ZE_EVENT_COUNTER_BASED_FLAG_DEVICE_TIMESTAMP;

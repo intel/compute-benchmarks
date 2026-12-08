@@ -8,6 +8,7 @@
 #include "framework/l0/levelzero.h"
 #include "framework/l0/utility/kernel_helper_l0.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/eat_time_constants.h"
 #include "framework/utility/timer.h"
 
 #include "definitions/execute_command_list_immediate_multi_kernel.h"
@@ -71,7 +72,7 @@ static TestResult run(const ExecuteCommandListImmediateMultiKernelArguments &arg
     ASSERT_ZE_RESULT_SUCCESS(zeMemAllocDevice(levelzero.context, &deviceAllocationDesc, outputBufferSize, 0, levelzero.device, &outputBuffer));
 
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetGroupSize(kernels[0], 1u, 1u, 1u));
-    int kernelOperationsCount = static_cast<int>(arguments.kernelExecutionTime * 4);
+    int kernelOperationsCount = static_cast<int>(arguments.kernelExecutionTime * KernelArgConstants::eatTimeCount);
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetArgumentValue(kernels[0], 0, sizeof(int), &kernelOperationsCount));
     const ze_group_count_t groupCount0{1, 1, 1};
 

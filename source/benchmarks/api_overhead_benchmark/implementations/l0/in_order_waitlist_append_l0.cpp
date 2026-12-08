@@ -8,6 +8,7 @@
 #include "framework/l0/levelzero.h"
 #include "framework/l0/utility/kernel_helper_l0.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/eat_time_constants.h"
 #include "framework/utility/timer.h"
 
 #include "definitions/in_order_waitlist_append.h"
@@ -59,8 +60,7 @@ static TestResult run(const InOrderWaitlistAppendArguments &arguments, Statistic
         return result;
     }
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetGroupSize(signalKernel, 1u, 1u, 1u));
-    constexpr int approximateEatTimeOperationsPerMicrosecond = 4;
-    const int kernelOperationsCount = static_cast<int>(arguments.isCompleted ? 0 : arguments.kernelExecutionTime * approximateEatTimeOperationsPerMicrosecond);
+    const int kernelOperationsCount = static_cast<int>(arguments.isCompleted ? 0 : arguments.kernelExecutionTime * KernelArgConstants::eatTimeCount);
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetArgumentValue(signalKernel, 0, sizeof(int), &kernelOperationsCount));
 
     ze_module_handle_t measuredModule = nullptr;

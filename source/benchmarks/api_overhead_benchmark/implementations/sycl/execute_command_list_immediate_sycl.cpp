@@ -8,6 +8,7 @@
 #include "framework/sycl/sycl.h"
 #include "framework/test_case/register_test_case.h"
 #include "framework/utility/combo_profiler.h"
+#include "framework/utility/eat_time_constants.h"
 
 #include "definitions/execute_command_list_immediate.h"
 
@@ -28,7 +29,7 @@ static TestResult run(const ExecuteCommandListImmediateArguments &arguments, Sta
     const size_t lws = 1u;
     sycl::nd_range<1> range(gws, lws);
 
-    int kernelOperationsCount = static_cast<int>(arguments.kernelExecutionTime * 4);
+    int kernelOperationsCount = static_cast<int>(arguments.kernelExecutionTime * KernelArgConstants::eatTimeCount);
     const auto eat_time = [=]([[maybe_unused]] auto i) {
         if (kernelOperationsCount > 4) {
             volatile int value = kernelOperationsCount;

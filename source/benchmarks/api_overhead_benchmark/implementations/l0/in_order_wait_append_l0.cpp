@@ -8,6 +8,7 @@
 #include "framework/l0/levelzero.h"
 #include "framework/l0/utility/kernel_helper_l0.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/eat_time_constants.h"
 #include "framework/utility/file_helper.h"
 #include "framework/utility/timer.h"
 
@@ -61,7 +62,7 @@ static TestResult run(const InOrderWaitAppendArguments &arguments, Statistics &s
     }
 
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetGroupSize(kernel, 1u, 1u, 1u));
-    int kernelOperationsCount = static_cast<int>(arguments.isCompleted ? 0 : arguments.kernelExecutionTime * 4);
+    int kernelOperationsCount = static_cast<int>(arguments.isCompleted ? 0 : arguments.kernelExecutionTime * KernelArgConstants::eatTimeCount);
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetArgumentValue(kernel, 0, sizeof(int), &kernelOperationsCount));
 
     const ze_group_count_t groupCount{1, 1, 1};
