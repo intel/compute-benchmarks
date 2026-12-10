@@ -41,28 +41,15 @@ static TestResult run(const MemGetIpcHandleArguments &arguments, Statistics &sta
         return TestResult::DeviceNotCapable;
     }
 
-    std::vector<void *> allocations;
-    allocations.reserve(arguments.AllocationsCount);
-
-    for (int64_t i = 0; i < arguments.AllocationsCount; i++) {
-        auto bufferSize = sizeof(int32_t);
-        void *ptr = nullptr;
-        ASSERT_ZE_RESULT_SUCCESS(UsmHelper::allocateIpcExportable(arguments.sourcePlacement, levelzero, levelzero.device, bufferSize, &ptr));
-        allocations.push_back(ptr);
+    std::vector<void *> allocations(arguments.AllocationsCount, nullptr);
+    for (auto &allocation : allocations) {
+        ASSERT_ZE_RESULT_SUCCESS(UsmHelper::allocateIpcExportable(arguments.sourcePlacement, levelzero, levelzero.device, sizeof(int32_t), &allocation));
+        // Only the first zeMemGetIpcHandle of an allocation exports it to an OS
+        // handle (a file descriptor on Linux, an NT handle on Windows) through the
+        // kernel driver, at a cost that varies from run to run.
+        ze_ipc_mem_handle_t ipcHandle;
+        ASSERT_ZE_RESULT_SUCCESS(zeMemGetIpcHandle(levelzero.context, allocation, &ipcHandle));
     }
-
-    auto modifyAllocations = [&]() {
-        for (int64_t index = 0; index < arguments.AllocationsCount; index++) {
-            if (index & 1) {
-                ASSERT_ZE_RESULT_SUCCESS(UsmHelper::deallocate(arguments.sourcePlacement, levelzero, allocations[index]));
-                auto bufferSize = sizeof(uint64_t);
-                void *ptr = nullptr;
-                ASSERT_ZE_RESULT_SUCCESS(UsmHelper::allocateIpcExportable(arguments.sourcePlacement, levelzero, levelzero.device, bufferSize, &ptr));
-                allocations[index] = ptr;
-            }
-        }
-        return TestResult::Success;
-    };
 
     for (auto i = 0u; i < arguments.iterations; i++) {
         timer.measureStart();
@@ -71,11 +58,6 @@ static TestResult run(const MemGetIpcHandleArguments &arguments, Statistics &sta
             ASSERT_ZE_RESULT_SUCCESS(zeMemGetIpcHandle(levelzero.context, allocations[j], &pIpcHandle));
         }
         timer.measureEnd();
-
-        auto status = modifyAllocations();
-        if (status != TestResult::Success) {
-            return status;
-        }
 
         statistics.pushValue(timer.get() / arguments.AllocationsCount, typeSelector.getUnit(), typeSelector.getType());
     }

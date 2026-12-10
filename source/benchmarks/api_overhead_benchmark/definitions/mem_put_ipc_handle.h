@@ -20,7 +20,7 @@ struct MemPutIpcHandleArguments : TestCaseArgumentContainer {
           AllocationsCount(*this, "AmountOfUsmAllocations", "Amount of USM allocations that are present in system") {}
 
     bool validateArgumentsExtra() const override {
-        return supportsIpcMemoryHandle(this->sourcePlacement);
+        return supportsIpcMemoryHandle(this->sourcePlacement) && this->AllocationsCount > 0;
     }
 };
 

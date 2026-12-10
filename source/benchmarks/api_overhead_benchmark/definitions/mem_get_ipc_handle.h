@@ -20,7 +20,7 @@ struct MemGetIpcHandleArguments : TestCaseArgumentContainer {
           AllocationsCount(*this, "AmountOfUsmAllocations", "Amount of USM allocations that are present in system") {}
 
     bool validateArgumentsExtra() const override {
-        return supportsIpcMemoryHandle(this->sourcePlacement);
+        return supportsIpcMemoryHandle(this->sourcePlacement) && this->AllocationsCount > 0;
     }
 };
 
@@ -32,6 +32,6 @@ struct MemGetIpcHandle : TestCase<MemGetIpcHandleArguments> {
     }
 
     std::string getHelp() const override {
-        return "measures time spent in zeMemGetIpcHandle on CPU.";
+        return "measures time spent in zeMemGetIpcHandle on CPU, for allocations that were already exported once before the measurement.";
     }
 };
