@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 Intel Corporation
+ * Copyright (C) 2022-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -10,6 +10,7 @@
 #include "framework/configuration.h"
 #include "framework/test_case/test_result.h"
 #include "framework/utility/common_help_message.h"
+#include "framework/utility/timer_clock.h"
 #include "framework/workload/workload.h"
 #include "framework/workload/workload_argument_container.h"
 #include "framework/workload/workload_io.h"
@@ -30,6 +31,7 @@ class Workload {
 
     ProcessResult runFromCommandLine(int argc, char **argv) {
         Configuration::loadDefaultConfiguration();
+        TimerClock::initialize();
 
         CommandLineArguments commandLineArguments = {};
         std::string commandLineArgumentsParsingErrors = {};

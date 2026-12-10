@@ -34,6 +34,11 @@ With `--warmupTime=0` the warmup runs exactly `--warmupIterations` iterations; w
 
 
 
+### How is the CPU time of a test case measured?
+The CPU time between the start and the end of a measurement is read from a monotonic clock with a nanosecond resolution. On Windows on x64 the clock of the operating system (QueryPerformanceCounter) ticks only every 100 ns, which is longer than many API calls take. When the CPU has an invariant time stamp counter, the benchmarks therefore read that counter directly and convert it to nanoseconds with a ratio calibrated against the clock of the operating system for 20 ms when the binary starts. Use `--useOsTimer` to measure with the clock of the operating system instead.
+
+
+
 ### How do I run all tests?
 Select binary you want, for example memory_benchmark_ocl.exe and run it without any parameters.
 

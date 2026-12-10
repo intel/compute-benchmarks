@@ -55,6 +55,7 @@ Configuration::Configuration()
       testFilter(*this, "testFilter", "filter tests by their names"),
       returnSubmissionTimeInsteadOfWorkloadTime(*this, "forceSubmissionProfiling", "Overrides profiling to return submission time instead of workload time"),
       markTimers(*this, "markTimers", "Provides prints around Timer Start & End"),
+      useOsTimer(*this, "useOsTimer", "measure CPU time with the clock of the operating system instead of the CPU time stamp counter. Only changes Windows on x64, where the clock of the operating system has a 100 ns resolution"),
       measurePower(*this, "measurePower", "Measures power and energy in supported benchmarks"),
       verify(*this, "verify", "Verifies results after every iteration in supported benchmarks, outside of the timed region. --verificationMode selects how much is checked"),
       verificationMode(*this, "verificationMode", "How much --verify checks. light checks one element per 256 work groups and barely changes the measured result. complete checks every element; a benchmark may then run a different kernel, so results are not comparable with runs without --verify"),

@@ -9,6 +9,7 @@
 #include <chrono>
 #include <cstdio>
 #include <framework/configuration.h>
+#include <framework/utility/timer_clock.h>
 #if defined(__ARM_ARCH)
 #include <sse2neon.h>
 #else
@@ -22,7 +23,7 @@ class Timer {
             markTimers = true;
         }
     }
-    using Clock = std::chrono::high_resolution_clock;
+    using Clock = TimerClock;
 
     void measureStart() {
         if (this->markTimers) {

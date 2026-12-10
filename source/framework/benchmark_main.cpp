@@ -15,6 +15,7 @@
 #include "framework/test_map.h"
 #include "framework/utility/common_help_message.h"
 #include "framework/utility/string_utils.h"
+#include "framework/utility/timer_clock.h"
 #include "framework/utility/working_directory_helper.h"
 
 #include <cstdint>
@@ -285,6 +286,8 @@ int BenchmarkMain::setupEnvironment() {
             std::cout << std::endl;
         }
     }
+
+    TimerClock::initialize();
 
     return pinToNumaNode();
 }

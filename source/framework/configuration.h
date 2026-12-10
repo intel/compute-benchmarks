@@ -95,6 +95,7 @@ struct Configuration : ArgumentContainer {
     StringListArgument testFilter;
     BooleanFlagArgument returnSubmissionTimeInsteadOfWorkloadTime;
     BooleanFlagArgument markTimers;
+    BooleanFlagArgument useOsTimer;
     BooleanFlagArgument measurePower;
     BooleanFlagArgument verify;
     VerificationModeArgument verificationMode;
