@@ -30,6 +30,9 @@ static TestResult run(const AppendMemCopyArguments &arguments, Statistics &stati
     if (levelzero.commandQueue == nullptr) {
         return TestResult::DeviceNotCapable;
     }
+    if (arguments.size > levelzero.getDeviceProperties().maxMemAllocSize) {
+        return TestResult::DeviceNotCapable;
+    }
     Timer timer;
 
     void *src{};
