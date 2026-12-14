@@ -13,7 +13,7 @@
 
 [[maybe_unused]] static const inline RegisterTestCase<ZMultiQueueGraphSubmission> registerTestCase{};
 
-class ZMultiQueueGraphSubmissionTest : public ::testing::TestWithParam<std::tuple<CcsBitmaskArgument::Bitset, BcsBitmaskArgument::Bitset, bool>> {
+class ZMultiQueueGraphSubmissionTest : public ::testing::TestWithParam<std::tuple<CcsBitmaskArgument::Bitset, BcsBitmaskArgument::Bitset, bool, size_t>> {
 };
 
 TEST_P(ZMultiQueueGraphSubmissionTest, Test) {
@@ -22,6 +22,7 @@ TEST_P(ZMultiQueueGraphSubmissionTest, Test) {
     args.ccsMask = std::get<0>(GetParam());
     args.bcsMask = std::get<1>(GetParam());
     args.useHpCopyEngine = std::get<2>(GetParam());
+    args.graphCount = std::get<3>(GetParam());
 
     ZMultiQueueGraphSubmission test;
     test.run(args);
@@ -33,4 +34,14 @@ INSTANTIATE_TEST_SUITE_P(
     ::testing::Combine(
         ::testing::Values("0000", "0001"),
         ::testing::Values("000000001", "011111111"),
-        ::testing::Values(false, true)));
+        ::testing::Values(false, true),
+        ::testing::Values(1, 2, 4)));
+
+INSTANTIATE_TEST_SUITE_P(
+    ZMultiQueueGraphSubmissionTestCcsOnly,
+    ZMultiQueueGraphSubmissionTest,
+    ::testing::Combine(
+        ::testing::Values("0001"),
+        ::testing::Values("000000000"),
+        ::testing::Values(false),
+        ::testing::Values(1, 2, 4)));
