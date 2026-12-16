@@ -35,8 +35,7 @@ struct MetricsEnableGuard {
     const bool enabled;
 };
 
-template <typename IsMatchingGroup>
-std::vector<zet_metric_group_handle_t> getMetricGroupsIf(ze_device_handle_t device, const IsMatchingGroup &isMatchingGroup) {
+inline std::vector<zet_metric_group_handle_t> getMetricGroups(ze_device_handle_t device, zet_metric_group_sampling_type_flag_t samplingType) {
     uint32_t metricGroupCount = 0u;
     if (zetMetricGroupGet(device, &metricGroupCount, nullptr) != ZE_RESULT_SUCCESS || metricGroupCount == 0u) {
         return {};
@@ -48,27 +47,12 @@ std::vector<zet_metric_group_handle_t> getMetricGroupsIf(ze_device_handle_t devi
 
     std::vector<zet_metric_group_handle_t> matchingGroups;
     for (const zet_metric_group_handle_t metricGroup : metricGroups) {
-        if (isMatchingGroup(metricGroup)) {
+        zet_metric_group_properties_t properties{ZET_STRUCTURE_TYPE_METRIC_GROUP_PROPERTIES};
+        if (zetMetricGroupGetProperties(metricGroup, &properties) == ZE_RESULT_SUCCESS && (properties.samplingType & samplingType) != 0) {
             matchingGroups.push_back(metricGroup);
         }
     }
     return matchingGroups;
-}
-
-inline std::vector<zet_metric_group_handle_t> getMetricGroups(ze_device_handle_t device, zet_metric_group_sampling_type_flag_t samplingType) {
-    return getMetricGroupsIf(device, [samplingType](zet_metric_group_handle_t metricGroup) {
-        zet_metric_group_properties_t properties{ZET_STRUCTURE_TYPE_METRIC_GROUP_PROPERTIES};
-        return zetMetricGroupGetProperties(metricGroup, &properties) == ZE_RESULT_SUCCESS && (properties.samplingType & samplingType) != 0;
-    });
-}
-
-inline std::vector<zet_metric_group_handle_t> getMarkerMetricGroups(ze_device_handle_t device) {
-    return getMetricGroupsIf(device, [](zet_metric_group_handle_t metricGroup) {
-        zet_metric_group_type_exp_t groupType{ZET_STRUCTURE_TYPE_METRIC_GROUP_TYPE_EXP};
-        zet_metric_group_properties_t properties{ZET_STRUCTURE_TYPE_METRIC_GROUP_PROPERTIES};
-        properties.pNext = &groupType;
-        return zetMetricGroupGetProperties(metricGroup, &properties) == ZE_RESULT_SUCCESS && (groupType.type & ZET_METRIC_GROUP_TYPE_EXP_FLAG_MARKER) != 0;
-    });
 }
 
 inline zet_metric_group_handle_t findMetricGroup(ze_device_handle_t device, zet_metric_group_sampling_type_flag_t samplingType) {
