@@ -16,7 +16,8 @@ struct CommandListGetNextCommandIdArguments : TestCaseArgumentContainer {
 
     CommandListGetNextCommandIdArguments()
         : mutableCommandFlag(*this, "mutableCommandFlag", "Specifies the mutable command flag to be used in the test. "
-                                                          "Supported values: All, KernelArguments, GroupCount, GroupSize, GlobalOffset, SignalEvent, WaitEvents, GraphArguments.") {}
+                                                          "Supported values: All, KernelArguments, GroupCount, GroupSize, GlobalOffset, SignalEvent, WaitEvents, GraphArguments. "
+                                                          "All requests each of these flags that the device supports.") {}
 };
 
 struct CommandListGetNextCommandId : TestCase<CommandListGetNextCommandIdArguments> {

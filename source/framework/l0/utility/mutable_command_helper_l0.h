@@ -13,4 +13,5 @@
 
 namespace L0::MutableCommandHelper {
 ze_mutable_command_exp_flags_t toMutableCommandFlags(MutableCommandFlag flag, ze_mutable_command_exp_flags_t supportedFlags);
+ze_mutable_command_exp_flags_t selectDeviceMutableCommandFlags(MutableCommandFlag flag, ze_mutable_command_exp_flags_t requestedFlags, ze_mutable_command_exp_flags_t deviceFlags);
 } // namespace L0::MutableCommandHelper

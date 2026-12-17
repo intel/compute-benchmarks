@@ -41,6 +41,13 @@ ze_mutable_command_exp_flags_t addKernelMutationRequiredFlags(ze_mutable_command
     return flags;
 }
 
+ze_mutable_command_exp_flags_t removeKernelInstructionWithoutRequiredFlags(ze_mutable_command_exp_flags_t flags) {
+    if ((flags & kernelMutationRequiredFlags) != kernelMutationRequiredFlags) {
+        return flags & ~ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_INSTRUCTION;
+    }
+    return flags;
+}
+
 } // namespace
 
 static TestResult run(const CommandListGetNextCommandIdWithKernelsArguments &arguments, Statistics &statistics) {
@@ -63,13 +70,14 @@ static TestResult run(const CommandListGetNextCommandIdWithKernelsArguments &arg
     }
 
     const MutableCommandFlag requestedFlag = static_cast<MutableCommandFlag>(arguments.mutableCommandFlag);
-    const ze_mutable_command_exp_flags_t mutationFlags = addKernelMutationRequiredFlags(MutableCommandHelper::toMutableCommandFlags(requestedFlag, supportedFlags));
-    if (mutationFlags == 0) {
+    const ze_mutable_command_exp_flags_t requestedFlags = addKernelMutationRequiredFlags(MutableCommandHelper::toMutableCommandFlags(requestedFlag, supportedFlags));
+    if (requestedFlags == 0) {
         return TestResult::InvalidArgs;
     }
 
     const ze_mutable_command_exp_flags_t deviceFlags = levelzero.getDeviceMclProperties().mutableCommandFlags;
-    if ((deviceFlags & mutationFlags) != mutationFlags) {
+    const ze_mutable_command_exp_flags_t mutationFlags = removeKernelInstructionWithoutRequiredFlags(MutableCommandHelper::selectDeviceMutableCommandFlags(requestedFlag, requestedFlags, deviceFlags));
+    if (mutationFlags == 0) {
         return TestResult::DeviceNotCapable;
     }
 

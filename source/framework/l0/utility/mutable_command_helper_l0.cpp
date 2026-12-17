@@ -39,4 +39,14 @@ ze_mutable_command_exp_flags_t toMutableCommandFlags(MutableCommandFlag flag, ze
     }
     return toSingleMutableCommandFlag(flag) & supportedFlags;
 }
+
+ze_mutable_command_exp_flags_t selectDeviceMutableCommandFlags(MutableCommandFlag flag, ze_mutable_command_exp_flags_t requestedFlags, ze_mutable_command_exp_flags_t deviceFlags) {
+    if (flag == MutableCommandFlag::All) {
+        return requestedFlags & deviceFlags;
+    }
+    if ((requestedFlags & deviceFlags) != requestedFlags) {
+        return 0;
+    }
+    return requestedFlags;
+}
 } // namespace L0::MutableCommandHelper

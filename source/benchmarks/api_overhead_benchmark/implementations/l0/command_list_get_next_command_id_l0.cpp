@@ -49,13 +49,14 @@ static TestResult run(const CommandListGetNextCommandIdArguments &arguments, Sta
     }
 
     const MutableCommandFlag requestedFlag = static_cast<MutableCommandFlag>(arguments.mutableCommandFlag);
-    const ze_mutable_command_exp_flags_t mutationFlags = MutableCommandHelper::toMutableCommandFlags(requestedFlag, supportedFlags);
-    if (mutationFlags == 0) {
+    const ze_mutable_command_exp_flags_t requestedFlags = MutableCommandHelper::toMutableCommandFlags(requestedFlag, supportedFlags);
+    if (requestedFlags == 0) {
         return TestResult::InvalidArgs;
     }
 
     const ze_mutable_command_exp_flags_t deviceFlags = levelzero.getDeviceMclProperties().mutableCommandFlags;
-    if ((deviceFlags & mutationFlags) != mutationFlags) {
+    const ze_mutable_command_exp_flags_t mutationFlags = MutableCommandHelper::selectDeviceMutableCommandFlags(requestedFlag, requestedFlags, deviceFlags);
+    if (mutationFlags == 0) {
         return TestResult::DeviceNotCapable;
     }
 

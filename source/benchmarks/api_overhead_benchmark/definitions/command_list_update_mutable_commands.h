@@ -17,7 +17,7 @@ struct CommandListUpdateMutableCommandsArguments : TestCaseArgumentContainer {
     CommandListUpdateMutableCommandsArguments()
         : mutableCommandFlag(*this, "mutableCommandFlag", "Specifies which mutation type(s) to apply via zeCommandListUpdateMutableCommandsExp. "
                                                           "Supported values: KernelArguments, GroupCount, GroupSize, GlobalOffset, All. "
-                                                          "'All' chains kernelArgs + groupCount + groupSize + globalOffset for the single mutable command.") {}
+                                                          "'All' chains each of kernelArgs, groupCount, groupSize and globalOffset that the device supports for the single mutable command.") {}
 };
 
 struct CommandListUpdateMutableCommands : TestCase<CommandListUpdateMutableCommandsArguments> {
