@@ -29,6 +29,18 @@ constexpr ze_mutable_command_exp_flags_t supportedFlags =
     ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_INSTRUCTION |
     ZE_MUTABLE_COMMAND_EXP_FLAG_GRAPH_ARGUMENTS;
 
+constexpr ze_mutable_command_exp_flags_t kernelMutationRequiredFlags =
+    ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_ARGUMENTS |
+    ZE_MUTABLE_COMMAND_EXP_FLAG_GROUP_COUNT |
+    ZE_MUTABLE_COMMAND_EXP_FLAG_GROUP_SIZE;
+
+ze_mutable_command_exp_flags_t addKernelMutationRequiredFlags(ze_mutable_command_exp_flags_t flags) {
+    if (flags & ZE_MUTABLE_COMMAND_EXP_FLAG_KERNEL_INSTRUCTION) {
+        return flags | kernelMutationRequiredFlags;
+    }
+    return flags;
+}
+
 } // namespace
 
 static TestResult run(const CommandListGetNextCommandIdWithKernelsArguments &arguments, Statistics &statistics) {
@@ -51,7 +63,7 @@ static TestResult run(const CommandListGetNextCommandIdWithKernelsArguments &arg
     }
 
     const MutableCommandFlag requestedFlag = static_cast<MutableCommandFlag>(arguments.mutableCommandFlag);
-    const ze_mutable_command_exp_flags_t mutationFlags = MutableCommandHelper::toMutableCommandFlags(requestedFlag, supportedFlags);
+    const ze_mutable_command_exp_flags_t mutationFlags = addKernelMutationRequiredFlags(MutableCommandHelper::toMutableCommandFlags(requestedFlag, supportedFlags));
     if (mutationFlags == 0) {
         return TestResult::InvalidArgs;
     }

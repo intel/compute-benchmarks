@@ -17,7 +17,8 @@ struct CommandListGetNextCommandIdWithKernelsArguments : TestCaseArgumentContain
 
     CommandListGetNextCommandIdWithKernelsArguments()
         : mutableCommandFlag(*this, "mutableCommandFlag", "Specifies the mutable command flag to be used in the test. "
-                                                          "Supported values: All, KernelArguments, GroupCount, GroupSize, GlobalOffset, SignalEvent, WaitEvents, KernelInstruction, GraphArguments."),
+                                                          "Supported values: All, KernelArguments, GroupCount, GroupSize, GlobalOffset, SignalEvent, WaitEvents, KernelInstruction, GraphArguments. "
+                                                          "KernelInstruction also requests KernelArguments, GroupCount and GroupSize, which kernel mutation requires."),
           numKernels(*this, "numKernels", "Number of kernels that user can switch between using zeCommandListUpdateMutableCommandKernelsExp call.") {}
 };
 
