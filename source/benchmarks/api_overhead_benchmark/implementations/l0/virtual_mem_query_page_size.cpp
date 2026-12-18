@@ -42,7 +42,7 @@ static TestResult run(const VirtualMemQueryPageSizeArguments &arguments, Statist
                                                                (MemoryConstants::gigaByte * 1) - 1u, &pageSize));
         }
         timer.measureEnd();
-        statistics.pushValue(timer.get() / implicitIterationCount, typeSelector.getUnit(), typeSelector.getType());
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / implicitIterationCount, typeSelector.getUnit(), typeSelector.getType());
     }
 
     return TestResult::Success;

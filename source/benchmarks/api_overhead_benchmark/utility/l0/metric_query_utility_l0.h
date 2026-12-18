@@ -105,7 +105,7 @@ inline TestResult measureMetricQueryAppend(const AppendMetricQueryArguments &arg
         if (measuredAppend == MetricQueryAppend::End) {
             timer.measureEnd();
         }
-        statistics.pushValue(timer.get() / queryCount, typeSelector.getUnit(), typeSelector.getType());
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / queryCount, typeSelector.getUnit(), typeSelector.getType());
 
         ASSERT_ZE_RESULT_SUCCESS(zeCommandListDestroy(cmdList));
     }

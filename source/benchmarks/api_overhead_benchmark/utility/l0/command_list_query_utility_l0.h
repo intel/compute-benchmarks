@@ -53,7 +53,7 @@ TestResult measureCommandListQuery(const TestCaseArgumentContainer &arguments, S
             ASSERT_ZE_RESULT_SUCCESS(queryValue(cmdList, &value));
         }
         timer.measureEnd();
-        statistics.pushValue(timer.get() / implicitIterationCount, typeSelector.getUnit(), typeSelector.getType());
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / implicitIterationCount, typeSelector.getUnit(), typeSelector.getType());
 
         valueMatches &= isExpectedValue(levelzero, value);
     }

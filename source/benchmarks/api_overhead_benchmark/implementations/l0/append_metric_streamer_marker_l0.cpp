@@ -73,7 +73,7 @@ static TestResult run(const AppendMetricStreamerMarkerArguments &arguments, Stat
             ASSERT_ZE_RESULT_SUCCESS(zetCommandListAppendMetricStreamerMarker(cmdList, streamer, j));
         }
         timer.measureEnd();
-        statistics.pushValue(timer.get() / arguments.appendCount, typeSelector.getUnit(), typeSelector.getType());
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / arguments.appendCount, typeSelector.getUnit(), typeSelector.getType());
 
         ASSERT_ZE_RESULT_SUCCESS(zeCommandListDestroy(cmdList));
     }

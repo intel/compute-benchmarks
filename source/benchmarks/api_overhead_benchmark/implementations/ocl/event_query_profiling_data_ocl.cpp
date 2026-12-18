@@ -73,7 +73,7 @@ static TestResult run(const EventQueryProfilingDataArguments &arguments, Statist
         }
         timer.measureEnd();
         const auto startTime = timer.get();
-        statistics.pushValue(startTime / arguments.eventCount, typeSelector.getUnit(), typeSelector.getType(), "Initial");
+        statistics.pushFractionalValue(Statistics::FractionalDuration(startTime) / arguments.eventCount, typeSelector.getUnit(), typeSelector.getType(), "Initial");
 
         timer.measureStart();
         for (auto j = 0u; j < arguments.eventCount; ++j) {
@@ -82,9 +82,9 @@ static TestResult run(const EventQueryProfilingDataArguments &arguments, Statist
         }
         timer.measureEnd();
         const auto endTime = timer.get();
-        statistics.pushValue(endTime / arguments.eventCount, typeSelector.getUnit(), typeSelector.getType(), "Cached");
+        statistics.pushFractionalValue(Statistics::FractionalDuration(endTime) / arguments.eventCount, typeSelector.getUnit(), typeSelector.getType(), "Cached");
 
-        statistics.pushValue((startTime + endTime) / (2u * arguments.eventCount), typeSelector.getUnit(), typeSelector.getType(), "Average");
+        statistics.pushFractionalValue(Statistics::FractionalDuration(startTime + endTime) / (2u * arguments.eventCount), typeSelector.getUnit(), typeSelector.getType(), "Average");
 
         for (auto j = 0u; j < arguments.eventCount; ++j) {
             ASSERT_CL_SUCCESS(clReleaseEvent(events[j]));

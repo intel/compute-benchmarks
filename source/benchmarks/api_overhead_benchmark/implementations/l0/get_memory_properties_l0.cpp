@@ -47,7 +47,7 @@ static TestResult run(const GetMemoryPropertiesArguments &arguments, Statistics 
         }
         timer.measureEnd();
 
-        statistics.pushValue(timer.get() / arguments.AllocationsCount, typeSelector.getUnit(), typeSelector.getType());
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / arguments.AllocationsCount, typeSelector.getUnit(), typeSelector.getType());
     }
 
     for (int64_t i = 0; i < arguments.AllocationsCount; i++) {

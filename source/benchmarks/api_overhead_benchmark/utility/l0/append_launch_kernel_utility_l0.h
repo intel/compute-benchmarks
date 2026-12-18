@@ -84,7 +84,7 @@ TestResult measureAppendLaunchKernel(const AppendLaunchKernelArguments &argument
             ASSERT_ZE_RESULT_SUCCESS(appendKernel(cmdList, kernel, &dispatchTraits, events[j]));
         }
         timer.measureEnd();
-        statistics.pushValue(timer.get() / arguments.appendCount, typeSelector.getUnit(), typeSelector.getType());
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / arguments.appendCount, typeSelector.getUnit(), typeSelector.getType());
 
         ASSERT_ZE_RESULT_SUCCESS(zeCommandListDestroy(cmdList));
     }

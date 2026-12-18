@@ -107,7 +107,7 @@ static TestResult run(const MultiArgumentKernelTimeArguments &arguments, Statist
         }
         timer.measureEnd();
 
-        statistics.pushValue(timer.get() / arguments.count, typeSelector.getUnit(), typeSelector.getType());
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / arguments.count, typeSelector.getUnit(), typeSelector.getType());
     }
 
     ASSERT_ZE_RESULT_SUCCESS(zeCommandListDestroy(cmdList));

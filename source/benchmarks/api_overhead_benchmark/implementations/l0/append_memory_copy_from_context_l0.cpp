@@ -72,7 +72,7 @@ static TestResult run(const AppendMemoryCopyFromContextArguments &arguments, Sta
         }
         timer.measureEnd();
         ASSERT_ZE_RESULT_SUCCESS(zeCommandListReset(cmdList));
-        statistics.pushValue(timer.get() / appendCount, typeSelector.getUnit(), typeSelector.getType());
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / appendCount, typeSelector.getUnit(), typeSelector.getType());
     }
 
     ASSERT_ZE_RESULT_SUCCESS(zeCommandListDestroy(cmdList));

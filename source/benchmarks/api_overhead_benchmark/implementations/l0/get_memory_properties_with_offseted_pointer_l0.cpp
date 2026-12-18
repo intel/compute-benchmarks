@@ -48,7 +48,7 @@ static TestResult run(const GetMemoryPropertiesWithOffsetedPointerArguments &arg
             ASSERT_ZE_RESULT_SUCCESS(zeMemGetAllocProperties(levelzero.context, ptr, &properties, nullptr));
         }
         timer.measureEnd();
-        statistics.pushValue(timer.get() / arguments.AllocationsCount, typeSelector.getUnit(), typeSelector.getType());
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / arguments.AllocationsCount, typeSelector.getUnit(), typeSelector.getType());
     }
 
     for (int64_t i = 0; i < arguments.AllocationsCount; i++) {

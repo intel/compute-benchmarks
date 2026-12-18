@@ -278,6 +278,21 @@ struct ColumnInfo {
     }
 };
 
+static std::string formatValue(TestCaseStatistics::Value value) {
+    constexpr int minimumDecimals = 3;
+    constexpr int maximumDecimals = 6;
+    constexpr int significantDigits = 3;
+    int decimals = minimumDecimals;
+    const TestCaseStatistics::Value magnitude = std::abs(value);
+    if (magnitude > 0 && magnitude < 1) {
+        const int leadingZeros = -static_cast<int>(std::floor(std::log10(magnitude))) - 1;
+        decimals = std::clamp(leadingZeros + significantDigits, minimumDecimals, maximumDecimals);
+    }
+    std::ostringstream result{};
+    result << std::fixed << std::setprecision(decimals) << value;
+    return result.str();
+}
+
 std::vector<TestCaseStatistics::BufferedLine> TestCaseStatistics::testResults;
 std::vector<std::string> TestCaseStatistics::histograms;
 int TestCaseStatistics::lastTransientLineWidth = 0;
@@ -636,12 +651,6 @@ std::string TestCaseStatistics::renderHistogram(const std::string &testCaseName,
     }
 
     appendLogTailRows(focusHi, maxValue, bulkEnd, data.end(), false);
-
-    auto formatValue = [](Value value) {
-        std::ostringstream stream;
-        stream << std::fixed << std::setprecision(3) << value;
-        return stream.str();
-    };
 
     auto rowContains = [](const Row &row, Value value) {
         const bool lowOk = (row.loBracket == '[') ? (value >= row.lo) : (value > row.lo);
@@ -1075,9 +1084,7 @@ std::string TestCaseStatistics::MetricsStrings::generateStandardDeviation(Value 
 }
 
 std::string TestCaseStatistics::MetricsStrings::generate(Value value) {
-    std::ostringstream result{};
-    result << std::fixed << std::setprecision(3) << value;
-    return result.str();
+    return formatValue(value);
 }
 
 std::string TestCaseStatistics::MetricsStrings::generateLabel(const std::string &name, MeasurementUnit unit) {

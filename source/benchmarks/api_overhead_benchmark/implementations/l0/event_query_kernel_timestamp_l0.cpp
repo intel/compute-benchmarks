@@ -88,7 +88,7 @@ static TestResult run(const EventQueryKernelTimestampArguments &arguments, Stati
         }
         timer.measureEnd();
         ASSERT_ZE_RESULT_SUCCESS(status);
-        statistics.pushValue(timer.get() / arguments.queryCount, typeSelector.getUnit(), typeSelector.getType(), "Repeated");
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / arguments.queryCount, typeSelector.getUnit(), typeSelector.getType(), "Repeated");
 
         ASSERT_ZE_RESULT_SUCCESS(zeEventDestroy(event));
         if (!arguments.useImmediate) {

@@ -67,7 +67,7 @@ static TestResult run(const AppendMetricMemoryBarrierArguments &arguments, Stati
             ASSERT_ZE_RESULT_SUCCESS(zetCommandListAppendMetricMemoryBarrier(cmdList));
         }
         timer.measureEnd();
-        statistics.pushValue(timer.get() / arguments.appendCount, typeSelector.getUnit(), typeSelector.getType());
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / arguments.appendCount, typeSelector.getUnit(), typeSelector.getType());
 
         ASSERT_ZE_RESULT_SUCCESS(zetCommandListAppendMetricQueryEnd(cmdList, query, nullptr, 0u, nullptr));
         ASSERT_ZE_RESULT_SUCCESS(zeCommandListDestroy(cmdList));

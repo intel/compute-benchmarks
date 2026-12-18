@@ -144,7 +144,7 @@ static TestResult run(const MultiArgumentKernelTimeArguments &arguments, Statist
             ASSERT_VK_SUCCESS(vkResetFences(vulkan.device, 1, fence.address()));
         }
 
-        statistics.pushValue(timer.get() / arguments.count, typeSelector.getUnit(), typeSelector.getType());
+        statistics.pushFractionalValue(Statistics::FractionalDuration(timer.get()) / arguments.count, typeSelector.getUnit(), typeSelector.getType());
     }
 
     return TestResult::Success;
