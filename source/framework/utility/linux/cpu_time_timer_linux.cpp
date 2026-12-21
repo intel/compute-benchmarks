@@ -16,7 +16,7 @@ std::chrono::nanoseconds timespecToDuration(const timespec &time) {
 }
 } // namespace
 
-std::chrono::nanoseconds CpuTimeTimer::getCpuTime(Scope scope) {
+std::chrono::nanoseconds CpuTimeTimer::getCpuTime(Scope scope, [[maybe_unused]] Edge edge) {
     const clockid_t clockId = scope == Scope::Thread ? CLOCK_THREAD_CPUTIME_ID : CLOCK_PROCESS_CPUTIME_ID;
 
     timespec cpuTime{};

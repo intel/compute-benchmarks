@@ -111,13 +111,13 @@ static TestResult run(const EventHostSynchronizeArguments &arguments, Statistics
         for (size_t batchIndex = 0u; batchIndex < batchCount; batchIndex++) {
             ASSERT_ZE_RESULT_SUCCESS(zeCommandListAppendLaunchKernel(cmdList, kernel, &groupCount, event, 0, nullptr));
 
-            threadCpuTimer.measureStart();
             processCpuTimer.measureStart();
+            threadCpuTimer.measureStart();
             wallTimer.measureStart();
             const auto synchronizeResult = zeEventHostSynchronize(event, timeout);
             wallTimer.measureEnd();
-            processCpuTimer.measureEnd();
             threadCpuTimer.measureEnd();
+            processCpuTimer.measureEnd();
 
             ASSERT_ZE_RESULT_SUCCESS(synchronizeResult);
 

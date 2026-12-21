@@ -23,7 +23,12 @@ class CpuTimeTimer {
     std::chrono::nanoseconds get() const;
 
   private:
-    static std::chrono::nanoseconds getCpuTime(Scope scope);
+    enum class Edge {
+        Start,
+        End
+    };
+
+    static std::chrono::nanoseconds getCpuTime(Scope scope, Edge edge);
 
     std::chrono::nanoseconds start{};
     std::chrono::nanoseconds end{};

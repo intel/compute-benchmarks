@@ -5,6 +5,8 @@
  *
  */
 
+#include "framework/utility/windows/timer_clock_windows.h"
+
 #include "framework/configuration.h"
 #include "framework/utility/cpu_topology.h"
 #include "framework/utility/timer_clock.h"
@@ -111,4 +113,21 @@ TimerClock::time_point TimerClock::now() noexcept {
     }
 #endif
     return time_point(std::chrono::duration_cast<duration>(std::chrono::steady_clock::now().time_since_epoch()));
+}
+
+bool TimerClockWindows::isTscUsed() {
+#if defined(_M_X64)
+    return tscConversion.enabled;
+#else
+    return false;
+#endif
+}
+
+std::chrono::nanoseconds TimerClockWindows::tscTicksToDuration(uint64_t ticks) {
+#if defined(_M_X64)
+    return std::chrono::nanoseconds(static_cast<std::chrono::nanoseconds::rep>(static_cast<double>(ticks) * tscConversion.nanosecondsPerTick));
+#else
+    static_cast<void>(ticks);
+    return std::chrono::nanoseconds(0);
+#endif
 }

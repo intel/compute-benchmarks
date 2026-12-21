@@ -39,6 +39,11 @@ The CPU time between the start and the end of a measurement is read from a monot
 
 
 
+### How are the thread and process CPU time of a test case measured?
+Some test cases also report the CPU time that the measuring thread and the whole process used during a measurement. On Linux it is read from the CPU-time clocks of the thread and of the process. On Windows GetThreadTimes and GetProcessTimes advance only when a scheduler tick (15.6 ms by default) charges a running thread, which is far longer than the measured calls. When the time stamp counter is used (see above), the benchmarks therefore read the cycle time of each thread of the process (QueryThreadCycleTime), which counts at the rate of that counter, and convert it with the same ratio. A thread created since the last scan of the threads of the process is counted by its scheduler ticks until the next scan finds it. With `--useOsTimer` only the scheduler ticks are used.
+
+
+
 ### How do I run all tests?
 Select binary you want, for example memory_benchmark_ocl.exe and run it without any parameters.
 

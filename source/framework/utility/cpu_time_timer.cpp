@@ -10,11 +10,11 @@
 CpuTimeTimer::CpuTimeTimer(Scope scope) : scope(scope) {}
 
 void CpuTimeTimer::measureStart() {
-    this->start = getCpuTime(this->scope);
+    this->start = getCpuTime(this->scope, Edge::Start);
 }
 
 void CpuTimeTimer::measureEnd() {
-    this->end = getCpuTime(this->scope);
+    this->end = getCpuTime(this->scope, Edge::End);
 }
 
 std::chrono::nanoseconds CpuTimeTimer::get() const {
