@@ -11,6 +11,7 @@
 #include "framework/benchmark_info.h"
 #include "framework/test_map.h"
 #include "framework/utility/error.h"
+#include "framework/utility/timer_window_log.h"
 
 #include <algorithm>
 #include <array>
@@ -30,6 +31,7 @@ TestCaseStatistics::TestCaseStatistics(size_t maxSamplesCount, size_t warmupIter
       printType(printType),
       warmupIterations(warmupIterationCount),
       warmupSamples(warmupIterationCount) {
+    TimerWindowLog::clear();
 }
 
 void TestCaseStatistics::enableTimedWarmup(size_t *iterationCount, const std::chrono::milliseconds warmupDuration) {
@@ -399,9 +401,11 @@ void TestCaseStatistics::printStatistics(const std::string &testCaseName) const 
     switch (printType) {
     case Configuration::PrintType::Default:
         printStatisticsDefault(testCaseName);
+        printTimerWindow();
         break;
     case Configuration::PrintType::DefaultWithVerbose:
         printStatisticsDefault(testCaseName);
+        printTimerWindow();
         printStatisticsVerbose();
         break;
     case Configuration::PrintType::Noop:
@@ -417,6 +421,26 @@ void TestCaseStatistics::printStatistics(const std::string &testCaseName) const 
     if (Configuration::get().printHistogram &&
         (printType == Configuration::PrintType::Default || printType == Configuration::PrintType::DefaultWithVerbose)) {
         collectHistograms(testCaseName);
+    }
+}
+
+void TestCaseStatistics::printTimerWindow() const {
+    const size_t windowCount = TimerWindowLog::getCount();
+    if (windowCount == 0) {
+        return;
+    }
+    const std::chrono::nanoseconds median = TimerWindowLog::getMedian();
+    if (Configuration::get().printTimerWindow) {
+        std::ostringstream line;
+        line << "timer window median: " << median.count() << " ns over " << windowCount << " measurements";
+        testResults.push_back({"", line.str(), true});
+    }
+    if (median < minimumTimerWindow) {
+        std::ostringstream line;
+        line << "WARNING: the median CPU timer window is " << median.count() << " ns, shorter than "
+             << std::chrono::duration_cast<std::chrono::nanoseconds>(minimumTimerWindow).count()
+             << " ns, so reading the timer is a large part of the result. Time several calls in one window.";
+        testResults.push_back({"", line.str(), true});
     }
 }
 

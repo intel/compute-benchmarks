@@ -101,6 +101,7 @@ struct Configuration : ArgumentContainer {
     VerificationModeArgument verificationMode;
     BooleanFlagArgument printAllResults;
     BooleanFlagArgument printHistogram;
+    BooleanFlagArgument printTimerWindow;
     ProfilerTypeArgument profilerType;
 
     BooleanFlagArgument extended;

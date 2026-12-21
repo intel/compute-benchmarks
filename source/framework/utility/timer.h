@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <framework/configuration.h>
 #include <framework/utility/timer_clock.h>
+#include <framework/utility/timer_window_log.h>
 #if defined(__ARM_ARCH)
 #include <sse2neon.h>
 #else
@@ -55,6 +56,7 @@ class Timer {
         if (this->markTimers) {
             printf("\n Timer END \n");
         }
+        TimerWindowLog::record(std::chrono::duration_cast<std::chrono::nanoseconds>(this->get()));
     }
 
     Clock::duration get() const {

@@ -60,6 +60,7 @@ good examples: bufferSize, kernelCount, stagingBuffer
 
 ## 5. Benchmark implementation <a id="benchmark-implementation"></a>
 * Measure only what is required. The timed region between `timer.measureStart()` and `timer.measureEnd()` contains the operation under test and nothing else. Collateral work, for example the creation of resources that the operation uses, data initialization and result verification, stays outside of it.
+* Keep each timed region at 1 us or longer. Reading the timer costs tens of nanoseconds, so a region that holds one short call measures mostly the timer, and the framework prints a warning after the results of such a test case. Time several calls in one region and push the region time divided by the call count with `pushFractionalValue`.
 * Handle `isNoopRun()` before you create resources: push the unit and type of the measurement to `statistics` and return `TestResult::Nooped`.
 * Keep the test case independent of other test cases; do not rely on the execution order or on state that a different test case leaves behind.
 

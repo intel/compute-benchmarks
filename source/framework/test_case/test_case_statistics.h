@@ -59,6 +59,7 @@ class TestCaseStatistics : public Statistics {
 
   private:
     static constexpr size_t maxStalledWarmupSamples = 100;
+    static constexpr std::chrono::microseconds minimumTimerWindow{1};
 
     struct BufferedLine {
         std::string name;
@@ -74,6 +75,7 @@ class TestCaseStatistics : public Statistics {
     void printStatisticsNoop(const std::string &testCaseName) const;
     void printStatisticsCsv(const std::string &testCaseName) const;
     void printStatisticsVerbose() const;
+    void printTimerWindow() const;
     void collectHistograms(const std::string &testCaseName) const;
     std::string renderHistogram(const std::string &testCaseName, const std::string &samplesName, const Samples &samples) const;
 

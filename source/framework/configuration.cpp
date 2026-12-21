@@ -61,6 +61,7 @@ Configuration::Configuration()
       verificationMode(*this, "verificationMode", "How much --verify checks. light checks one element per 256 work groups and barely changes the measured result. complete checks every element; a benchmark may then run a different kernel, so results are not comparable with runs without --verify"),
       printAllResults(*this, "printAllResults", "Prints all test results"),
       printHistogram(*this, "printHistogram", "Prints a histogram of the result distribution across all iterations for each benchmark (default/verbose output only; ignored for --csv and --noop)"),
+      printTimerWindow(*this, "printTimerWindow", "Prints for each benchmark the median time between the start and the end of its CPU timer measurements, warmup included, in ns (default/verbose output only; ignored for --csv and --noop)"),
       profilerType(*this, "profilerType", "If supported by the benchmark, dictates the profiler/statistic used/reported by the benchmark"),
       extended(*this, "extended", "Run the benchmark with extended parameters"),
       reducedSizeCAL(*this, "reducedSizeCAL", "Run benchmark with lower buffer size"),
