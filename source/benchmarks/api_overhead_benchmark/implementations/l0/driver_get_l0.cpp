@@ -7,6 +7,7 @@
 
 #include "framework/l0/levelzero.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/batched_measurement.h"
 #include "framework/utility/timer.h"
 
 #include "definitions/driver_get.h"
@@ -30,19 +31,22 @@ static TestResult run(const DriverGetArguments &arguments, Statistics &statistic
     uint32_t driverCount = 0;
     for (auto j = 0u; j < arguments.iterations; j++) {
         if (arguments.getDriverCount) {
-            timer.measureStart();
-            ASSERT_ZE_RESULT_SUCCESS(zeDriverGet(&driverCount, nullptr));
-            timer.measureEnd();
+            const auto getCount = [&]() {
+                driverCount = 0;
+                ASSERT_ZE_RESULT_SUCCESS(zeDriverGet(&driverCount, nullptr));
+                return TestResult::Success;
+            };
+            ASSERT_TEST_RESULT_SUCCESS(measureBatched(timer, statistics, typeSelector, arguments.callsPerSample, getCount));
         } else {
             ASSERT_ZE_RESULT_SUCCESS(zeDriverGet(&driverCount, nullptr));
             EXPECT_NE(0u, driverCount);
             std::vector<ze_driver_handle_t> drivers(driverCount);
-            timer.measureStart();
-            ASSERT_ZE_RESULT_SUCCESS(zeDriverGet(&driverCount, drivers.data()));
-            timer.measureEnd();
+            const auto getHandles = [&]() {
+                ASSERT_ZE_RESULT_SUCCESS(zeDriverGet(&driverCount, drivers.data()));
+                return TestResult::Success;
+            };
+            ASSERT_TEST_RESULT_SUCCESS(measureBatched(timer, statistics, typeSelector, arguments.callsPerSample, getHandles));
         }
-
-        statistics.pushValue(timer.get(), typeSelector.getUnit(), typeSelector.getType());
 
         driverCount = 0;
     }

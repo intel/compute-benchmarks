@@ -7,6 +7,7 @@
 
 #include "framework/l0/levelzero.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/batched_measurement.h"
 #include "framework/utility/buffer_contents_helper.h"
 #include "framework/utility/file_helper.h"
 #include "framework/utility/timer.h"
@@ -14,6 +15,7 @@
 #include "definitions/execute_command_list_with_fence_create.h"
 
 #include <gtest/gtest.h>
+#include <vector>
 
 using namespace L0;
 
@@ -34,17 +36,21 @@ static TestResult run(const ExecuteCommandListWithFenceCreateArguments &argument
     ASSERT_ZE_RESULT_SUCCESS(zeCommandListClose(cmdList));
 
     const ze_fence_desc_t fenceDesc{ZE_STRUCTURE_TYPE_FENCE_DESC, nullptr, 0};
-    ze_fence_handle_t fence = nullptr;
+    std::vector<ze_fence_handle_t> fences(arguments.callsPerSample, nullptr);
 
     for (auto i = 0u; i < arguments.iterations; i++) {
-        timer.measureStart();
-        ASSERT_ZE_RESULT_SUCCESS(zeFenceCreate(levelzero.commandQueue, &fenceDesc, &fence));
-        timer.measureEnd();
-        ASSERT_ZE_RESULT_SUCCESS(zeCommandQueueExecuteCommandLists(levelzero.commandQueue, 1, &cmdList, fence));
-        ASSERT_ZE_RESULT_SUCCESS(zeFenceHostSynchronize(fence, std::numeric_limits<uint64_t>::max()));
-        ASSERT_ZE_RESULT_SUCCESS(zeFenceDestroy(fence));
+        size_t fenceIndex = 0;
+        const auto createFence = [&]() {
+            ASSERT_ZE_RESULT_SUCCESS(zeFenceCreate(levelzero.commandQueue, &fenceDesc, &fences[fenceIndex++]));
+            return TestResult::Success;
+        };
+        ASSERT_TEST_RESULT_SUCCESS(measureBatched(timer, statistics, typeSelector, arguments.callsPerSample, createFence));
 
-        statistics.pushValue(timer.get(), typeSelector.getUnit(), typeSelector.getType());
+        for (const auto fence : fences) {
+            ASSERT_ZE_RESULT_SUCCESS(zeCommandQueueExecuteCommandLists(levelzero.commandQueue, 1, &cmdList, fence));
+            ASSERT_ZE_RESULT_SUCCESS(zeFenceHostSynchronize(fence, std::numeric_limits<uint64_t>::max()));
+            ASSERT_ZE_RESULT_SUCCESS(zeFenceDestroy(fence));
+        }
 
         ASSERT_ZE_RESULT_SUCCESS(zeCommandQueueSynchronize(levelzero.commandQueue, std::numeric_limits<uint64_t>::max()));
     }

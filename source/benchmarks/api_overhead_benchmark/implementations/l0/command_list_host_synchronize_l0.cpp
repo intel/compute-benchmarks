@@ -7,6 +7,7 @@
 
 #include "framework/l0/levelzero.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/batched_measurement.h"
 #include "framework/utility/file_helper.h"
 #include "framework/utility/timer.h"
 
@@ -55,17 +56,13 @@ static TestResult run(const CommandListHostSynchronizeArguments &arguments, Stat
         return TestResult::Success;
     };
 
+    // The event stays signaled until the reset after the measurement, so only the first call of a sample would wait for the barrier.
+    const size_t callsPerSample = arguments.useBarrierBeforeSync ? 1u : arguments.callsPerSample;
     for (auto i = 0u; i < arguments.iterations; i++) {
-        timer.measureStart();
-        auto status = runBenchmark();
-        if (status != TestResult::Success) {
-            return status;
-        }
-        timer.measureEnd();
+        ASSERT_TEST_RESULT_SUCCESS(measureBatched(timer, statistics, typeSelector, callsPerSample, runBenchmark));
         if (arguments.useBarrierBeforeSync) {
             ASSERT_ZE_RESULT_SUCCESS(zeEventHostReset(event));
         }
-        statistics.pushValue(timer.get(), typeSelector.getUnit(), typeSelector.getType());
     }
     if (arguments.useBarrierBeforeSync) {
         ASSERT_ZE_RESULT_SUCCESS(zeEventDestroy(event));

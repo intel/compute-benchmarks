@@ -9,6 +9,7 @@
 
 #include "framework/l0/levelzero.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/batched_measurement.h"
 #include "framework/utility/file_helper.h"
 #include "framework/utility/timer.h"
 
@@ -24,7 +25,8 @@ static size_t getPageAlignedSize(size_t requestedSize, size_t pageSize) {
     }
 }
 
-static TestResult doVirtualMemSetAccessAttrib(LevelZero &levelzero, const VirtualMemSetAccessAttribArguments &arguments, Timer &timer) {
+static TestResult doVirtualMemSetAccessAttrib(LevelZero &levelzero, const VirtualMemSetAccessAttribArguments &arguments, Timer &timer,
+                                              Statistics &statistics, const MeasurementFields &typeSelector) {
 
     size_t pageSize = 0;
     size_t size = arguments.size;
@@ -44,10 +46,11 @@ static TestResult doVirtualMemSetAccessAttrib(LevelZero &levelzero, const Virtua
         accessType = ZE_MEMORY_ACCESS_ATTRIBUTE_NONE;
     }
 
-    timer.measureStart();
-    ASSERT_ZE_RESULT_SUCCESS(zeVirtualMemSetAccessAttribute(levelzero.context, virtualMem, size,
-                                                            accessType));
-    timer.measureEnd();
+    const auto setAccessAttribute = [&]() {
+        ASSERT_ZE_RESULT_SUCCESS(zeVirtualMemSetAccessAttribute(levelzero.context, virtualMem, size, accessType));
+        return TestResult::Success;
+    };
+    ASSERT_TEST_RESULT_SUCCESS(measureBatched(timer, statistics, typeSelector, arguments.callsPerSample, setAccessAttribute));
 
     ASSERT_ZE_RESULT_SUCCESS(zeVirtualMemFree(levelzero.context, virtualMem, size));
 
@@ -66,11 +69,10 @@ static TestResult run(const VirtualMemSetAccessAttribArguments &arguments, Stati
     Timer timer;
 
     for (auto i = 0u; i < arguments.iterations; i++) {
-        auto status = doVirtualMemSetAccessAttrib(levelzero, arguments, timer);
+        auto status = doVirtualMemSetAccessAttrib(levelzero, arguments, timer, statistics, typeSelector);
         if (status != TestResult::Success) {
             return status;
         }
-        statistics.pushValue(timer.get(), typeSelector.getUnit(), typeSelector.getType());
     }
 
     return TestResult::Success;

@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2022 Intel Corporation
+ * Copyright (C) 2022-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -9,6 +9,8 @@
 
 #include "framework/argument/basic_argument.h"
 #include "framework/test_case/test_case.h"
+
+#include <string>
 
 struct DriverGetArguments : TestCaseArgumentContainer {
     BooleanArgument getDriverCount;
@@ -24,7 +26,12 @@ struct DriverGet : TestCase<DriverGetArguments> {
         return "DriverGet";
     }
 
+    size_t getDefaultCallsPerSample() const override {
+        return 1000;
+    }
+
     std::string getHelp() const override {
-        return "measures time spent in driver get call on CPU.";
+        return "measures average CPU time of one zeDriverGet call, over a loop of " +
+               std::to_string(getDefaultCallsPerSample()) + " calls per sample.";
     }
 };

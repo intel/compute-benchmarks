@@ -36,6 +36,10 @@ size_t TestCaseBase::getWarmupIterationCount() const {
     return warmupIterations;
 }
 
+size_t TestCaseBase::getCallsPerSample() const {
+    return this->getDefaultCallsPerSample();
+}
+
 std::vector<Api> TestCaseBase::getApisWithImplementation() const {
     std::vector<Api> apis = {};
     for (int apiIndex = static_cast<int>(Api::FIRST); apiIndex <= static_cast<int>(Api::LAST); apiIndex++) {

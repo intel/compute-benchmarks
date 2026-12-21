@@ -19,6 +19,7 @@ class TestCaseBase : public TestCaseInterface {
     virtual bool hasFixedIterationCount() const { return false; }
     virtual std::optional<size_t> getDefaultIterations() const { return std::nullopt; }
     virtual std::optional<size_t> getDefaultWarmupIterations() const { return std::nullopt; }
+    virtual size_t getDefaultCallsPerSample() const { return 1; }
 
   protected:
     static bool parseArguments(TestCaseArgumentContainer &arguments, CommandLineArguments &commandLineArguments);
@@ -27,6 +28,7 @@ class TestCaseBase : public TestCaseInterface {
 
     size_t getIterationCount() const;
     size_t getWarmupIterationCount() const;
+    size_t getCallsPerSample() const;
 
     bool matchesWithTestFilter() const;
     bool matchesWithArgFilter(const ArgumentContainer &arguments) const;

@@ -128,6 +128,8 @@ Such a test case runs exactly `--warmupIterations` warmup iterations.
 
 Override `getDefaultIterations()` and `getDefaultWarmupIterations()` in the definition file when the test case needs other default iteration counts than the rest of the benchmark, for example because it holds one resource per iteration and the default count does not fit in device memory. These values take precedence over the defaults of the benchmark and apply only when `--iterations` or `--warmupIterations` is not given on the command line.
 
+Override `getDefaultCallsPerSample()` in the definition file when one call of the measured operation takes about as long as reading the timer. The framework passes the value to the implementation as `arguments.callsPerSample` (1 by default), and `measureBatched()` from `framework/utility/batched_measurement.h` times that many calls in one region and pushes the time of one call.
+
 ### 2.2 Test configurations and permutations <a id="test-permutations"></a>
 Each test case is expanded into a separate GoogleTest test for every combination of its predefined parameter values. The number of generated test cases therefore grows multiplicatively with the number of parameters and the number of values per parameter, and can quickly reach thousands for a single test case.
 

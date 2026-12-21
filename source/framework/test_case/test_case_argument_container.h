@@ -17,6 +17,7 @@ struct TestCaseArgumentContainer : ArgumentContainer {
     Api api = Api::Unknown;
     size_t iterations = 0;
     size_t warmupIterations = 0;
+    size_t callsPerSample = 1;
     bool noIntelExtensions = false;
     bool isSingleTestMode = false;
 };

@@ -91,6 +91,7 @@ class TestCase : public TestCaseBase {
         arguments.noIntelExtensions = Configuration::get().noIntelExtensions;
         arguments.warmupIterations = this->getWarmupIterationCount();
         arguments.iterations += arguments.warmupIterations;
+        arguments.callsPerSample = this->getCallsPerSample();
 
         const auto testCaseNameWithConfig = getTestCaseNameWithConfig(arguments, Configuration::get().dumpCommandLines);
         TestCaseStatistics statistics{arguments.iterations, arguments.warmupIterations, Configuration::get().printType};

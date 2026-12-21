@@ -1,5 +1,5 @@
 /*
- * Copyright (C) 2023 Intel Corporation
+ * Copyright (C) 2023-2026 Intel Corporation
  *
  * SPDX-License-Identifier: MIT
  *
@@ -9,6 +9,8 @@
 
 #include "framework/argument/basic_argument.h"
 #include "framework/test_case/test_case.h"
+
+#include <string>
 
 struct VirtualMemSetAccessAttribArguments : TestCaseArgumentContainer {
     PositiveIntegerArgument size;
@@ -26,7 +28,12 @@ struct VirtualMemSetAccessAttrib : TestCase<VirtualMemSetAccessAttribArguments> 
         return "VirtualMemSetAccessAttrib";
     }
 
+    size_t getDefaultCallsPerSample() const override {
+        return 100;
+    }
+
     std::string getHelp() const override {
-        return "measures time spent in zeVirtualMemSetAccessAttribute on CPU.";
+        return "measures average CPU time of one zeVirtualMemSetAccessAttribute call, over a loop of " +
+               std::to_string(getDefaultCallsPerSample()) + " calls per sample on the same reservation.";
     }
 };

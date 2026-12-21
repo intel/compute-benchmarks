@@ -7,6 +7,7 @@
 
 #include "framework/l0/levelzero.h"
 #include "framework/test_case/register_test_case.h"
+#include "framework/utility/batched_measurement.h"
 #include "framework/utility/file_helper.h"
 #include "framework/utility/timer.h"
 
@@ -45,11 +46,13 @@ static TestResult run(const EventQueryStatusArguments &arguments, Statistics &st
         ASSERT_ZE_RESULT_SUCCESS(zeEventHostSignal(event));
     }
 
-    for (auto i = 0u; i < arguments.iterations; i++) {
-        timer.measureStart();
+    const size_t callsPerSample = arguments.eventSignaled ? arguments.callsPerSample : 1u;
+    const auto queryStatus = [&]() {
         zeEventQueryStatus(event);
-        timer.measureEnd();
-        statistics.pushValue(timer.get(), typeSelector.getUnit(), typeSelector.getType());
+        return TestResult::Success;
+    };
+    for (auto i = 0u; i < arguments.iterations; i++) {
+        ASSERT_TEST_RESULT_SUCCESS(measureBatched(timer, statistics, typeSelector, callsPerSample, queryStatus));
     }
 
     ASSERT_ZE_RESULT_SUCCESS(zeEventDestroy(event));
