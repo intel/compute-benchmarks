@@ -122,6 +122,7 @@ inline std::string getWriteRandomPatternDefinition() {
 }
 
 struct WorkSize {
+    // 0 when the driver chooses the group size.
     size_t groupSize;
     size_t globalSize;
     size_t bufferSize;
@@ -134,10 +135,13 @@ inline bool fitsKernelIndexRange(size_t globalSize, size_t multiplier) {
 
 inline std::optional<WorkSize> getWorkSize(size_t size, size_t elementSize, size_t maxGroupSize) {
     const size_t elementCount = size / elementSize;
-    const size_t groupSize = std::min(maxGroupSize, elementCount);
-    if (groupSize == 0) {
+    if (elementCount == 0) {
         return std::nullopt;
     }
+    if (maxGroupSize == 0) {
+        return WorkSize{0, elementCount, elementCount * elementSize};
+    }
+    const size_t groupSize = std::min(maxGroupSize, elementCount);
     const size_t globalSize = elementCount / groupSize * groupSize;
     return WorkSize{groupSize, globalSize, globalSize * elementSize};
 }

@@ -76,3 +76,17 @@ INSTANTIATE_TEST_SUITE_P(
         ::testing::Values(1u),
         ::testing::Values(4),
         ::testing::Values(256)));
+
+INSTANTIATE_TEST_SUITE_P(
+    StreamMemoryDriverLwsTest,
+    StreamMemoryTest,
+    ::testing::Combine(
+        ::testing::Values(Api::L0, Api::OpenCL),
+        ::testing::Values(StreamMemoryType::Read, StreamMemoryType::Write, StreamMemoryType::Scale, StreamMemoryType::Triad),
+        ::testing::Values(256 * megaByte),
+        ::testing::Values(true),
+        ::testing::Values(BufferContents::Random),
+        ::testing::Values(UsmRuntimeMemoryPlacement::Device),
+        ::testing::Values(1u),
+        ::testing::Values(4),
+        ::testing::Values(0)));

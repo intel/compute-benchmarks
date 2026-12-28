@@ -335,7 +335,7 @@ template <int vectorSize>
 static TestResult runImpl(const StreamMemoryArguments &arguments, Statistics &statistics) {
     const MeasurementFields typeSelector(MeasurementUnit::GigabytesPerSecond, arguments.useEvents ? MeasurementType::Gpu : MeasurementType::Cpu);
 
-    if (isStreamMemoryUnsupported(arguments) || arguments.type == StreamMemoryType::ReadConstant) {
+    if (isStreamMemoryUnsupported(arguments) || arguments.type == StreamMemoryType::ReadConstant || arguments.lws == 0u) {
         return TestResult::NoImplementation;
     }
 

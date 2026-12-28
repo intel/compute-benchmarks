@@ -32,6 +32,9 @@ static TestResult run(const StreamMemoryArguments &arguments, Statistics &statis
     if (isStreamMemoryUnsupported(arguments)) {
         return TestResult::NoImplementation;
     }
+    if (arguments.lws == 0u && Configuration::get().verify) {
+        return TestResult::NoImplementation;
+    }
 
     if (isNoopRun()) {
         statistics.pushUnitAndType(typeSelector.getUnit(), typeSelector.getType());
@@ -60,10 +63,11 @@ static TestResult run(const StreamMemoryArguments &arguments, Statistics &statis
     const bool verify = verifyMode != StreamMemoryHelper::Verification::None;
     const bool lightVerification = verifyMode == StreamMemoryHelper::Verification::Light;
     const bool gatherSamples = lightVerification && !isStreamMemoryRead(arguments);
-    const size_t samplesSize = StreamMemoryHelper::getSamplesSize(dispatch.bufferSize, dispatch.elementSize, dispatch.groupSize);
+    const size_t samplesSize = verify ? StreamMemoryHelper::getSamplesSize(dispatch.bufferSize, dispatch.elementSize, dispatch.groupSize) : 0u;
     const size_t readOutputSize = StreamMemoryHelper::getReadOutputSize(verifyMode, dispatch.bufferSize, samplesSize);
     const char *kernelName = getStreamMemoryKernelName(arguments, verifyMode);
     const bool setScalarArgument = streamMemoryHasScalarArgument(arguments);
+    const size_t *localWorkSize = arguments.lws == 0u ? nullptr : &dispatch.groupSize;
     cl_mem buffers[3] = {};
     size_t buffersCount = {};
     size_t bufferSizes[3] = {dispatch.bufferSize, dispatch.bufferSize, dispatch.bufferSize};
@@ -132,7 +136,7 @@ static TestResult run(const StreamMemoryArguments &arguments, Statistics &statis
         ASSERT_CL_SUCCESS(clSetKernelArg(kernel, static_cast<cl_uint>(setScalarArgument ? buffersCount + 1 : buffersCount), 4u, &multiplier));
     }
 
-    ASSERT_CL_SUCCESS(clEnqueueNDRangeKernel(opencl.commandQueue, kernel, 1, nullptr, &dispatch.globalSize, &dispatch.groupSize, 0, nullptr, nullptr));
+    ASSERT_CL_SUCCESS(clEnqueueNDRangeKernel(opencl.commandQueue, kernel, 1, nullptr, &dispatch.globalSize, localWorkSize, 0, nullptr, nullptr));
     ASSERT_CL_SUCCESS(clFinish(opencl.commandQueue));
 
     cl_mem samples = isStreamMemoryRead(arguments) ? buffers[outputIndex] : nullptr;
@@ -189,7 +193,7 @@ static TestResult run(const StreamMemoryArguments &arguments, Statistics &statis
         cl_event *eventForEnqueue = arguments.useEvents ? &profilingEvent : nullptr;
 
         timer.measureStart();
-        ASSERT_CL_SUCCESS(clEnqueueNDRangeKernel(opencl.commandQueue, kernel, 1, nullptr, &dispatch.globalSize, &dispatch.groupSize, 0, nullptr, eventForEnqueue));
+        ASSERT_CL_SUCCESS(clEnqueueNDRangeKernel(opencl.commandQueue, kernel, 1, nullptr, &dispatch.globalSize, localWorkSize, 0, nullptr, eventForEnqueue));
         ASSERT_CL_SUCCESS(clFinish(opencl.commandQueue));
         timer.measureEnd();
 

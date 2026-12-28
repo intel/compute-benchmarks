@@ -28,17 +28,17 @@ struct StreamMemoryArguments : TestCaseArgumentContainer {
     UsmRuntimeMemoryPlacementArgument memoryPlacement;
     PositiveIntegerArgument partialMultiplier;
     PositiveIntegerArgument vectorSize;
-    PositiveIntegerArgument lws;
+    NonNegativeIntegerArgument lws;
 
     StreamMemoryArguments()
         : type(*this, "type", "Memory streaming type"),
-          size(*this, "size", "Size of the memory to stream. Rounded down to a multiple of datatype size and work-group size."),
+          size(*this, "size", "Size of the memory to stream. Rounded down to a multiple of datatype size and work-group size when lws is not 0."),
           useEvents(*this, "useEvents", CommonHelpMessage::useEvents()),
           contents(*this, "contents", "Buffer contents zeros/random"),
           memoryPlacement(*this, "memory", "Memory type used for stream"),
           partialMultiplier(*this, "multiplier", "multiplies id used for accessing the resources to simulate partials"),
           vectorSize(*this, "vectorSize", "size of uint vector type 1/2/4/8/16"),
-          lws(*this, "lws", "local work size") {}
+          lws(*this, "lws", "local work size, 0 lets the driver choose it") {}
 };
 
 struct StreamMemory : TestCase<StreamMemoryArguments> {
@@ -80,7 +80,6 @@ inline bool isStreamMemoryUnsupported(const StreamMemoryArguments &arguments) {
 struct StreamMemoryDispatch {
     size_t elementSize;
     size_t groupSize;
-    size_t groupCount;
     size_t globalSize;
     // Requested size rounded down to a whole number of work groups.
     size_t bufferSize;
@@ -96,7 +95,6 @@ inline TestResult getStreamMemoryDispatch(const StreamMemoryArguments &arguments
     }
 
     dispatch.groupSize = workSize->groupSize;
-    dispatch.groupCount = workSize->globalSize / workSize->groupSize;
     dispatch.globalSize = workSize->globalSize;
     dispatch.bufferSize = workSize->bufferSize;
 

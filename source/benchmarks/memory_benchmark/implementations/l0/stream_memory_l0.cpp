@@ -61,13 +61,31 @@ static TestResult run(const StreamMemoryArguments &arguments, Statistics &statis
     const uint64_t timerResolution = levelzero.getTimerResolution(levelzero.device);
     const auto verifyMode = StreamMemoryHelper::getVerification(Configuration::get().verify, Configuration::get().verificationMode);
     const bool verify = verifyMode != StreamMemoryHelper::Verification::None;
+    const char *pKernelName = getStreamMemoryKernelName(arguments, verifyMode);
+
+    ze_kernel_handle_t kernel{};
+    ze_module_handle_t module{};
+    CompilerOptionsBuilder compilerOptions;
+    compilerOptions.addDefinitionKeyValue("STREAM_TYPE", getStreamMemoryTypeDefinition(arguments.vectorSize));
+    compilerOptions.addDefinitionKeyValue("WRITE_RANDOM_PATTERN", StreamMemoryHelper::getWriteRandomPatternDefinition());
+    compilerOptions.addDefinitionKeyValue("SAMPLE_GROUP_STRIDE", StreamMemoryHelper::getSampleGroupStrideDefinition());
+
+    auto kernelLoadRes = L0::KernelHelper::loadKernel(levelzero, "memory_benchmark_stream_memory.cl", pKernelName, &kernel, &module, compilerOptions.str().c_str());
+    if (kernelLoadRes != TestResult::Success) {
+        return kernelLoadRes;
+    }
+
+    if (arguments.lws == 0u) {
+        uint32_t groupSize[3] = {};
+        ASSERT_ZE_RESULT_SUCCESS(zeKernelSuggestGroupSize(kernel, static_cast<uint32_t>(dispatch.globalSize), 1u, 1u, &groupSize[0], &groupSize[1], &groupSize[2]));
+        dispatch.groupSize = groupSize[0];
+    }
     const size_t samplesSize = StreamMemoryHelper::getSamplesSize(dispatch.bufferSize, dispatch.elementSize, dispatch.groupSize);
     const size_t readOutputSize = StreamMemoryHelper::getReadOutputSize(verifyMode, dispatch.bufferSize, samplesSize);
 
     void *buffers[3] = {};
     size_t buffersCount = {};
     size_t bufferSizes[3] = {dispatch.bufferSize, dispatch.bufferSize, dispatch.bufferSize};
-    const char *pKernelName = getStreamMemoryKernelName(arguments, verifyMode);
     const bool setScalarArgument = streamMemoryHasScalarArgument(arguments);
 
     switch (arguments.type) {
@@ -90,20 +108,8 @@ static TestResult run(const StreamMemoryArguments &arguments, Statistics &statis
         FATAL_ERROR("Unknown StreamMemoryType");
     }
 
-    ze_kernel_handle_t kernel{};
-    ze_module_handle_t module{};
-    CompilerOptionsBuilder compilerOptions;
-    compilerOptions.addDefinitionKeyValue("STREAM_TYPE", getStreamMemoryTypeDefinition(arguments.vectorSize));
-    compilerOptions.addDefinitionKeyValue("WRITE_RANDOM_PATTERN", StreamMemoryHelper::getWriteRandomPatternDefinition());
-    compilerOptions.addDefinitionKeyValue("SAMPLE_GROUP_STRIDE", StreamMemoryHelper::getSampleGroupStrideDefinition());
-
-    auto kernelLoadRes = L0::KernelHelper::loadKernel(levelzero, "memory_benchmark_stream_memory.cl", pKernelName, &kernel, &module, compilerOptions.str().c_str());
-    if (kernelLoadRes != TestResult::Success) {
-        return kernelLoadRes;
-    }
-
     ASSERT_ZE_RESULT_SUCCESS(zeKernelSetGroupSize(kernel, static_cast<uint32_t>(dispatch.groupSize), 1u, 1u));
-    const ze_group_count_t dispatchTraits{static_cast<uint32_t>(dispatch.groupCount), 1u, 1u};
+    const ze_group_count_t dispatchTraits{static_cast<uint32_t>(dispatch.globalSize / dispatch.groupSize), 1u, 1u};
 
     ze_command_list_handle_t cmdList;
     ze_command_list_desc_t cmdListDesc{ZE_STRUCTURE_TYPE_COMMAND_LIST_DESC};
